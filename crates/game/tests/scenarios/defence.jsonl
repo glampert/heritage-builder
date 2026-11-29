@@ -182,6 +182,9 @@
 {"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [24, 20]}, "path": "/objects/0/variation_name", "value": "1010"}}
 {"method": "world.place", "params": {"tile": "tower", "cell": [26, 19]}}
 {"method": "assert.eq", "params": {"query": "defence.state", "path": "/towers/1/working", "value": true}}
+# Both towers take the look of the rampart they stand in and beside.
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/towers/0/tier", "value": "rampart"}}
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [26, 19]}, "path": "/objects/0/variation_name", "value": "rampart"}}
 {"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [23, 20]}, "path": "/status/summary", "value": "Its archers shoot raiders in reach"}}
 # A watchtower beyond the wall to the west (+y), by a road: it watches the west.
 {"method": "world.road", "params": {"from": [15, 29], "to": [19, 29]}}

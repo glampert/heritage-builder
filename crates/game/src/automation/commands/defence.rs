@@ -39,7 +39,8 @@ pub(super) const COMMANDS: &[CommandDef] = &[
                repelled, palace_lost), how many the city survived and repelled, the walkers held under attack, \
                and the walls: their count, how many are damaged, and each piece (cell, tier, condition, strength, \
                damaged, repaired: the ordinal month a builder last mended it), and the gatehouses (the same, and \
-               closed); the towers (cell, working, reload_secs, loosed, hits, kills, range), the watchtowers \
+               closed); the towers (cell, tier: the look of its walls, working, reload_secs, loosed, \
+               hits, kills, range), the watchtowers \
                (cell, working, side) and the sides watched, the arrows in flight (from, target, start and end \
                in cells, secs, flight_secs, progress) and how many raiders the minimap tracks.",
         params: &[],
@@ -242,6 +243,7 @@ fn towers_json(session: &GameSession) -> Vec<Value> {
         let state = defence.tower_at(cell);
         towers.push(json!({
             "cell": cell_json(cell),
+            "tier": wall::tower_tier(session.tile_map(), cell).map(|tier| tier.name()),
             "working": tower.is_operational(),
             "reload_secs": state.map(|state| state.reload_secs),
             "loosed": state.map_or(0, |state| state.loosed),

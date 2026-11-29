@@ -708,8 +708,9 @@ pub struct TileDef {
     #[serde(default)]
     pub requires_wall: bool,
 
-    // Placed only on a wall piece (which makes way for it) or beside one, a cell next to its
-    // footprint (four neighbours): a tower (crate::defence::towers, decision Q8). Optional.
+    // Placed only beside a wall piece, a cell next to its footprint (four neighbours), on a piece of
+    // the wall (which makes way for it) or not: a tower (crate::defence::towers, decision Q8).
+    // Optional.
     #[serde(default)]
     pub on_or_beside_wall: bool,
 

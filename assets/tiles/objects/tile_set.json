@@ -1430,6 +1430,31 @@
           },
           "variations": [
             {
+              "name": "city_wall",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "tower"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "palisade",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "tower"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "rampart",
               "anim_sets": [
                 {
                   "frames": [

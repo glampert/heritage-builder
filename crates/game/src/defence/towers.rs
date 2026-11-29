@@ -1,14 +1,14 @@
 // Towers, arrows and the watchtower (docs/plans/defence.md, §4 and §4a; Phase 3).
 //
-// A tower (BuildingKind::Tower, a service that stands on or beside a wall: tile::wall) shoots while it
-// works (finished, staffed, not burning: Building::is_operational): once DefenceRules::tower_fire_secs
-// have passed since its last arrow it looses one at the nearest raider in range, its range a cell
-// more for each level of ground it stands above the raider's (`range_to`: high ground, the terrain's
-// defence hook). It leads its mark: it aims where the raider will be as the arrow lands if it keeps
-// to its path (Unit::position_after), so an arrow misses only one that turned off its way or stopped
-// short (decision Q17), and no RNG is drawn. Its reload and tally are kept by its cell
-// (CityDefence::towers). Towers shoot on the world steps of a raid under way (`step`, from
-// Simulation::step_world).
+// A tower (BuildingKind::Tower, a service that stands beside a wall, in its tier's look:
+// tile::wall) shoots while it works (finished, staffed, not burning: Building::is_operational):
+// once DefenceRules::tower_fire_secs have passed since its last arrow it looses one at the nearest
+// raider in range, its range a cell more for each level of ground it stands above the raider's
+// (`range_to`: high ground, the terrain's defence hook). It leads its mark: it aims where the
+// raider will be as the arrow lands if it keeps to its path (Unit::position_after), so an arrow
+// misses only one that turned off its way or stopped short (decision Q17), and no RNG is drawn. Its
+// reload and tally are kept by its cell (CityDefence::towers). Towers shoot on the world steps of a
+// raid under way (`step`, from Simulation::step_world).
 //
 // Arrows (CityDefence::arrows, saved) fly every frame with the walkers (`fly`, from
 // Simulation::update_unit_navigation), so the renderer draws them moving smoothly. One that lands

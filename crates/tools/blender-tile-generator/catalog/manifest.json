@@ -418,7 +418,7 @@
       "tile": "sluice_gate",
       "variation": "west"
     },
-    "assets/tiles/objects/buildings/tower/tower.png": {
+    "assets/tiles/objects/buildings/tower/city_wall/tower.png": {
       "category": "buildings",
       "density": 8,
       "draw_size": {
@@ -427,7 +427,7 @@
       },
       "fast": false,
       "frame": "tower",
-      "hash": "1de712574954ed14",
+      "hash": "1a97eadd6341630a",
       "layer": "objects",
       "logical_size": {
         "height": 32,
@@ -438,7 +438,51 @@
         712
       ],
       "tile": "tower",
-      "variation": ""
+      "variation": "city_wall"
+    },
+    "assets/tiles/objects/buildings/tower/palisade/tower.png": {
+      "category": "buildings",
+      "density": 8,
+      "draw_size": {
+        "height": 89,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "tower",
+      "hash": "6e5a8314aab66fce",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        712
+      ],
+      "tile": "tower",
+      "variation": "palisade"
+    },
+    "assets/tiles/objects/buildings/tower/rampart/tower.png": {
+      "category": "buildings",
+      "density": 8,
+      "draw_size": {
+        "height": 89,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "tower",
+      "hash": "d5b63aca6280521a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        712
+      ],
+      "tile": "tower",
+      "variation": "rampart"
     },
     "assets/tiles/objects/buildings/watchtower/watchtower.png": {
       "category": "buildings",

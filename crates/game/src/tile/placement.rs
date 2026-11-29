@@ -375,25 +375,22 @@ pub mod internal {
                     }
                 }
 
-                // A tower stands on a wall piece (which makes way for it as it's placed) or beside
-                // one, four neighbours of its footprint (crate::defence::towers, decision Q8).
+                // A tower stands beside a wall piece, four neighbours of its footprint, on a piece of
+                // the wall (which makes way for it as it's placed) or not; never on its own, so not
+                // on a lone piece (crate::defence::towers, decision Q8).
                 if tile_def_to_place.on_or_beside_wall {
                     let objects = layers.get(TileMapLayerKind::Objects);
                     let is_wall =
                         |cell: Cell| objects.try_tile(cell).is_some_and(|tile| wall::tier_of(tile.tile_def()).is_some());
-                    let footprint = tile_def_to_place.cell_range(target_cell);
-                    let on_wall = footprint.iter().any(is_wall);
                     let mut beside_wall = false;
-                    if !on_wall {
-                        pathfind::for_each_surrounding_cell(footprint, |cell| {
-                            beside_wall = is_wall(cell);
-                            !beside_wall // Stop at the first.
-                        });
-                    }
-                    if !on_wall && !beside_wall {
+                    pathfind::for_each_surrounding_cell(tile_def_to_place.cell_range(target_cell), |cell| {
+                        beside_wall = is_wall(cell);
+                        !beside_wall // Stop at the first.
+                    });
+                    if !beside_wall {
                         return err!(
                             Placement::RequiresWall,
-                            "'{}' must be placed on a wall or beside one.",
+                            "'{}' must be placed beside a wall, on it or not.",
                             tile_def_to_place.name
                         );
                     }

@@ -6,6 +6,8 @@
 # The window size is part of the state, so fix it too:
 #   cargo run -p HeritageBuilder -- --fresh-profile --seed 7 --window-size 1280x720 --script crates/game/tests/scenarios/determinism.jsonl
 {"method": "time.fixed_dt", "params": {"dt": 0.016667}}
+# No event popups: one would pause the game in the middle of a fast-forward (a raid's big loss).
+{"method": "config.set", "params": {"path": "/display/event_popups", "value": false}}
 {"method": "session.new_map", "params": {"size": [24, 24]}}
 {"method": "cheats.set", "params": {"name": "ignore_tile_cost", "value": true}}
 {"method": "world.road", "params": {"from": [11, 23], "to": [11, 2]}}

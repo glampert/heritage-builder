@@ -97,6 +97,7 @@ fn main() {
         // Phase 3: towers and the watchtower.
         test_utils::test_fn!(test_tower_goes_on_or_beside_a_wall),
         test_utils::test_fn!(test_undoing_a_tower_on_a_wall),
+        test_utils::test_fn!(test_tower_takes_its_walls_look),
         test_utils::test_fn!(test_tower_shoots_the_nearest_raider_in_range),
         test_utils::test_fn!(test_tower_reaches_further_from_high_ground),
         test_utils::test_fn!(test_unstaffed_tower_doesnt_shoot),
@@ -1313,6 +1314,31 @@ fn test_tower_goes_on_or_beside_a_wall() {
     let cleared = TilePlacement::clear(&env.new_sim_context(0.0), unsafe { &*tower }, false, false);
     assert!(matches!(cleared, PlaceOrClearResult::ClearedTile(_)));
     assert_eq!(mask_at(&env, at(10, 10)) & N, 0, "cleared, the piece closes up");
+}
+
+// A tower takes the look of its walls' tier, the weakest beside it, on the wall or beside it, and
+// follows a stronger tier drawn over them; it's refused on a lone piece.
+fn test_tower_takes_its_walls_look() {
+    let mut env = grass_map();
+    let tier = |env: &TestEnvironment, cell: Cell| wall::tower_tier(&env.tile_map, cell);
+    draw(&mut env, at(4, 4), at(4, 8), RoadKind::Palisade);
+    draw(&mut env, at(10, 4), at(10, 8), RoadKind::Rampart);
+    draw(&mut env, at(16, 4), at(16, 8), RoadKind::CityWall);
+    for (x, wall_tier) in [(4, WallTier::Palisade), (10, WallTier::Rampart), (16, WallTier::CityWall)] {
+        assert!(matches!(place_tower(&mut env, at(x + 1, 6), false), PlaceOrClearResult::PlacedTile(_)), "beside");
+        assert_eq!(tier(&env, at(x + 1, 6)), Some(wall_tier), "beside its {wall_tier:?}");
+        assert!(matches!(place_tower(&mut env, at(x, 4), false), PlaceOrClearResult::PlacedTile(_)), "on");
+        assert_eq!(tier(&env, at(x, 4)), Some(wall_tier), "on its {wall_tier:?}");
+    }
+    // Not on a lone piece: it would stand on its own once the piece made way. The piece stays.
+    draw(&mut env, at(22, 22), at(22, 22), RoadKind::Rampart);
+    assert!(matches!(place_tower(&mut env, at(22, 22), false), PlaceOrClearResult::Failed { .. }));
+    assert_eq!(wall::tier_at(&env.tile_map, at(22, 22)), Some(WallTier::Rampart));
+    // A stronger tier drawn over the palisade beside it: the tower follows.
+    draw(&mut env, at(4, 5), at(4, 8), RoadKind::CityWall);
+    assert_eq!(tier(&env, at(5, 6)), Some(WallTier::CityWall));
+    let tower = env.tile_map.try_tile_from_layer(at(5, 6), TileMapLayerKind::Objects).unwrap();
+    assert_eq!(tower.variation_name(), "city_wall");
 }
 
 // Undoing a tower placed on a wall piece puts the piece back.

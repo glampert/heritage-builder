@@ -4,8 +4,10 @@ the watchtower that sees them coming, and the arrow a tower looses.
 Rendered with the engine camera as services.py's buildings are: a 1x1 footprint spans [-0.5, 0.5]
 on x and y at z = 0; the front faces are +X (screen lower right) and -Y (screen lower left).
 
-The tower stands in a wall's line or against it, so it has no yard: a brick body on a stone plinth,
-loopholes on its faces, a crenellated fighting deck under a tiled pavilion roof, and an archer in a
+The tower stands in a wall's line or against it, so it has no yard; it comes in its wall's tier
+(its variations, picked as it's placed: crates/game/src/tile/wall.rs): brick on a stone plinth with
+loopholes and a crenellated deck for a city wall, timber stockade logs for a palisade, a rammed-earth
+mound under a plastered storey for a rampart; each with a roof over its deck and an archer in a
 conical hat drawing his bow at its front corner. The watchtower stands on its own: a tall lookout on
 four splayed stilts with a ladder up its front, a thatched roof over its deck, a signal drum, a
 lookout and a red pennant, taller and lighter than the fire watch's lookout.
@@ -19,6 +21,8 @@ the renderer puts where the arrow is.
 import math
 
 from mathutils import Euler, Matrix, Vector
+
+from . import defence
 
 ARROW_DIRECTIONS = {"e": 0, "ne": 45, "n": 90, "nw": 135, "w": 180, "sw": 225, "s": 270, "se": 315}
 
@@ -67,21 +71,45 @@ def _figure(B, x, y, z, facing_deg, bow=False, s=1.0):
 # The tower
 # ----------------------------------------------------------------------------------
 
-def build_tower(B, **_):
-    """1x1: a brick tower on a stone plinth, loopholes on its faces, a crenellated fighting deck
-    under a tiled pavilion roof on four posts, an archer drawing his bow at its front corner."""
-    _materials(B)
+TIERS = ("city_wall", "palisade", "rampart")
+
+
+def _hipped_roof(B, z, w, m="roof", tips=True):
+    """A hipped roof whose eaves span w at height z, with upturned tips at its corners."""
+    B.frustum("roof_eave", 0, 0, z - 0.04, w, w, w - 0.1, w - 0.1, 0.04, m)
+    B.frustum("roof", 0, 0, z, w - 0.1, w - 0.1, 0.08, 0.08, 0.2, m)
+    B.box("roof_cap", 0, 0, z + 0.2, 0.1, 0.1, 0.04, "ridge")
+    if tips:
+        h = w / 2 - 0.03
+        for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            tip = B.box("roof_tip", sx * h, sy * h, z - 0.04, 0.04, 0.04, 0.07, "ridge")
+            tip.rotation_euler = (math.radians(-14 * sy), math.radians(14 * sx), 0)
+
+
+def _posts(B, deck, roof_z, p=0.2, m="woodDark"):
+    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        B.box("post", sx * p, sy * p, deck, 0.04, 0.04, roof_z - deck, m)
+
+
+def _archer_and_banner(B, deck, roof_z):
+    # The archer at the front corner, drawing on what comes at the wall, and a red banner on a pole
+    # at the back corner.
+    _figure(B, 0.21, -0.21, deck, -45.0, bow=True, s=1.25)
+    B.pole("banner_pole", (-0.3, 0.3, deck), (-0.3, 0.3, roof_z + 0.36), 0.012, "woodDark")
+    B.box("banner", -0.3, 0.3 + 0.07, roof_z + 0.22, 0.01, 0.13, 0.12, "lantern")
+
+
+def _brick_tower(B):
+    # A city wall's: brick on a stone plinth, loopholes, brick merlons, a tiled pavilion roof.
     B.box("plinth", 0, 0, 0, 0.8, 0.8, 0.06, "stone")
     body_h = 0.6
     B.frustum("body", 0, 0, 0.06, 0.72, 0.72, 0.64, 0.64, body_h, "brick")
-    # A stone band under the deck, and the loopholes on the two front faces and the back ones.
     top = 0.06 + body_h
     B.box("band", 0, 0, top - 0.04, 0.68, 0.68, 0.04, "stone")
     for z in (0.2, 0.42):
         for (lx, ly, w, d) in ((0.335, 0.0, 0.012, 0.04), (0.0, -0.335, 0.04, 0.012),
                                (-0.335, 0.0, 0.012, 0.04), (0.0, 0.335, 0.04, 0.012)):
             B.box("loophole", lx, ly, z, w, d, 0.09, "archDark")
-    # The fighting deck: a floor and brick merlons round its edge.
     B.box("deck", 0, 0, top, 0.74, 0.74, 0.04, "stone")
     deck = top + 0.04
     e = 0.34
@@ -93,22 +121,76 @@ def build_tower(B, **_):
             B.box("merlon", mx, my, deck, 0.07, 0.07, 0.08, "brick")
     for (cx, cy) in ((e, e), (e, -e), (-e, e), (-e, -e)):
         B.box("corner_merlon", cx, cy, deck, 0.08, 0.08, 0.1, "brick")
-    # The pavilion: four posts and a hipped tiled roof with upturned tips.
-    # Set back from the merlons and high enough that the archer under it shows.
-    p, roof_z = 0.2, deck + 0.46
-    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-        B.box("post", sx * p, sy * p, deck, 0.04, 0.04, roof_z - deck, "woodDark")
-    B.frustum("roof_eave", 0, 0, roof_z - 0.04, 0.62, 0.62, 0.52, 0.52, 0.04, "roof")
-    B.frustum("roof", 0, 0, roof_z, 0.52, 0.52, 0.08, 0.08, 0.2, "roof")
-    B.box("roof_cap", 0, 0, roof_z + 0.2, 0.1, 0.1, 0.04, "ridge")
-    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-        tip = B.box("roof_tip", sx * 0.28, sy * 0.28, roof_z - 0.04, 0.04, 0.04, 0.07, "ridge")
-        tip.rotation_euler = (math.radians(-14 * sy), math.radians(14 * sx), 0)
-    # The archer at the front corner, drawing on what comes at the wall.
-    _figure(B, 0.21, -0.21, deck, -45.0, bow=True, s=1.25)
-    # A red banner on a pole at the back corner.
-    B.pole("banner_pole", (-0.3, 0.3, deck), (-0.3, 0.3, roof_z + 0.36), 0.012, "woodDark")
-    B.box("banner", -0.3, 0.3 + 0.07, roof_z + 0.22, 0.01, 0.13, 0.12, "lantern")
+    roof_z = deck + 0.46
+    _posts(B, deck, roof_z)
+    _hipped_roof(B, roof_z, 0.62)
+    _archer_and_banner(B, deck, roof_z)
+
+
+def _timber_tower(B):
+    # A palisade's: a stockade of sharpened logs round a square, lashed with two rails, running on
+    # above a plank deck as its breastwork, and a thatched roof on posts.
+    body_h, half, rise = 0.56, 0.31, 0.13
+    step = 0.062
+    n = int(round(2 * half / step))
+    seen = set()
+    for k in range(n + 1):
+        t = -half + k * step
+        for (x, y) in ((t, -half), (t, half), (-half, t), (half, t)):
+            key = (round(x, 3), round(y, 3))
+            if key in seen:
+                continue
+            seen.add(key)
+            h = body_h + rise + 0.015 * math.sin(9.1 * (x - y) + 0.7)
+            B.cylinder("log", x, y, 0.0, 0.031, h, "stake", verts=7)
+            B.cone("log_tip", x, y, h, 0.031, 0.0, 0.07, "stakeTip", verts=7)
+    for z in (0.14, 0.4):
+        for (x0, y0, x1, y1) in ((-half, -half - 0.035, half, -half - 0.035), (half + 0.035, -half, half + 0.035, half),
+                                 (-half, half + 0.035, half, half + 0.035), (-half - 0.035, -half, -half - 0.035, half)):
+            B.box("rail", (x0 + x1) / 2, (y0 + y1) / 2, z, abs(x1 - x0) + 0.03, abs(y1 - y0) + 0.03, 0.03, "lashing")
+    B.box("deck", 0, 0, body_h, 0.6, 0.6, 0.04, "wood")
+    deck = body_h + 0.04
+    roof_z = deck + 0.46
+    _posts(B, deck, roof_z, m="stake")
+    _hipped_roof(B, roof_z, 0.64, m="bamboo", tips=False)
+    _archer_and_banner(B, deck, roof_z)
+
+
+def _earthen_tower(B):
+    # A rampart's: a mound of rammed earth, battered, on a bank of grass, faced with an ochre plaster
+    # band, a timber fighting deck with a plank breastwork and stakes, a tiled roof on posts.
+    B.frustum("mound", 0, 0, 0.0, 0.84, 0.84, 0.66, 0.66, 0.42, "earthBank")
+    B.box("mound_top", 0, 0, 0.42, 0.66, 0.66, 0.03, "earthTop")
+    B.frustum("upper", 0, 0, 0.45, 0.6, 0.6, 0.58, 0.58, 0.16, "plaster")
+    for (lx, ly, w, d) in ((0.296, 0.0, 0.012, 0.05), (0.0, -0.296, 0.05, 0.012)):
+        B.box("loophole", lx, ly, 0.5, w, d, 0.07, "archDark")
+    top = 0.61
+    B.box("deck", 0, 0, top, 0.74, 0.74, 0.04, "wood")
+    deck = top + 0.04
+    e = 0.35
+    for (x0, y0, x1, y1) in ((-e, -e, e, -e), (e, -e, e, e), (e, e, -e, e), (-e, e, -e, -e)):
+        B.box("breastwork", (x0 + x1) / 2, (y0 + y1) / 2, deck, abs(x1 - x0) + 0.025, abs(y1 - y0) + 0.025, 0.08, "woodDark")
+    for k in range(-2, 3):
+        t = k * 0.16
+        for (x, y) in ((t, -e), (e, t)):
+            B.cylinder("stake", x, y, deck + 0.08, 0.016, 0.06, "stake", verts=6)
+            B.cone("stake_tip", x, y, deck + 0.14, 0.016, 0.0, 0.035, "stakeTip", verts=6)
+    roof_z = deck + 0.46
+    _posts(B, deck, roof_z)
+    _hipped_roof(B, roof_z, 0.62)
+    _archer_and_banner(B, deck, roof_z)
+
+
+def build_tower(B, tier="city_wall", **_):
+    """1x1: the tower in the look of the wall it stands on or beside (`tier`, one of TIERS): brick
+    for a city wall, timber for a palisade, rammed earth under timber for a rampart; each with a
+    fighting deck under a roof on posts, an archer drawing his bow at its front corner and a red
+    banner."""
+    if tier not in TIERS:
+        raise ValueError(f"tower tier must be one of {TIERS}, got {tier!r}")
+    _materials(B)
+    defence._materials(B)
+    {"city_wall": _brick_tower, "palisade": _timber_tower, "rampart": _earthen_tower}[tier](B)
     return 1
 
 

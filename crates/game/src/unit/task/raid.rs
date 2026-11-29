@@ -349,6 +349,11 @@ impl UnitTaskState for UnitTaskRaidState {
     type Task = UnitTaskRaid;
 
     fn update(self, task: &mut UnitTaskRaid, ctx: &mut UnitTaskContext) -> UnitTaskTransition<Self> {
+        // Struck down (an arrow lands between world steps): it does nothing more, not even leave the
+        // map, until the raid's step makes it fall (crate::defence::raids::step).
+        if ctx.unit.health() == 0 {
+            return UnitTaskTransition::Stay;
+        }
         match self {
             Self::FindingWay => task.update_finding_way(ctx),
             Self::Walking => task.update_walking(ctx),

@@ -21,7 +21,30 @@
       "validate": {
         "ground": false
       },
-      "notes": "Defence Phase 3: a staffed tower (service config 'Tower') shooting the nearest raider in range (crate::defence::towers). Placed on a wall piece, which makes way for it, or beside one (on_or_beside_wall, decision Q8); the walls beside it join it (tile/wall.rs)."
+      "notes": "Defence Phase 3: a staffed tower (service config 'Tower') shooting the nearest raider in range (crate::defence::towers). Placed beside a wall piece, on a piece of the wall (which makes way for it) or not (on_or_beside_wall, decision Q8); the walls beside it join it. Its variation is the weakest tier of the walls beside it, picked by name as it's placed and as they change (tile/wall.rs); city_wall first, the look towers had before the tiers.",
+      "variations": [
+        {
+          "name": "city_wall",
+          "seed": 1,
+          "params": {
+            "tier": "city_wall"
+          }
+        },
+        {
+          "name": "palisade",
+          "seed": 2,
+          "params": {
+            "tier": "palisade"
+          }
+        },
+        {
+          "name": "rampart",
+          "seed": 3,
+          "params": {
+            "tier": "rampart"
+          }
+        }
+      ]
     },
     {
       "tile": "watchtower",

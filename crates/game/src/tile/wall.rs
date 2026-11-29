@@ -13,8 +13,11 @@
 // side of the wall join it. Its variation is its walls' tier and their axis, `<tier>_ns` (walls to
 // its north and south) or `<tier>_ew`, picked as it's placed; with walls of two tiers, the weaker's.
 //
-// A tower stands on a wall piece (which makes way for it, as for a gatehouse, but no road is laid)
-// or beside one (TileDef::on_or_beside_wall, decision Q8), and the pieces beside it join it.
+// A tower stands beside a wall piece, on a piece of the wall (which makes way for it, as for a
+// gatehouse, but no road is laid) or not (TileDef::on_or_beside_wall, decision Q8), and the pieces
+// beside it join it. Its variation is its walls' tier by name (`palisade`, `rampart`, `city_wall`):
+// the weakest of the pieces and gatehouses beside it; it follows them as they change (a stronger tier
+// drawn over them), and keeps its look once none is left.
 
 use common::{coords::Cell, hash};
 
@@ -147,8 +150,45 @@ pub fn update_variations(tile_map: &mut TileMap, cell: Cell) {
             }
         } else if is_gatehouse(tile_map, cell) {
             orient_gatehouse(tile_map, cell);
+        } else if is_tower(tile_map, cell) {
+            orient_tower(tile_map, cell);
         }
     }
+}
+
+// The weakest tier of the wall pieces and gatehouses beside `cell` (four neighbours), if any.
+pub fn tier_beside(tile_map: &TileMap, cell: Cell) -> Option<WallTier> {
+    [
+        Cell::new(cell.x + 1, cell.y),
+        Cell::new(cell.x - 1, cell.y),
+        Cell::new(cell.x, cell.y - 1),
+        Cell::new(cell.x, cell.y + 1),
+    ]
+    .into_iter()
+    .filter_map(|neighbour| tier_at(tile_map, neighbour).or_else(|| gate_tier(tile_map, neighbour)))
+    .min()
+}
+
+// Gives the tower at `cell` its walls' look: the weakest tier beside it; with none it keeps its look.
+pub fn orient_tower(tile_map: &mut TileMap, cell: Cell) {
+    let Some(tier) = tier_beside(tile_map, cell) else {
+        return;
+    };
+    let name_hash = hash::fnv1a_from_str(tier.name());
+    if let Some(tile) = tile_map.try_tile_from_layer_mut(cell, TileMapLayerKind::Objects)
+        && let Some(index) = tile.tile_def().variations.iter().position(|variation| variation.hash == name_hash)
+    {
+        tile.set_variation_index(index);
+    }
+}
+
+// The tier a tower at `cell` is built in, by its look.
+pub fn tower_tier(tile_map: &TileMap, cell: Cell) -> Option<WallTier> {
+    let tile = tile_map.try_tile_from_layer(cell, TileMapLayerKind::Objects)?;
+    if !tile.is(TileKind::Building) || !tile.tile_def().on_or_beside_wall {
+        return None;
+    }
+    WallTier::from_name(tile.variation_name())
 }
 
 // The two cells a gatehouse's passage opens onto, across its wall: east and west of an `_ns` gate

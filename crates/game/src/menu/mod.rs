@@ -916,8 +916,8 @@ impl TilePlacement {
             }
             SpawnerResult::Building(_) if tile_def.requires_wall || tile_def.on_or_beside_wall => {
                 // A gatehouse turns to its walls and they join it, the road under it runs through
-                // its passage and the roads beside it join it; the walls join a tower; and the
-                // walls' records follow.
+                // its passage and the roads beside it join it; the walls join a tower, and it takes
+                // their tier's look; and the walls' records follow.
                 wall::update_variations(context.tile_map_mut(), target_cell);
                 if tile_def.requires_wall {
                     road::update_junctions(context.tile_map_mut(), target_cell);
