@@ -263,6 +263,21 @@ impl Unit {
     }
 
     // Its path and how far along it is (automation, tests, the inspector).
+    // Where it stands, in continuous cells (its cell's centre at whole numbers), as it's drawn.
+    #[inline]
+    pub fn position(&self, context: &SimContext) -> common::coords::CellF32 {
+        tile::unit_position(self.find_tile(context))
+    }
+
+    // Where it will stand `secs` from now if it keeps to its path (where it stands, if it's not
+    // moving or is held where it is).
+    pub fn position_after(&self, context: &SimContext, secs: common::time::Seconds) -> common::coords::CellF32 {
+        if context.defence().is_held(self.id) {
+            return self.position(context);
+        }
+        self.navigation.position_after(context.graph(), secs, self.config().flies).unwrap_or_else(|| self.position(context))
+    }
+
     #[inline]
     pub fn navigation(&self) -> &UnitNavigation {
         &self.navigation

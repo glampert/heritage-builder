@@ -1,11 +1,12 @@
-// The city's defence (docs/plans/defence.md): its walls and gatehouses now; raids, towers and
-// defenders with the plan's later phases. The state is sim::defence::CityDefence.
+// The city's defence (docs/plans/defence.md): its walls and gatehouses, raids (`raids`), towers and
+// the watchtower (`towers`); defenders with the plan's later phases. The state is
+// sim::defence::CityDefence.
 //
 // Walls (Phase 1, tile::wall): pieces drawn with the road tool in three tiers, each with a
 // condition up to its tier's strength (DefenceRules), kept in CityDefence in step with the map
 // (walls_changed, after every edit, and each month). A piece below `damaged_below` of its strength
-// shows its cracks (TileFlags::WallDamaged); at 0 it breaches: the piece goes, rubble takes its
-// cell, the pieces beside it close up, and the message log hears of it. A builders' guild walker
+// shows its cracks (TileFlags::WallDamaged); at 0 it breaches: the piece goes, leaving a gap of bare
+// dirt, the pieces beside it close up, and the message log hears of it. A builders' guild walker
 // passing beside a damaged piece mends it by `repair_share` of its strength, once a month at most,
 // but not while a raid is under way.
 
@@ -19,6 +20,7 @@ use engine::{
 };
 
 pub mod raids;
+pub mod towers;
 
 use crate::{
     config::GameConfigs,
@@ -260,7 +262,7 @@ pub fn notice_message(notice: &DefenceNotice) -> (Message, UiSoundKey) {
             Message::new(MessageKind::Warning, get("defence.gate_broken")).with_target(Some(MessageTarget::Cell(*cell))),
             UiSoundKey::Alert,
         ),
-        DefenceNotice::RaidWarning { enemy, kind, side, size, months_left, entry, .. } => {
+        DefenceNotice::RaidWarning { enemy, kind, side, size, months_left, entry, watched, .. } => {
             let enemy = enemy_name(enemy, *kind);
             let months = format_count("failure.months", *months_left, &[]);
             let size = size.to_string();
@@ -278,11 +280,20 @@ pub fn notice_message(notice: &DefenceNotice) -> (Message, UiSoundKey) {
                 title: get("defence.warning.title"),
                 text: text.clone(),
                 icon: "warn".to_string(),
-                lines: vec![
-                    EventLine { icon: "warn".to_string(), text: get("defence.warning.walls") },
-                    EventLine { icon: "house".to_string(), text: get("defence.warning.loot") },
-                    EventLine { icon: "population".to_string(), text: get("defence.warning.people") },
-                ],
+                // Seen early from a watchtower: that first, in place of the people's line.
+                lines: if *watched {
+                    vec![
+                        EventLine { icon: "warn".to_string(), text: get("defence.warning.watched") },
+                        EventLine { icon: "warn".to_string(), text: get("defence.warning.walls") },
+                        EventLine { icon: "house".to_string(), text: get("defence.warning.loot") },
+                    ]
+                } else {
+                    vec![
+                        EventLine { icon: "warn".to_string(), text: get("defence.warning.walls") },
+                        EventLine { icon: "house".to_string(), text: get("defence.warning.loot") },
+                        EventLine { icon: "population".to_string(), text: get("defence.warning.people") },
+                    ]
+                },
             };
             let message =
                 Message::new(MessageKind::Warning, text).with_target(entry.map(MessageTarget::Cell)).with_popup(Some(popup));

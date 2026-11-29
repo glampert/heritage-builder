@@ -1,4 +1,7 @@
-use common::{coords::Cell, time::Seconds};
+use common::{
+    coords::{Cell, CellF32},
+    time::Seconds,
+};
 use proc_macros::DrawDebugUi;
 use serde::{Deserialize, Serialize};
 use strum::Display;
@@ -545,6 +548,37 @@ impl UnitNavigation {
     pub fn set_movement_speed(&mut self, movement_speed: f32) {
         debug_assert!(movement_speed.is_finite() && movement_speed != 0.0);
         self.segment_duration = 1.0 / movement_speed;
+    }
+
+    // Where it will be `secs` from now if it keeps to its path, in continuous cells (a cell's centre
+    // at whole numbers): along its steps at their times (Graph::step_time_scale), stopping at the
+    // path's end. None while it isn't moving along a path (it stays where it is). An archer leads
+    // a walker by it (crate::defence::towers).
+    pub fn position_after(&self, graph: &Graph, secs: Seconds, flies: bool) -> Option<CellF32> {
+        if self.pause_current_path || self.path_index + 1 >= self.path.len() {
+            return None;
+        }
+        let lerp = |from: Cell, to: Cell, t: f32| {
+            CellF32(common::Vec2::new(
+                from.x as f32 + (to.x - from.x) as f32 * t,
+                from.y as f32 + (to.y - from.y) as f32 * t,
+            ))
+        };
+        let (mut index, mut progress, mut left) = (self.path_index, self.progress, secs.max(0.0));
+        while index + 1 < self.path.len() {
+            let (from, to) = (self.path[index], self.path[index + 1]);
+            let time_scale = if flies { 1.0 } else { graph.step_time_scale(from, to) };
+            let step_secs = (self.segment_duration * time_scale).max(1e-4);
+            let remaining = (1.0 - progress) * step_secs;
+            if left < remaining {
+                return Some(lerp(from.cell, to.cell, progress + left / step_secs));
+            }
+            left -= remaining;
+            index += 1;
+            progress = 0.0;
+        }
+        let end = self.path[index].cell;
+        Some(lerp(end, end, 0.0))
     }
 }
 

@@ -368,6 +368,29 @@ def gatehouse(realm):
     return out
 
 
+def tower(realm):
+    """A tower: a tapering brick body with loopholes, a crenellated deck, a little roof on posts over
+    its archer, and an arrow flying off."""
+    out = ground_line(-40, 40)
+    out += [P("M-18,34 L-15,-2 H15 L18,34Z"), R(-20, -10, 40, 9)]
+    out += [R(x, -17, 8, 8) for x in (-20, -4, 12)]
+    out += [R(-2, 6, 4, 10, False), R(-2, 20, 4, 8, False)]
+    out += [P("M-10,-17 V-24 M10,-17 V-24", True, 2.4)] + roof(realm, 0, -24, 32, 10)
+    out += [P("M24,-6 L40,-16", True, 2), P("M42,-17 L35,-17 L38,-11Z")]
+    return out
+
+
+def watchtower(realm):
+    """A watchtower: a lookout on tall splayed stilts, braced, its deck under a little roof, a
+    pennant over it."""
+    out = ground_line(-40, 40)
+    out += [P("M-18,34 L-9,-14 M18,34 L9,-14", True, 3)]
+    out += [P("M-16,24 L13,10 M16,24 L-13,10 M-12,8 L10,-6 M12,8 L-10,-6", True, 1.6)]
+    out += [R(-15, -18, 30, 6), P("M-13,-18 V-24 M13,-18 V-24", True, 1.8)] + roof(realm, 0, -24, 34, 10)
+    out += [P("M0,-30 V-40", True, 1.6), P("M0,-40 L10,-37 L0,-34Z")]
+    return out
+
+
 def granary(realm):
     out = ground_line(-38, 38)
     if realm == "dailong":  # a thatched granary raised on stilts
@@ -655,6 +678,8 @@ BUILDINGS = {
     "rampart": ("Rampart", rampart),
     "city_wall": ("City wall", city_wall),
     "gatehouse": ("Gatehouse", gatehouse),
+    "tower": ("Tower", tower),
+    "watchtower": ("Watchtower", watchtower),
 }
 
 

@@ -354,6 +354,32 @@
       "requires_road_access": false
     },
     {
+      "kind": "Tower",
+      "name": "Tower",
+      "tile_def_name": "tower",
+      "risks": {
+        "fire": 0.5,
+        "collapse": 1.0
+      },
+      "min_workers": 2,
+      "max_workers": 4,
+      "effect_radius": 0,
+      "requires_road_access": true
+    },
+    {
+      "kind": "Watchtower",
+      "name": "Watchtower",
+      "tile_def_name": "watchtower",
+      "risks": {
+        "fire": 1.0,
+        "collapse": 1.0
+      },
+      "min_workers": 1,
+      "max_workers": 2,
+      "effect_radius": 0,
+      "requires_road_access": true
+    },
+    {
       "kind": "Dock",
       "name": "Dock",
       "tile_def_name": "dock",

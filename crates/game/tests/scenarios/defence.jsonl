@@ -7,7 +7,11 @@
 # (a gap of dirt, its Warning), a builders' guild walker mending the battered one from the road
 # beside it, and the walls kept by a save; then a raid from beyond the wall (Phase 2): the gate shut
 # as its raiders come near, through the breach to loot the yard, kept by a save, and gone, its record
-# in the log. Screenshots go to out/defence/. From the repository root:
+# in the log; then towers and a watchtower (Phase 3): the grid's Tower and Watchtower, a tower on a
+# rampart piece (the piece making way, the walls joining it) and one beside the wall, a watchtower
+# beyond it to the west, their panels, and a second raid from the west, tracked on the minimap while
+# the towers shoot, kept by a save in the middle of a volley, its raiders falling to the arrows.
+# Screenshots go to out/defence/. From the repository root:
 #   cargo run -p HeritageBuilder -- --script crates/game/tests/scenarios/defence.jsonl --default-configs --fresh-profile
 {"method": "time.fixed_dt", "params": {"dt": 0.016667}}
 {"method": "config.set", "params": {"path": "/display/event_popups", "value": false}}
@@ -29,6 +33,8 @@
 {"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: defence/Rampart"}, "path": "/widgets/0"}}
 {"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: defence/City Wall"}, "path": "/widgets/0"}}
 {"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: defence/Gatehouse"}, "path": "/widgets/0"}}
+{"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: defence/Tower"}, "path": "/widgets/0"}}
+{"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: defence/Watchtower"}, "path": "/widgets/0"}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
 {"method": "screenshot", "params": {"path": "out/defence/palette.png"}}
 {"method": "ui.click", "params": {"path": "TilePaletteChildMenu: defence/Palisade"}}
@@ -160,3 +166,50 @@
 {"method": "assert.eq", "params": {"query": "defence.state", "path": "/log/0/repelled", "value": false}}
 {"method": "assert.eq", "params": {"query": "defence.state", "path": "/gates/0/closed", "value": false}}
 {"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/kind", "value": "warning"}}
+# Phase 3: towers and the watchtower. A road along the inside of the rampart, for their workers; a
+# tower from the Defence grid on a rampart piece: the piece makes way and the pieces either side join
+# it; another beside the wall, by command.
+{"method": "world.road", "params": {"from": [21, 19], "to": [25, 19]}}
+{"method": "ui.click", "params": {"path": "TilePaletteMenu/defence"}}
+{"method": "ui.click", "params": {"path": "TilePaletteChildMenu: defence/Tower"}}
+{"method": "input.click", "params": {"cell": [23, 20]}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "input.key", "params": {"key": "Escape"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [23, 20]}, "path": "/objects/0/name", "value": "tower"}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/walls/count", "value": 10}}
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [22, 20]}, "path": "/objects/0/variation_name", "value": "1010"}}
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [24, 20]}, "path": "/objects/0/variation_name", "value": "1010"}}
+{"method": "world.place", "params": {"tile": "tower", "cell": [26, 19]}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/towers/1/working", "value": true}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [23, 20]}, "path": "/status/summary", "value": "Its archers shoot raiders in reach"}}
+# A watchtower beyond the wall to the west (+y), by a road: it watches the west.
+{"method": "world.road", "params": {"from": [15, 29], "to": [19, 29]}}
+{"method": "world.place", "params": {"tile": "watchtower", "cell": [17, 30]}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/watched", "value": ["west"]}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [17, 30]}, "path": "/status/summary", "value": "Watches the west for raiders"}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/defence/towers.png", "include_ui": false}}
+# A second raid of 4 from the west: the minimap tracks its raiders, and the towers shoot at them.
+{"method": "world.add_stock", "params": {"cell": [22, 14], "resources": {"Rice": 40}}}
+{"method": "defence.raid_now", "params": {"from": "west", "size": 4}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/tracks", "op": "gt", "value": 0, "timeout_frames": 600}}
+{"method": "sim.speed", "params": {"speed": 2}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/arrows/0", "op": "exists", "timeout_frames": 12000}}
+{"method": "sim.pause"}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/defence/arrows.png", "include_ui": false}}
+{"method": "screenshot", "params": {"path": "out/defence/approach.png"}}
+# A save in the middle of the volley keeps the arrows in flight and the towers' tallies.
+{"method": "session.save", "params": {"name": "scenario_defence"}}
+{"method": "session.load_save", "params": {"name": "scenario_defence"}}
+{"method": "assert.exists", "params": {"query": "defence.state", "path": "/arrows/0/flight_secs"}}
+{"method": "assert.ge", "params": {"query": "defence.state", "path": "/towers/0/loosed", "value": 0}}
+{"method": "session.delete_save", "params": {"name": "scenario_defence"}}
+{"method": "sim.resume"}
+# Raiders fall to the arrows; the raid ends with its fallen counted.
+{"method": "sim.speed", "params": {"speed": 4}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/log/1/size", "op": "eq", "value": 4, "timeout_frames": 36000}}
+{"method": "sim.speed", "params": {"speed": 1}}
+{"method": "assert.ge", "params": {"query": "defence.state", "path": "/log/1/fallen", "value": 1}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/tracks", "value": 0}}

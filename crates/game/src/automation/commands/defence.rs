@@ -7,10 +7,22 @@ use serde_json::{Value, json};
 use super::{CellParam, ObjectId, cell_json};
 use crate::{
     automation::{CommandContext, CommandDef, CommandError, CommandResult, ParamDef, done, parse_params},
+    building::BuildingKind,
     config::GameConfigs,
-    defence::raids,
+    defence::{raids, towers},
     session::GameSession,
-    sim::defence::{MapSide, RaidFrom, RaidKind, RaidLosses, RaidRecord, RaidUnderWay, ScheduledRaid, WallCondition},
+    sim::defence::{
+        Arrow,
+        ArrowFrom,
+        MapSide,
+        RaidFrom,
+        RaidKind,
+        RaidLosses,
+        RaidRecord,
+        RaidUnderWay,
+        ScheduledRaid,
+        WallCondition,
+    },
     tile::wall,
     unit::task::UnitTaskRaid,
 };
@@ -27,7 +39,9 @@ pub(super) const COMMANDS: &[CommandDef] = &[
                repelled, palace_lost), how many the city survived and repelled, the walkers held under attack, \
                and the walls: their count, how many are damaged, and each piece (cell, tier, condition, strength, \
                damaged, repaired: the ordinal month a builder last mended it), and the gatehouses (the same, and \
-               closed).",
+               closed); the towers (cell, working, reload_secs, loosed, hits, kills, range), the watchtowers \
+               (cell, working, side) and the sides watched, the arrows in flight (from, target, start and end \
+               in cells, secs, flight_secs, progress) and how many raiders the minimap tracks.",
         params: &[],
         run: cmd_state,
     },
@@ -54,7 +68,7 @@ pub(super) const COMMANDS: &[CommandDef] = &[
         name: "defence.set",
         help: "Turn a custom game's random raids on or off (the next drawn afresh), move a scheduled raid to \
                arrive in N months (its warning as far ahead as before), set a unit's health (0 to its max), or a \
-               wall piece's condition (0 to its strength; 0 breaches it: rubble in its place). Reports \
+               wall piece's condition (0 to its strength; 0 breaches it: a gap of bare dirt). Reports \
                defence.state, with the unit's health and max if one was given.",
         params: &[
             ParamDef { name: "random_raids", kind: "bool", required: false, help: "Whether raids come at random." },
@@ -211,6 +225,74 @@ fn state_json(context: &CommandContext) -> Value {
             "pieces": pieces.iter().map(|wall| wall_json(wall)).collect::<Vec<_>>(),
         },
         "gates": gates.iter().map(|wall| gate_json(session, wall)).collect::<Vec<_>>(),
+        "towers": towers_json(session),
+        "watchtowers": watchtowers_json(session),
+        "watched": watched_json(session),
+        "arrows": defence.arrows().iter().map(arrow_json).collect::<Vec<_>>(),
+        "tracks": defence.tracks().len(),
+    })
+}
+
+fn towers_json(session: &GameSession) -> Vec<Value> {
+    let rules = &GameConfigs::get().sim.defence;
+    let defence = session.sim().defence();
+    let mut towers = Vec::new();
+    session.world().for_each_building(BuildingKind::Tower, |tower| {
+        let cell = tower.base_cell();
+        let state = defence.tower_at(cell);
+        towers.push(json!({
+            "cell": cell_json(cell),
+            "working": tower.is_operational(),
+            "reload_secs": state.map(|state| state.reload_secs),
+            "loosed": state.map_or(0, |state| state.loosed),
+            "hits": state.map_or(0, |state| state.hits),
+            "kills": state.map_or(0, |state| state.kills),
+            "range": rules.tower_range_cells,
+        }));
+        true
+    });
+    towers
+}
+
+fn watchtowers_json(session: &GameSession) -> Vec<Value> {
+    let mut watchtowers = Vec::new();
+    session.world().for_each_building(BuildingKind::Watchtower, |watchtower| {
+        let cell = watchtower.base_cell();
+        watchtowers.push(json!({
+            "cell": cell_json(cell),
+            "working": watchtower.is_operational(),
+            "side": towers::side_of(session.tile_map(), cell).name(),
+        }));
+        true
+    });
+    watchtowers
+}
+
+// The sides a working watchtower watches, in the order north, east, south, west.
+fn watched_json(session: &GameSession) -> Vec<&'static str> {
+    let mut sides = Vec::new();
+    session.world().for_each_building(BuildingKind::Watchtower, |watchtower| {
+        if watchtower.is_operational() {
+            sides.push(towers::side_of(session.tile_map(), watchtower.base_cell()));
+        }
+        true
+    });
+    MapSide::ALL.into_iter().filter(|side| sides.contains(side)).map(MapSide::name).collect()
+}
+
+fn arrow_json(arrow: &Arrow) -> Value {
+    let ArrowFrom::Tower(cell) = arrow.from;
+    json!({
+        "from": {"tower": cell_json(cell)},
+        "target": ObjectId::Unit(arrow.target).to_json(),
+        "start": arrow.start,
+        "end": arrow.end,
+        "start_px": arrow.start_px,
+        "end_px": arrow.end_px,
+        "secs": arrow.secs,
+        "flight_secs": arrow.flight_secs,
+        "progress": arrow.progress(),
+        "damage": arrow.damage,
     })
 }
 

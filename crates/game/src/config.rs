@@ -570,6 +570,24 @@ pub struct DefenceRules {
     // How much more a step through a wall or a closed gate costs a raider's search for each point
     // of its condition (on top of a step's own cost: a straight step costs 10).
     pub wall_cost_per_condition: f32,
+
+    // Towers (Phase 3): a staffed tower shoots the nearest raider within `tower_range_cells` (its
+    // centre's distance from the raider), one more for each level of ground it stands above the
+    // raider's (decision Q8's high ground), an arrow every `tower_fire_secs`.
+    pub tower_range_cells: f32,
+    pub tower_fire_secs: Seconds,
+    // An arrow: what it takes from the one it hits, how fast it flies (cells a second, along the
+    // ground), how near its mark its target must still be as it lands to be hit (decision Q17), and
+    // how high it rises over its flight for each cell it flies (logical px). It leaves a tower
+    // `tower_top_px` above the tower's ground and strikes `target_px` above the target's.
+    pub arrow_damage: u16,
+    pub arrow_speed_cells: f32,
+    pub arrow_hit_radius_cells: f32,
+    pub arrow_arc_px_per_cell: f32,
+    pub tower_top_px: f32,
+    pub target_px: f32,
+    // A working watchtower warns of a raid from its side of the map this many months earlier.
+    pub watch_months: u32,
 }
 
 impl Default for DefenceRules {
@@ -599,6 +617,15 @@ impl Default for DefenceRules {
             gate_close_cells: 6,
             fallen_secs: 6.0,
             wall_cost_per_condition: 1.0,
+            tower_range_cells: 7.0,
+            tower_fire_secs: 2.0,
+            arrow_damage: 20,
+            arrow_speed_cells: 12.0,
+            arrow_hit_radius_cells: 0.75,
+            arrow_arc_px_per_cell: 3.0,
+            tower_top_px: 44.0,
+            target_px: 12.0,
+            watch_months: 2,
         }
     }
 }

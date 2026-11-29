@@ -153,6 +153,8 @@ pub struct MinimapPalette {
     pub rampart: HexColor,
     pub city_wall: HexColor,
     pub wall_casing: HexColor, // ...on a darker casing.
+    pub raider: HexColor,      // A raider on the map, and its way ahead, while a watchtower works.
+    pub raider_way: HexColor,
     pub shadow: HexColor,
     pub outline: HexColor,
     pub field: HexColor,
@@ -357,6 +359,8 @@ impl Default for MinimapPalette {
             rampart: HexColor::rgb(0xc49a62),
             city_wall: HexColor::rgb(0xa29d93),
             wall_casing: HexColor::rgba(0x2e2418e6),
+            raider: HexColor::rgb(0xd8402a),
+            raider_way: HexColor::rgba(0xd8402acc),
             shadow: HexColor::rgba(0x1f1a1259),
             outline: HexColor::rgba(0x2b24188c),
             field: HexColor::rgb(0xb7c560),

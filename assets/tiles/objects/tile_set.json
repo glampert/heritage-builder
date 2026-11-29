@@ -1411,6 +1411,65 @@
               ]
             }
           ]
+        },
+        {
+          "name": "tower",
+          "cost": 25,
+          "materials": { "Wood": 4, "Bricks": 6 },
+          "upkeep": 4,
+          "construction": "Basic",
+          "sector": "Defence",
+          "on_or_beside_wall": true,
+          "logical_size": {
+            "width": 64,
+            "height": 32
+          },
+          "draw_size": {
+            "width": 64,
+            "height": 89
+          },
+          "variations": [
+            {
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "tower"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "watchtower",
+          "cost": 15,
+          "materials": { "Wood": 8 },
+          "upkeep": 2,
+          "construction": "Basic",
+          "sector": "Defence",
+          "logical_size": {
+            "width": 64,
+            "height": 32
+          },
+          "draw_size": {
+            "width": 64,
+            "height": 98
+          },
+          "variations": [
+            {
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "watchtower"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -4735,6 +4794,115 @@
                   "frames": [
                     {
                       "name": "wall_cracks"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "arrow",
+          "logical_size": {
+            "width": 64,
+            "height": 32
+          },
+          "draw_size": {
+            "width": 64,
+            "height": 25
+          },
+          "variations": [
+            {
+              "name": "e",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "arrow"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "ne",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "arrow"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "n",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "arrow"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "nw",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "arrow"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "w",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "arrow"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "sw",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "arrow"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "s",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "arrow"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "se",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "arrow"
                     }
                   ]
                 }

@@ -4,7 +4,7 @@
 // walks it), anchored as a 1x1 building so it sorts with the buildings and walkers around it. Its
 // variation is its junction mask, as a road's is (road::junction_mask: north, east, south, west, a
 // bit each, the variation index the mask read as a number): the sides that join another piece of any
-// tier, a gatehouse, or a piece being drawn there, over ground that joins.
+// tier, a gatehouse, a tower, or a piece being drawn there, over ground that joins.
 //
 // A gatehouse stands in a wall (TileDef::requires_wall): on a cell with a wall piece on both sides
 // along one axis, a piece of the wall itself (which makes way for it: TilePlacement::place), a gap
@@ -12,6 +12,9 @@
 // runs through its passage both ways (gate_passage, road::junction_mask), so the roads on either
 // side of the wall join it. Its variation is its walls' tier and their axis, `<tier>_ns` (walls to
 // its north and south) or `<tier>_ew`, picked as it's placed; with walls of two tiers, the weaker's.
+//
+// A tower stands on a wall piece (which makes way for it, as for a gatehouse, but no road is laid)
+// or beside one (TileDef::on_or_beside_wall, decision Q8), and the pieces beside it join it.
 
 use common::{coords::Cell, hash};
 
@@ -66,6 +69,13 @@ pub fn is_gatehouse(tile_map: &TileMap, cell: Cell) -> bool {
         .is_some_and(|tile| tile.is(TileKind::Building) && tile.tile_def().requires_wall)
 }
 
+// A tower at `cell` (a building whose def stands on or beside a wall: crate::defence::towers).
+pub fn is_tower(tile_map: &TileMap, cell: Cell) -> bool {
+    tile_map
+        .try_tile_from_layer(cell, TileMapLayerKind::Objects)
+        .is_some_and(|tile| tile.is(TileKind::Building) && tile.tile_def().on_or_beside_wall)
+}
+
 // The wall pieces on the map, each cell and its tier (CityDefence::sync_walls).
 pub fn wall_cells(tile_map: &TileMap) -> Vec<(Cell, WallTier)> {
     let mut cells = Vec::new();
@@ -103,11 +113,12 @@ pub fn gate_cells(tile_map: &TileMap) -> Vec<(Cell, WallTier)> {
     cells
 }
 
-// Whether a piece at `cell` joins `neighbour`: another piece, a gatehouse or a piece being drawn
-// there (its preview), over ground that joins.
+// Whether a piece at `cell` joins `neighbour`: another piece, a gatehouse, a tower or a piece being
+// drawn there (its preview), over ground that joins.
 fn joins(tile_map: &TileMap, cell: Cell, neighbour: Cell) -> bool {
     let wall_there = is_wall(tile_map, neighbour)
         || is_gatehouse(tile_map, neighbour)
+        || is_tower(tile_map, neighbour)
         || tile_map
             .try_tile_from_layer(neighbour, TileMapLayerKind::Terrain)
             .is_some_and(|tile| tile.has_flags(WALL_PREVIEW_FLAGS));
@@ -120,7 +131,7 @@ pub fn junction_mask(tile_map: &TileMap, cell: Cell) -> usize {
 }
 
 // Picks the variation of the piece at `cell` and of the pieces beside it, and turns a gatehouse
-// beside it to its walls. Call it after placing or clearing a piece or a gatehouse there.
+// beside it to its walls. Call it after placing or clearing a piece, a gatehouse or a tower there.
 pub fn update_variations(tile_map: &mut TileMap, cell: Cell) {
     for cell in [
         cell,

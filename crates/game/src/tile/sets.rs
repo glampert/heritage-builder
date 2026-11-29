@@ -708,6 +708,11 @@ pub struct TileDef {
     #[serde(default)]
     pub requires_wall: bool,
 
+    // Placed only on a wall piece (which makes way for it) or beside one, a cell next to its
+    // footprint (four neighbours): a tower (crate::defence::towers, decision Q8). Optional.
+    #[serde(default)]
+    pub on_or_beside_wall: bool,
+
     // Placed on open water at the shore (not a canal): its footprint on water, beside land. Its
     // variations are the bank it faces, `north_bank`, `south_bank`, `east_bank` and `west_bank`,
     // picked as it's placed (tile::water::update_port_wharf_orientation): the fishing wharf, the

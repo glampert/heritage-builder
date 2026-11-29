@@ -94,6 +94,18 @@ fn main() {
         test_utils::test_fn!(test_raid_turns_back_after_its_losses),
         test_utils::test_fn!(test_raid_end_message),
         test_utils::test_fn!(test_random_raid_comes_with_a_warning),
+        // Phase 3: towers and the watchtower.
+        test_utils::test_fn!(test_tower_goes_on_or_beside_a_wall),
+        test_utils::test_fn!(test_undoing_a_tower_on_a_wall),
+        test_utils::test_fn!(test_tower_shoots_the_nearest_raider_in_range),
+        test_utils::test_fn!(test_tower_reaches_further_from_high_ground),
+        test_utils::test_fn!(test_unstaffed_tower_doesnt_shoot),
+        test_utils::test_fn!(test_arrow_misses_a_raider_that_moved),
+        test_utils::test_fn!(test_arrow_leads_a_walking_raider),
+        test_utils::test_fn!(test_arrows_survive_a_save),
+        test_utils::test_fn!(test_towers_bring_raiders_down),
+        test_utils::test_fn!(test_watchtower_lengthens_the_warning),
+        test_utils::test_fn!(test_watchtower_tracks_the_approach),
     ]);
 }
 
@@ -261,8 +273,9 @@ fn test_random_raid_size() {
     assert_eq!(random_raid_size(&rules, 1_000_000), rules.random_raid_max_size);
 }
 
-// The state as a save writes it, before any raid: what the v19 to v20 migration script adds to a
-// save's `sim` (crates/tools/save-migration-scripts/v19_to_v20.py, EMPTY_DEFENCE).
+// The state as a save writes it, before any raid: what the migration scripts add to a save's `sim`
+// (crates/tools/save-migration-scripts/v19_to_v20.py, EMPTY_DEFENCE; v20_to_v21.py, the towers and
+// arrows).
 fn test_saved_shape_matches_the_migration() {
     let saved = serde_json::to_value(CityDefence::new()).unwrap();
     assert_eq!(
@@ -274,6 +287,8 @@ fn test_saved_shape_matches_the_migration() {
             "under_way": [],
             "log": [],
             "walls": [],
+            "towers": [],
+            "arrows": [],
         })
     );
     let back: CityDefence = serde_json::from_value(saved).unwrap();
@@ -1209,8 +1224,9 @@ fn test_raid_end_message() {
     );
 }
 
-// A custom game's random raid is drawn into the schedule as its warning comes due (from a side and
-// sized by the population, from the simulation's RNG), warned of, and the next one drawn.
+// A custom game's random raid is drawn into the schedule as its earliest warning could come due (a
+// watchtower's: from a side and sized by the population, from the simulation's RNG), warned of
+// `warning_months` before it with no watchtower, and the next one drawn.
 fn test_random_raid_comes_with_a_warning() {
     let mut env = grass_map();
     let rules = &GameConfigs::get().sim.defence;
@@ -1219,14 +1235,311 @@ fn test_random_raid_comes_with_a_warning() {
     let next = env.sim.defence().next_random_raid().unwrap();
     let date = |ordinal: u32| CalendarDate { year: ordinal / 12, month: ordinal % 12 + 1, day: 1 };
     assert_eq!(date(next).ordinal_month(), next);
+    let earliest = next - rules.warning_months - rules.watch_months;
 
-    defence::on_new_month(&env.new_sim_context(0.0), date(next - rules.warning_months - 1));
+    defence::on_new_month(&env.new_sim_context(0.0), date(earliest - 1));
     assert!(env.sim.defence().scheduled().is_empty(), "not yet");
-    defence::on_new_month(&env.new_sim_context(0.0), date(next - rules.warning_months));
+    defence::on_new_month(&env.new_sim_context(0.0), date(earliest));
     let raid = env.sim.defence().scheduled().first().expect("drawn into the schedule");
     assert_eq!(raid.arrives, next);
     assert!(raid.size >= rules.random_raid_min_size);
     assert!(env.sim.defence().next_random_raid().unwrap() > next, "the next one drawn");
+    assert!(env.sim.defence_mut().take_notices().is_empty(), "no watchtower: no warning yet");
+    for ordinal in earliest + 1..next - rules.warning_months {
+        defence::on_new_month(&env.new_sim_context(0.0), date(ordinal));
+    }
+    assert!(env.sim.defence_mut().take_notices().is_empty());
+    defence::on_new_month(&env.new_sim_context(0.0), date(next - rules.warning_months));
     let notices = env.sim.defence_mut().take_notices();
-    assert!(matches!(notices.as_slice(), [DefenceNotice::RaidWarning { .. }]), "{notices:?}");
+    assert!(matches!(notices.as_slice(), [DefenceNotice::RaidWarning { watched: false, .. }]), "{notices:?}");
+}
+
+// ----------------------------------------------
+// Phase 3: towers and the watchtower
+// ----------------------------------------------
+
+fn place_tower(env: &mut TestEnvironment, cell: Cell, undo_redo: bool) -> PlaceOrClearResult {
+    let tower = test_utils::find_building_def("tower");
+    TilePlacement::place(&env.new_sim_context(0.0), cell, tower, false, undo_redo, ConstructionMode::Finished)
+}
+
+fn tower_at(env: &TestEnvironment, cell: Cell) -> BuildingKindAndId {
+    let building = env.world.find_building_for_cell(cell, &env.tile_map).expect("a tower");
+    assert!(building.is(BuildingKind::Tower));
+    BuildingKindAndId { kind: building.kind(), id: building.id() }
+}
+
+// A raid under way of the raiders standing at `cells` (no task: they stand where they are), all of it
+// on the map.
+fn standing_raiders(env: &mut TestEnvironment, cells: &[Cell]) -> Vec<UnitId> {
+    raid_now(env, RaidFrom::Cell([cells[0].x, cells[0].y]), cells.len() as u32, RaidKind::Raiders);
+    let ids: Vec<UnitId> = cells.iter().map(|cell| test_utils::spawn_unit(env, *cell, UnitConfigKey::Raider)).collect();
+    let raid = &mut env.sim.defence_mut().under_way_mut()[0];
+    raid.raiders = ids.clone();
+    raid.spawned = raid.size;
+    ids
+}
+
+fn health(env: &TestEnvironment, unit: UnitId) -> u16 {
+    test_utils::find_unit(env, unit).health()
+}
+
+// Ticks until the arrows in flight have all landed.
+fn until_arrows_land(env: &mut TestEnvironment) {
+    test_utils::tick_until(env, 20, STEP, |env| env.sim.defence().arrows().is_empty());
+}
+
+// A tower goes on a wall piece (which makes way for it, the pieces either side joining it, no road
+// laid) or beside one (the piece there joining it), and nowhere else.
+fn test_tower_goes_on_or_beside_a_wall() {
+    let mut env = grass_map();
+    assert!(matches!(place_tower(&mut env, at(20, 20), false), PlaceOrClearResult::Failed { .. }), "away from walls");
+
+    draw(&mut env, at(10, 8), at(10, 12), RoadKind::Palisade);
+    assert!(matches!(place_tower(&mut env, at(11, 10), false), PlaceOrClearResult::PlacedTile(_)), "beside one");
+    assert!(wall::is_tower(&env.tile_map, at(11, 10)));
+    assert_eq!(mask_at(&env, at(10, 10)) & N, N, "the piece beside it joins it");
+
+    assert!(matches!(place_tower(&mut env, at(10, 9), false), PlaceOrClearResult::PlacedTile(_)), "on one");
+    assert!(wall::is_tower(&env.tile_map, at(10, 9)));
+    assert!(env.sim.defence().wall_at(at(10, 9)).is_none(), "the piece made way");
+    assert_eq!(mask_at(&env, at(10, 8)) & W, W, "the pieces either side join it");
+    assert_eq!(mask_at(&env, at(10, 10)) & E, E);
+    let ground = env.tile_map.try_tile_from_layer(at(10, 9), TileMapLayerKind::Terrain).unwrap();
+    assert!(!ground.path_kind().is_road(), "no road under a tower");
+
+    let tower: *const game::tile::Tile = env.tile_map.try_tile_from_layer(at(11, 10), TileMapLayerKind::Objects).unwrap();
+    // SAFETY: the tile lives in the map until clear despawns it; nothing else touches the map meanwhile.
+    let cleared = TilePlacement::clear(&env.new_sim_context(0.0), unsafe { &*tower }, false, false);
+    assert!(matches!(cleared, PlaceOrClearResult::ClearedTile(_)));
+    assert_eq!(mask_at(&env, at(10, 10)) & N, 0, "cleared, the piece closes up");
+}
+
+// Undoing a tower placed on a wall piece puts the piece back.
+fn test_undoing_a_tower_on_a_wall() {
+    let mut env = grass_map();
+    draw(&mut env, at(10, 8), at(10, 12), RoadKind::Rampart);
+    undo_redo::clear();
+    assert!(matches!(place_tower(&mut env, at(10, 10), true), PlaceOrClearResult::PlacedTile(_)));
+    assert!(env.sim.defence().wall_at(at(10, 10)).is_none());
+    undo_redo::undo(&env.new_sim_context(0.0));
+    assert!(!wall::is_tower(&env.tile_map, at(10, 10)));
+    assert_eq!(wall::tier_at(&env.tile_map, at(10, 10)), Some(WallTier::Rampart), "the piece is back");
+    assert!(env.sim.defence().wall_at(at(10, 10)).is_some(), "its record too");
+}
+
+// A tower looses an arrow at the nearest raider within its range, none at one beyond it; the arrow
+// hits a raider standing where it was aimed, and the tower counts it.
+fn test_tower_shoots_the_nearest_raider_in_range() {
+    let mut env = grass_map();
+    let rules = &GameConfigs::get().sim.defence;
+    draw(&mut env, at(10, 8), at(10, 12), RoadKind::Palisade);
+    let cell = at(11, 10);
+    assert!(matches!(place_tower(&mut env, cell, false), PlaceOrClearResult::PlacedTile(_)));
+    let range = rules.tower_range_cells as i32;
+    let [far, near, beyond] = standing_raiders(&mut env, &[
+        Cell::new(cell.x + 5, cell.y),
+        Cell::new(cell.x, cell.y + 3),
+        Cell::new(cell.x + range + 2, cell.y),
+    ])[..] else {
+        panic!("three raiders")
+    };
+
+    steps(&mut env, 1);
+    let arrows = env.sim.defence().arrows();
+    assert_eq!(arrows.len(), 1, "one arrow");
+    assert_eq!(arrows[0].target, near, "at the nearest");
+    assert_eq!((arrows[0].end[0], arrows[0].end[1]), (cell.x as f32, (cell.y + 3) as f32), "where it stands");
+
+    until_arrows_land(&mut env);
+    assert_eq!(health(&env, near), DEFAULT_MAX_HEALTH - rules.arrow_damage, "hit");
+    assert_eq!((health(&env, far), health(&env, beyond)), (DEFAULT_MAX_HEALTH, DEFAULT_MAX_HEALTH));
+    let tower = env.sim.defence().tower_at(cell).expect("its tally");
+    assert_eq!((tower.loosed, tower.hits, tower.kills), (1, 1, 0));
+
+    // It shoots again once reloaded, and never at the one beyond its range.
+    test_utils::tick_until(&mut env, 40, STEP, |env| env.sim.defence().tower_at(cell).unwrap().loosed >= 6);
+    assert_eq!(health(&env, beyond), DEFAULT_MAX_HEALTH);
+    clear_units(&mut env);
+}
+
+// From a level of high ground a tower reaches a cell further: a raider just beyond its range below it
+// is shot, one as far on its own level isn't.
+fn test_tower_reaches_further_from_high_ground() {
+    let mut env = grass_map();
+    let rules = &GameConfigs::get().sim.defence;
+    let range = rules.tower_range_cells as i32;
+    // A plateau one level up from (6, 6) to (12, 14), a wall along it and a tower beside the wall.
+    for x in 6..=12 {
+        for y in 6..=14 {
+            env.tile_map.set_elevation(at(x, y), 1, game::tile::elevation::Shape::Flat);
+        }
+    }
+    draw(&mut env, at(10, 8), at(10, 12), RoadKind::Palisade);
+    let cell = at(11, 10);
+    assert!(matches!(place_tower(&mut env, cell, false), PlaceOrClearResult::PlacedTile(_)));
+    assert_eq!(defence::towers::range_to(&env.tile_map, cell, Cell::new(cell.x + 8, cell.y), rules), (range + 1) as f32);
+    assert_eq!(defence::towers::range_to(&env.tile_map, cell, at(12, 12), rules), range as f32, "on its own level");
+
+    let [below] = standing_raiders(&mut env, &[Cell::new(cell.x + range + 1, cell.y)])[..] else { panic!() };
+    steps(&mut env, 1);
+    assert_eq!(env.sim.defence().arrows().len(), 1, "shot from the high ground");
+    assert_eq!(env.sim.defence().arrows()[0].target, below);
+    assert!(env.sim.defence().arrows()[0].start_px > env.sim.defence().arrows()[0].end_px, "loosed from above");
+    clear_units(&mut env);
+}
+
+// A tower with too few workers doesn't shoot.
+fn test_unstaffed_tower_doesnt_shoot() {
+    let mut env = grass_map();
+    draw(&mut env, at(10, 8), at(10, 12), RoadKind::Palisade);
+    let cell = at(11, 10);
+    assert!(matches!(place_tower(&mut env, cell, false), PlaceOrClearResult::PlacedTile(_)));
+    cheats::get_mut().ignore_worker_requirements = false;
+    let tower = tower_at(&env, cell);
+    assert!(!test_utils::find_building(&env, tower).is_operational(), "no workers");
+    standing_raiders(&mut env, &[Cell::new(cell.x + 3, cell.y)]);
+    steps(&mut env, 6);
+    cheats::get_mut().ignore_worker_requirements = true;
+    assert!(env.sim.defence().arrows().is_empty());
+    assert!(env.sim.defence().tower_at(cell).is_none_or(|tower| tower.loosed == 0));
+    clear_units(&mut env);
+}
+
+// An arrow misses a raider that moved off where it was aimed before it landed (decision Q17).
+fn test_arrow_misses_a_raider_that_moved() {
+    let mut env = grass_map();
+    draw(&mut env, at(10, 8), at(10, 12), RoadKind::Palisade);
+    let cell = at(11, 10);
+    assert!(matches!(place_tower(&mut env, cell, false), PlaceOrClearResult::PlacedTile(_)));
+    let [raider] = standing_raiders(&mut env, &[Cell::new(cell.x + 6, cell.y)])[..] else { panic!() };
+    steps(&mut env, 1);
+    assert_eq!(env.sim.defence().arrows().len(), 1);
+    {
+        let context = env.new_sim_context(0.0);
+        let unit = context.find_unit_mut(raider).unwrap();
+        assert!(unit.teleport(context.tile_map_mut(), Cell::new(cell.x + 6, cell.y + 3)), "it moves off");
+    }
+    until_arrows_land(&mut env);
+    assert_eq!(health(&env, raider), DEFAULT_MAX_HEALTH, "missed");
+    assert_eq!(env.sim.defence().tower_at(cell).unwrap().hits, 0);
+    clear_units(&mut env);
+}
+
+// A tower leads a raider walking along its path: the arrow lands where it gets to, and hits.
+fn test_arrow_leads_a_walking_raider() {
+    let mut env = grass_map();
+    let rules = &GameConfigs::get().sim.defence;
+    draw(&mut env, at(10, 8), at(10, 12), RoadKind::Palisade);
+    let cell = at(11, 10);
+    assert!(matches!(place_tower(&mut env, cell, false), PlaceOrClearResult::PlacedTile(_)));
+    let start = Cell::new(cell.x + 4, cell.y - 4);
+    let [raider] = standing_raiders(&mut env, &[start])[..] else { panic!() };
+    {
+        let context = env.new_sim_context(0.0);
+        let SearchResult::PathFound(path) =
+            context.find_path(game::unit::task::RAIDER_NODE_KINDS, start, Cell::new(start.x, start.y + 12))
+        else {
+            panic!("a way to walk")
+        };
+        context.find_unit_mut(raider).unwrap().follow_path(Some(path));
+    }
+    test_utils::tick(&mut env, 0.1); // It sets off, and the tower shoots.
+    let arrow = env.sim.defence().arrows().first().expect("an arrow").clone();
+    assert!(arrow.end[1] > start.y as f32 + 0.5, "aimed ahead of it: {:?}", arrow.end);
+    until_arrows_land(&mut env);
+    assert_eq!(health(&env, raider), DEFAULT_MAX_HEALTH - rules.arrow_damage, "hit on the move");
+    clear_units(&mut env);
+}
+
+// The arrows in flight and the towers' tallies are saved, and come back as they were.
+fn test_arrows_survive_a_save() {
+    let mut env = grass_map();
+    draw(&mut env, at(10, 8), at(10, 12), RoadKind::Palisade);
+    let cell = at(11, 10);
+    assert!(matches!(place_tower(&mut env, cell, false), PlaceOrClearResult::PlacedTile(_)));
+    standing_raiders(&mut env, &[Cell::new(cell.x + 7, cell.y)]);
+    steps(&mut env, 1);
+    test_utils::tick(&mut env, 0.1);
+    assert_eq!(env.sim.defence().arrows().len(), 1, "one in flight");
+
+    let saved = serde_json::to_string(env.sim.defence()).unwrap();
+    let loaded: CityDefence = serde_json::from_str(&saved).unwrap();
+    assert_eq!(loaded.arrows(), env.sim.defence().arrows());
+    assert_eq!(loaded.towers(), env.sim.defence().towers());
+    let arrow = &loaded.arrows()[0];
+    assert!(arrow.secs > 0.0 && arrow.secs < arrow.flight_secs, "in mid flight: {arrow:?}");
+    clear_units(&mut env);
+}
+
+// Raiders striking a wall stand under the towers' arrows: they fall, and once half have fallen the
+// rest turn back; the record counts the fallen and the towers their kills.
+fn test_towers_bring_raiders_down() {
+    let mut env = walled_ring(false);
+    let yard = test_utils::spawn_building(&mut env, at(12, 12), "storage_yard");
+    test_utils::find_building_mut(&mut env, yard).receive_resources(ResourceKind::Rice, 50);
+    for cell in [at(9, 9), at(15, 9), at(9, 15)] {
+        assert!(matches!(place_tower(&mut env, cell, false), PlaceOrClearResult::PlacedTile(_)), "{cell}");
+    }
+    raid_now(&mut env, RaidFrom::Cell([at(12, 1).x, at(12, 1).y]), 2, RaidKind::Raiders);
+    until_raid_over(&mut env, 800);
+    let record = env.sim.defence().log().last().expect("the raid's record");
+    assert!(record.fallen >= 1, "{record:?}");
+    let kills: u32 = env.sim.defence().towers().iter().map(|tower| tower.kills).sum();
+    assert_eq!(kills, record.fallen);
+    clear_units(&mut env);
+}
+
+// A working watchtower on a raid's side of the map warns of it `watch_months` earlier (the warning
+// says so); one watching another side doesn't.
+fn test_watchtower_lengthens_the_warning() {
+    let rules = &GameConfigs::get().sim.defence;
+    let first_warning = |watchtower: Option<Cell>| -> (u32, bool) {
+        let mut env = grass_map();
+        if let Some(cell) = watchtower {
+            test_utils::spawn_building(&mut env, cell, "watchtower");
+        }
+        let start = month(1).ordinal_month();
+        let mission =
+            def(json!({ "raids": [{ "id": "pirates", "month": 6, "from": "north", "size": 3, "warning_months": 2 }] }));
+        env.new_sim_context(0.0).defence_mut().start(Some(&mission), false, start, rules, &mut rng());
+        for m in 1..=6 {
+            defence::on_new_month(&env.new_sim_context(0.0), month(m));
+            for notice in env.sim.defence_mut().take_notices() {
+                if let DefenceNotice::RaidWarning { months_left, watched, .. } = notice {
+                    return (months_left, watched);
+                }
+            }
+        }
+        panic!("no warning")
+    };
+    assert_eq!(first_warning(None), (2, false));
+    let north = at(30, 16); // (46, 32): +x of the middle.
+    let south = at(0, 16);
+    assert_eq!(defence::towers::side_of(&grass_map().tile_map, north), MapSide::North);
+    assert_eq!(defence::towers::side_of(&grass_map().tile_map, south), MapSide::South);
+    assert_eq!(first_warning(Some(north)), (2 + rules.watch_months, true), "seen early");
+    assert_eq!(first_warning(Some(south)), (2, false), "it watches the south");
+}
+
+// While a watchtower works, the minimap's tracks show each raider on the map and its way ahead; with
+// none, none.
+fn test_watchtower_tracks_the_approach() {
+    let mut env = grass_map();
+    let yard = test_utils::spawn_building(&mut env, at(14, 14), "storage_yard");
+    test_utils::find_building_mut(&mut env, yard).receive_resources(ResourceKind::Rice, 30);
+    raid_now(&mut env, RaidFrom::Cell([at(4, 4).x, at(4, 4).y]), 1, RaidKind::Raiders);
+    steps(&mut env, 3);
+    assert_eq!(raiders(&env).len(), 1);
+    assert!(env.sim.defence().tracks().is_empty(), "no watchtower");
+
+    test_utils::spawn_building(&mut env, at(20, 20), "watchtower");
+    test_utils::tick(&mut env, 0.1);
+    let tracks = env.sim.defence().tracks();
+    assert_eq!(tracks.len(), 1, "the raider");
+    assert!(tracks[0].way.len() >= 2, "and its way ahead: {:?}", tracks[0]);
+    clear_units(&mut env);
+    until_raid_over(&mut env, 10);
+    test_utils::tick(&mut env, 0.1);
+    assert!(env.sim.defence().tracks().is_empty(), "the raid is over");
 }

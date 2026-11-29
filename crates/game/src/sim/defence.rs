@@ -4,7 +4,9 @@
 // A game has raids when its mission's `defence` block lists them (campaign::config::MissionDefenceDef),
 // each scheduled from the mission's start, or when its custom game's Raids switch is on: then a raid
 // comes every few years, drawn from the simulation's RNG (decision Q9). The state keeps the raids to
-// come, those on the map, the log of those that ended, and each wall cell's condition.
+// come, those on the map, the log of those that ended, each wall cell's condition, the towers' reload
+// and tally, and the arrows in flight (docs/plans/defence.md, §4a: saved, so a save in the middle of
+// a volley loads the same).
 
 use common::coords::Cell;
 use rand::Rng;
@@ -14,6 +16,7 @@ use crate::{
     campaign::config::MissionDefenceDef,
     config::DefenceRules,
     sim::resources::{RESOURCE_KIND_COUNT, per_kind_map},
+    tile::minimap::MinimapTrack,
     unit::UnitId,
 };
 
@@ -244,6 +247,80 @@ impl WallCondition {
 }
 
 // ----------------------------------------------
+// TowerState, Arrow
+// ----------------------------------------------
+
+// A tower's reload and tally (crate::defence::towers), by its cell: the seconds since its last arrow
+// (it shoots once they reach DefenceRules::tower_fire_secs, kept there while nothing's in range),
+// and the arrows it loosed, those that hit and the raiders they brought down.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct TowerState {
+    pub cell: Cell,
+    pub reload_secs: f32,
+    pub loosed: u32,
+    pub hits: u32,
+    pub kills: u32,
+}
+
+impl TowerState {
+    pub fn new(cell: Cell, rules: &DefenceRules) -> Self {
+        // A new tower is ready to shoot.
+        Self { cell, reload_secs: rules.tower_fire_secs, loosed: 0, hits: 0, kills: 0 }
+    }
+}
+
+// Who loosed an arrow: a tower, by its cell (Phase 4's archers come later).
+#[derive(Copy, Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ArrowFrom {
+    Tower(Cell),
+}
+
+// An arrow in flight (docs/plans/defence.md, §4a): no unit, tile or path search, only a short arc
+// from where it was loosed to where it was aimed, flown with the simulation's clock. As it lands it
+// hits its target if the target still stands within DefenceRules::arrow_hit_radius_cells of its
+// mark (decision Q17: it misses only one that moved off its way), else it falls and is gone.
+// Points are in continuous cells (a cell's centre at whole numbers), heights in logical px above
+// level 0 (the ground's height included).
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Arrow {
+    pub from: ArrowFrom,
+    pub target: UnitId,
+    pub start: [f32; 2],
+    pub start_px: f32,
+    pub end: [f32; 2],
+    pub end_px: f32,
+    pub flight_secs: f32,
+    pub secs: f32,
+    pub damage: u16,
+}
+
+impl Arrow {
+    // How far through its flight it is, 0 to 1.
+    #[inline]
+    pub fn progress(&self) -> f32 {
+        if self.flight_secs <= 0.0 { 1.0 } else { (self.secs / self.flight_secs).clamp(0.0, 1.0) }
+    }
+
+    #[inline]
+    pub fn has_landed(&self) -> bool {
+        self.secs >= self.flight_secs
+    }
+
+    // Where it is at `t` (0 to 1 of its flight), along the ground, and how high, in logical px: on a
+    // straight line between its ends, lifted by a parabola peaking at `arc_px_per_cell` px for each
+    // cell it flies.
+    pub fn point_at(&self, t: f32, arc_px_per_cell: f32) -> ([f32; 2], f32) {
+        let t = t.clamp(0.0, 1.0);
+        let (dx, dy) = (self.end[0] - self.start[0], self.end[1] - self.start[1]);
+        let distance = (dx * dx + dy * dy).sqrt();
+        let at = [self.start[0] + dx * t, self.start[1] + dy * t];
+        let height = self.start_px + (self.end_px - self.start_px) * t + 4.0 * arc_px_per_cell * distance * t * (1.0 - t);
+        (at, height)
+    }
+}
+
+// ----------------------------------------------
 // DefenceNotice
 // ----------------------------------------------
 
@@ -261,7 +338,8 @@ pub enum DefenceNotice {
         tier: WallTier,
     },
     // A raid is coming (its first warning, then again a month before): its enemy key, kind, side
-    // and size, and the months left; `entry` where it will come in (the minimap's ping).
+    // and size, and the months left; `entry` where it will come in (the minimap's ping); `watched`
+    // while a working watchtower watches its side.
     RaidWarning {
         raid: String,
         enemy: Option<String>,
@@ -270,6 +348,7 @@ pub enum DefenceNotice {
         size: u32,
         months_left: u32,
         entry: Option<Cell>,
+        watched: bool,
     },
     // A raid came onto the map at `entry`.
     RaidArrived {
@@ -311,6 +390,9 @@ pub struct CityDefence {
     log: Vec<RaidRecord>,
     // Each wall cell's condition, in row order.
     walls: Vec<WallCondition>,
+    // Each tower's reload and tally, in row order, and the arrows in flight, in the order loosed.
+    towers: Vec<TowerState>,
+    arrows: Vec<Arrow>,
 
     // For the message log (runtime only).
     #[serde(skip)]
@@ -323,6 +405,11 @@ pub struct CityDefence {
     held: Vec<UnitId>,
     #[serde(skip)]
     held_fresh: bool,
+
+    // The raiders' tracks the minimap shows while a watchtower works (crate::defence::towers):
+    // worked out every frame of a raid, so runtime only.
+    #[serde(skip)]
+    tracks: Vec<MinimapTrack>,
 }
 
 impl CityDefence {
@@ -340,10 +427,12 @@ impl CityDefence {
         rules: &DefenceRules,
         rng: &mut impl Rng,
     ) {
-        // A new game's raids; the walls on its map stay as they are.
+        // A new game's raids; the walls and towers on its map stay as they are.
         let walls = std::mem::take(&mut self.walls);
+        let towers = std::mem::take(&mut self.towers);
         *self = Self::new();
         self.walls = walls;
+        self.towers = towers;
         if let Some(mission) = mission {
             for raid in &mission.raids {
                 let arrives = now + raid.month;
@@ -541,6 +630,61 @@ impl CityDefence {
     pub fn remove_wall(&mut self, cell: Cell) -> Option<WallCondition> {
         let index = self.wall_index(cell).ok()?;
         Some(self.walls.remove(index))
+    }
+
+    // ----------------------
+    // Towers and arrows:
+    // ----------------------
+
+    #[inline]
+    pub fn towers(&self) -> &[TowerState] {
+        &self.towers
+    }
+
+    #[inline]
+    pub fn tower_at(&self, cell: Cell) -> Option<&TowerState> {
+        self.tower_index(cell).ok().map(|index| &self.towers[index])
+    }
+
+    #[inline]
+    fn tower_index(&self, cell: Cell) -> Result<usize, usize> {
+        self.towers.binary_search_by_key(&row_order(cell), |tower| row_order(tower.cell))
+    }
+
+    // The tower at `cell`'s state, made (ready to shoot) if it has none yet.
+    pub fn tower_mut(&mut self, cell: Cell, rules: &DefenceRules) -> &mut TowerState {
+        let index = match self.tower_index(cell) {
+            Ok(index) => index,
+            Err(index) => {
+                self.towers.insert(index, TowerState::new(cell, rules));
+                index
+            }
+        };
+        &mut self.towers[index]
+    }
+
+    // Keeps the states of the towers standing at `cells` (any order) only.
+    pub fn retain_towers(&mut self, cells: &[Cell]) {
+        self.towers.retain(|tower| cells.contains(&tower.cell));
+    }
+
+    #[inline]
+    pub fn arrows(&self) -> &[Arrow] {
+        &self.arrows
+    }
+
+    #[inline]
+    pub fn arrows_mut(&mut self) -> &mut Vec<Arrow> {
+        &mut self.arrows
+    }
+
+    #[inline]
+    pub fn tracks(&self) -> &[MinimapTrack] {
+        &self.tracks
+    }
+
+    pub fn set_tracks(&mut self, tracks: Vec<MinimapTrack>) {
+        self.tracks = tracks;
     }
 
     pub fn take_notices(&mut self) -> Vec<DefenceNotice> {

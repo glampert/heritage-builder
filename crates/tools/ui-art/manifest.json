@@ -1344,6 +1344,30 @@
       "source_hash": "12af425ce0a1ed82",
       "state": "pressed"
     },
+    "assets/ui/skins/dailong/hud/glyphs/building/tower_idle.png": {
+      "catalog_hash": "3f3b0823aaeecc09",
+      "id": "glyph_building_tower",
+      "png_hash": "422d22a13f3d4c4d",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "7170839e17a2da61",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/tower_pressed.png": {
+      "catalog_hash": "e3f052a365b3b8a6",
+      "id": "glyph_building_tower",
+      "png_hash": "dd11fe63e5485bc6",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "bd882b1d828152d9",
+      "state": "pressed"
+    },
     "assets/ui/skins/dailong/hud/glyphs/building/university_idle.png": {
       "catalog_hash": "5a83d4d32d80d11a",
       "id": "glyph_building_university",
@@ -1390,6 +1414,30 @@
       ],
       "realm": "dailong",
       "source_hash": "ec68d5e0292962b8",
+      "state": "pressed"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/watchtower_idle.png": {
+      "catalog_hash": "925784247c07942d",
+      "id": "glyph_building_watchtower",
+      "png_hash": "0a4729a5eea584c7",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "046e8807ca9cbd02",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/watchtower_pressed.png": {
+      "catalog_hash": "d6fc251a06349a11",
+      "id": "glyph_building_watchtower",
+      "png_hash": "2599a71e6afe583e",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "d87bbfc46c9633aa",
       "state": "pressed"
     },
     "assets/ui/skins/dailong/hud/glyphs/hud/book_idle.png": {
@@ -4500,6 +4548,30 @@
       "source_hash": "9620a1c3a5a2cc95",
       "state": "pressed"
     },
+    "assets/ui/skins/kambara/hud/glyphs/building/tower_idle.png": {
+      "catalog_hash": "3b8bedb2e883ed47",
+      "id": "glyph_building_tower",
+      "png_hash": "443f8bde76793071",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "dc98b36a6fb254b5",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/tower_pressed.png": {
+      "catalog_hash": "98dff08b93f2dd76",
+      "id": "glyph_building_tower",
+      "png_hash": "98ed0dc03e47bf4d",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "0eb11b7cef6145d7",
+      "state": "pressed"
+    },
     "assets/ui/skins/kambara/hud/glyphs/building/university_idle.png": {
       "catalog_hash": "ef9c26b6db717861",
       "id": "glyph_building_university",
@@ -4546,6 +4618,30 @@
       ],
       "realm": "kambara",
       "source_hash": "8879e0ed3e826993",
+      "state": "pressed"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/watchtower_idle.png": {
+      "catalog_hash": "affccad5cffe5897",
+      "id": "glyph_building_watchtower",
+      "png_hash": "6fa30b6673f08f8b",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "b2f89a6beba1600d",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/watchtower_pressed.png": {
+      "catalog_hash": "1d8092e1de4ac84d",
+      "id": "glyph_building_watchtower",
+      "png_hash": "aa47c94cc9c11379",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "6162f01b8a75d5fb",
       "state": "pressed"
     },
     "assets/ui/skins/kambara/hud/glyphs/hud/book_idle.png": {
@@ -7692,6 +7788,30 @@
       "source_hash": "f715c6aa30c2ae3d",
       "state": "pressed"
     },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/tower_idle.png": {
+      "catalog_hash": "c42046859e3cef7d",
+      "id": "glyph_building_tower",
+      "png_hash": "104be8ea9389a80d",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "9cfb7e0c82528db2",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/tower_pressed.png": {
+      "catalog_hash": "cb854411c0f1cd93",
+      "id": "glyph_building_tower",
+      "png_hash": "8ffa00c8cc8b23b3",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "630b2cb03e94eff4",
+      "state": "pressed"
+    },
     "assets/ui/skins/tampadesa/hud/glyphs/building/university_idle.png": {
       "catalog_hash": "be9846a3f63770aa",
       "id": "glyph_building_university",
@@ -7738,6 +7858,30 @@
       ],
       "realm": "tampadesa",
       "source_hash": "b8600eb98ff125ba",
+      "state": "pressed"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/watchtower_idle.png": {
+      "catalog_hash": "5e630cae917db3b6",
+      "id": "glyph_building_watchtower",
+      "png_hash": "98c9a75fea461296",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "11ea921ca6bc0109",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/watchtower_pressed.png": {
+      "catalog_hash": "314c626aa3d80e00",
+      "id": "glyph_building_watchtower",
+      "png_hash": "8a490e8b3899c045",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "f8f3dd301a2abd9f",
       "state": "pressed"
     },
     "assets/ui/skins/tampadesa/hud/glyphs/hud/book_idle.png": {

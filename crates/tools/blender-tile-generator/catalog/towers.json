@@ -1,0 +1,108 @@
+{
+  "realm": "shared",
+  "palette": "viet",
+  "density": 8,
+  "notes": "Defence art (docs/plans/defence.md, Phase 3): the tower that shoots raiders from on or beside a wall, the watchtower that sees them coming, and the arrow a tower looses (drawn by the renderer at its point in flight).",
+  "entries": [
+    {
+      "tile": "tower",
+      "recipe": "tower",
+      "tile_set": {
+        "cost": 25,
+        "materials": {
+          "Wood": 4,
+          "Bricks": 6
+        },
+        "upkeep": 4,
+        "construction": "Basic",
+        "sector": "Defence",
+        "on_or_beside_wall": true
+      },
+      "validate": {
+        "ground": false
+      },
+      "notes": "Defence Phase 3: a staffed tower (service config 'Tower') shooting the nearest raider in range (crate::defence::towers). Placed on a wall piece, which makes way for it, or beside one (on_or_beside_wall, decision Q8); the walls beside it join it (tile/wall.rs)."
+    },
+    {
+      "tile": "watchtower",
+      "recipe": "watchtower",
+      "tile_set": {
+        "cost": 15,
+        "materials": {
+          "Wood": 8
+        },
+        "upkeep": 2,
+        "construction": "Basic",
+        "sector": "Defence"
+      },
+      "notes": "Defence Phase 3: a staffed lookout (service config 'Watchtower'): warns of raids from its side of the map earlier and shows their approach on the minimap (crate::defence::towers)."
+    },
+    {
+      "tile": "arrow",
+      "category": "overlays",
+      "recipe": "arrow",
+      "variations": [
+        {
+          "name": "e",
+          "seed": 1,
+          "params": {
+            "direction": "e"
+          }
+        },
+        {
+          "name": "ne",
+          "seed": 2,
+          "params": {
+            "direction": "ne"
+          }
+        },
+        {
+          "name": "n",
+          "seed": 3,
+          "params": {
+            "direction": "n"
+          }
+        },
+        {
+          "name": "nw",
+          "seed": 4,
+          "params": {
+            "direction": "nw"
+          }
+        },
+        {
+          "name": "w",
+          "seed": 5,
+          "params": {
+            "direction": "w"
+          }
+        },
+        {
+          "name": "sw",
+          "seed": 6,
+          "params": {
+            "direction": "sw"
+          }
+        },
+        {
+          "name": "s",
+          "seed": 7,
+          "params": {
+            "direction": "s"
+          }
+        },
+        {
+          "name": "se",
+          "seed": 8,
+          "params": {
+            "direction": "se"
+          }
+        }
+      ],
+      "validate": {
+        "ground": false
+      },
+      "notes": "Defence Phase 3: an arrow in flight (CityDefence's arrows), one variation per screen direction it points, its middle on the cell's centre; drawn by the renderer at its point on its arc (tile/rendering.rs)."
+    }
+  ]
+}

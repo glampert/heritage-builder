@@ -459,11 +459,18 @@ impl Simulation {
         }
     }
 
-    // Moves the units along their paths. Runs every frame, for smooth movement.
+    // Moves the units along their paths, and the arrows in flight (crate::defence::towers). Runs every
+    // frame, for smooth movement.
     pub fn update_unit_navigation(&mut self, world: &mut World, tile_map: &mut TileMap, delta_time_secs: Seconds) {
         // SAFETY: the world moves its units through the context; it's dropped on return.
         let context = unsafe { self.aliased_context_mut(delta_time_secs, tile_map, world, false) };
         world.update_unit_navigation(&context);
+        if !context.defence().arrows().is_empty() {
+            crate::defence::towers::fly(&context, delta_time_secs);
+        }
+        if !context.defence().under_way().is_empty() || !context.defence().tracks().is_empty() {
+            crate::defence::towers::track_approach(&context);
+        }
     }
 
     // One world step: the world's update and `update_systems` on a read-only context, with the
@@ -508,11 +515,12 @@ impl Simulation {
             self.cmds.execute(&context);
         }
 
-        // The raids under way: raiders come in and act where they stand, walkers fall, gates shut
-        // and open (crate::defence::raids).
+        // The raids under way: the towers shoot (crate::defence::towers), raiders come in and act
+        // where they stand, raiders and walkers fall, gates shut and open (crate::defence::raids).
         if !self.defence.under_way().is_empty() {
             // SAFETY: as above; the context is dropped at the end of this block.
             let context = unsafe { self.aliased_context_mut(delta_time_secs, tile_map, world, false) };
+            crate::defence::towers::step(&context, delta_time_secs);
             crate::defence::raids::step(&context, delta_time_secs);
         }
 

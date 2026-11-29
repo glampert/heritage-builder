@@ -19,7 +19,7 @@ use crate::{
         TileMapLayerKind,
         elevation::{self, Dir, HeightTool},
         rendering::INVALID_TILE_COLOR,
-        sets::{TileCategory, TileDef, TileDefHandle, TileSet, TileSets},
+        sets::{TileCategory, TileDef, TileDefHandle, TileSector, TileSet, TileSets},
     },
     ui_context::GameUiContext,
     undo_redo,
@@ -44,7 +44,7 @@ pub struct TilePaletteDevMenu {
 }
 
 // A named group of buttons in a section of the palette: the buildings by archetype, and the
-// city's defences (its walls and gatehouses) on their own.
+// city's defences (its walls, gatehouses and towers) on their own.
 #[derive(Copy, Clone, PartialEq, Eq)]
 enum TileGroup {
     Archetype(BuildingArchetypeKind),
@@ -55,7 +55,7 @@ impl TileGroup {
     const COUNT: usize = 5;
 
     fn of(tile_def: &TileDef) -> Option<Self> {
-        if tile_def.is(TileKind::Wall) || tile_def.requires_wall {
+        if tile_def.is(TileKind::Wall) || tile_def.sector == TileSector::Defence {
             return Some(Self::Defence);
         }
         // A farmstead's field goes with the producers, beside the farms.
@@ -461,8 +461,8 @@ impl TilePaletteDevMenu {
             true
         });
 
-        // Group them (the tiles of no group last), the walls before their gatehouse:
-        tile_defs.sort_by_key(|entry| (entry.3.map_or(TileGroup::COUNT, TileGroup::order), entry.2.requires_wall));
+        // Group them (the tiles of no group last), the walls before the buildings that stand in them:
+        tile_defs.sort_by_key(|entry| (entry.3.map_or(TileGroup::COUNT, TileGroup::order), !entry.2.is(TileKind::Wall)));
 
         // Rows of up to `tiles_per_row` buttons. Each named group starts on a new row, under its
         // name.

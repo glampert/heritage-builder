@@ -881,10 +881,10 @@ impl TilePlacement {
             };
         }
 
-        // A gatehouse in a wall (tile::wall): the piece it's placed on makes way for it, and a road
-        // is laid under it where none runs.
-        let opening = if tile_def.requires_wall {
-            match Self::open_wall_for_gatehouse(context, target_cell, tile_def, subtract_tile_cost, undo_redo) {
+        // A gatehouse or a tower in a wall (tile::wall): the piece it's placed on makes way for it,
+        // and a road is laid under a gatehouse where none runs.
+        let opening = if tile_def.requires_wall || tile_def.on_or_beside_wall {
+            match Self::open_wall(context, target_cell, tile_def, subtract_tile_cost, undo_redo) {
                 Ok(opening) => opening,
                 Err(failed) => return failed,
             }
@@ -914,11 +914,14 @@ impl TilePlacement {
                 // A sluice gate faces the dyke beside it.
                 farms::face_dyke(context.tile_map_mut(), target_cell);
             }
-            SpawnerResult::Building(_) if tile_def.requires_wall => {
+            SpawnerResult::Building(_) if tile_def.requires_wall || tile_def.on_or_beside_wall => {
                 // A gatehouse turns to its walls and they join it, the road under it runs through
-                // its passage and the roads beside it join it, and the walls' records follow.
+                // its passage and the roads beside it join it; the walls join a tower; and the
+                // walls' records follow.
                 wall::update_variations(context.tile_map_mut(), target_cell);
-                road::update_junctions(context.tile_map_mut(), target_cell);
+                if tile_def.requires_wall {
+                    road::update_junctions(context.tile_map_mut(), target_cell);
+                }
                 defence::walls_changed(context);
             }
             SpawnerResult::Tile(tile) if tile.is(TileKind::Wall) => {
@@ -931,7 +934,7 @@ impl TilePlacement {
                 rubble::update_variations(context.tile_map_mut(), CellRange::new(target_cell, target_cell));
             }
             SpawnerResult::Err(err) => {
-                // A gatehouse that couldn't be placed after all gives its wall back.
+                // A gatehouse or tower that couldn't be placed after all gives its wall back.
                 opening.close(context, target_cell);
 
                 let obstructing_tile_def =
@@ -970,11 +973,12 @@ impl TilePlacement {
         unreachable!();
     }
 
-    // Makes way for a gatehouse at `cell` (tile::wall), once its placement is checked: the wall piece
-    // there goes (nothing refunded; undo puts it back), and a road is laid under it where none runs
-    // (charged as roads are), so it opens onto the roads either side of the wall. Err where the
-    // gatehouse can't stand there or the road can't be paid for, with nothing changed.
-    fn open_wall_for_gatehouse(
+    // Makes way for a gatehouse or a tower at `cell` (tile::wall), once its placement is checked: the
+    // wall piece there goes (nothing refunded; undo puts it back), and a road is laid under a
+    // gatehouse where none runs (charged as roads are), so it opens onto the roads either side of
+    // the wall. Err where it can't stand there or the road can't be paid for, with nothing changed.
+    // A tower is 1x1, so only the piece at `cell` makes way.
+    fn open_wall(
         context: &SimContextMut,
         cell: Cell,
         tile_def: &'static TileDef,
@@ -1008,7 +1012,8 @@ impl TilePlacement {
             Spawner::new(context).despawn_tile(piece);
         }
 
-        if let Some(ground) = context.tile_map().try_tile_from_layer(cell, TileMapLayerKind::Terrain)
+        if tile_def.requires_wall
+            && let Some(ground) = context.tile_map().try_tile_from_layer(cell, TileMapLayerKind::Terrain)
             && !ground.path_kind().is_road()
         {
             let ground = (ground.tile_def(), ground.variation_index());
@@ -1114,10 +1119,10 @@ impl TilePlacement {
                 farms::irrigation::network_changed();
             }
 
-            // A wall piece or a gatehouse cleared: the pieces beside it close up, and the walls'
-            // records follow (crate::defence). A gatehouse leaves the road under it, a road through
-            // the gap.
-            if tile_def.is(TileKind::Wall) || tile_def.requires_wall {
+            // A wall piece, a gatehouse or a tower cleared: the pieces beside it close up, and the
+            // walls' records follow (crate::defence). A gatehouse leaves the road under it, a road
+            // through the gap.
+            if tile_def.is(TileKind::Wall) || tile_def.requires_wall || tile_def.on_or_beside_wall {
                 wall::update_variations(context.tile_map_mut(), target_cell);
                 if tile_def.requires_wall {
                     road::update_junctions(context.tile_map_mut(), target_cell);
@@ -1157,7 +1162,7 @@ impl TilePlacement {
     }
 }
 
-// What a gatehouse placed in a wall changed to stand there (TilePlacement::open_wall_for_gatehouse):
+// What a gatehouse or tower placed in a wall changed to stand there (TilePlacement::open_wall):
 // the wall piece it took the place of and the ground the road under it was laid over, to put back
 // if it can't be placed after all, and the piece for undo.
 #[derive(Default)]

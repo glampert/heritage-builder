@@ -1,11 +1,12 @@
 // Raids (docs/plans/defence.md, §2, §3, §3a; Phase 2): their warnings, arrival, raiders and end.
 //
 // The schedule (CityDefence::scheduled) is a mission's raids from its start, or a custom game's
-// random ones (decision Q9). Each new month: a random raid is drawn into the schedule as its warning
-// comes due; a raid's first warning comes `warning_months` before it (a Warning message, an event
-// popup, the minimap's ping where it will come in), and again a month before; in its month it
-// arrives: its entry is worked out (the middle of its side of the map's playable area, or its cell,
-// on open ground) and its raiders come onto the map one at a time.
+// random ones (decision Q9). Each new month: a random raid is drawn into the schedule as its
+// earliest warning comes due; a raid's first warning comes `warning_months` before it (a Warning
+// message, an event popup, the minimap's ping where it will come in), `watch_months` more while a
+// working watchtower watches its side of the map (crate::defence::towers), and again a month
+// before; in its month it arrives: its entry is worked out (the middle of its side of the map's
+// playable area, or its cell, on open ground) and its raiders come onto the map one at a time.
 //
 // The raiders walk by their task (unit::task::UnitTaskRaid). What they do where they stand is here,
 // on each world step after its commands, the world unlocked (`step`): loot a store (goods) or a tax
@@ -93,9 +94,10 @@ pub fn on_new_month(context: &SimContextMut, date: CalendarDate) {
     let now = date.ordinal_month();
     let rules = &GameConfigs::get().sim.defence;
 
+    // Drawn as early as a watchtower could warn of it (its side is drawn with it).
     if context.defence().random_raids()
         && let Some(next) = context.defence().next_random_raid()
-        && next.saturating_sub(rules.warning_months) <= now
+        && next.saturating_sub(rules.warning_months + rules.watch_months) <= now
     {
         let side = MapSide::ALL[context.random_range(0..MapSide::ALL.len())];
         let population = context.world().stats().population.total;
@@ -124,18 +126,25 @@ pub fn on_new_month(context: &SimContextMut, date: CalendarDate) {
             arrive(context, &raid, now);
             continue;
         }
+        // The first warning, earlier while a working watchtower watches its side; then again a
+        // month before, unless that was the first.
         let months_left = raid.months_left(now);
-        let warning = (raid.warnings_sent == 0 && now >= raid.warn_from)
-            || (raid.warnings_sent == 1 && months_left == 1 && raid.arrives - raid.warn_from > 1);
+        let watched = super::towers::is_watched(context, raid.from);
+        let early = if watched { rules.watch_months } else { 0 };
+        let warning = if raid.warnings_sent == 0 {
+            now + early >= raid.warn_from
+        } else {
+            raid.warnings_sent == 1 && months_left == 1
+        };
         if warning {
             context.defence_mut().scheduled_mut()[index].warnings_sent += 1;
-            warn(context, &raid, months_left);
+            warn(context, &raid, months_left, watched);
         }
         index += 1;
     }
 }
 
-fn warn(context: &SimContextMut, raid: &ScheduledRaid, months_left: u32) {
+fn warn(context: &SimContextMut, raid: &ScheduledRaid, months_left: u32, watched: bool) {
     let entry = entry_cell(context.tile_map(), raid.from);
     if let Some(cell) = entry {
         context.minimap_mut().push_icon(MinimapIcon::Alert, cell, RAID_ALERT_TINT, MINIMAP_ICON_DEFAULT_LIFETIME * 2.0);
@@ -149,6 +158,7 @@ fn warn(context: &SimContextMut, raid: &ScheduledRaid, months_left: u32) {
         size: raid.size,
         months_left,
         entry,
+        watched,
     });
 }
 
@@ -823,6 +833,9 @@ pub fn end_raid(context: &SimContextMut, raid: RaidUnderWay, now: u32) {
     let defence = context.defence_mut();
     defence.log_mut().push(record.clone());
     defence.push_notice(DefenceNotice::RaidEnded { record, enemy: raid.enemy, entry: raid.entry });
+    if defence.under_way().is_empty() {
+        defence.set_tracks(Vec::new()); // The minimap tracks no one any more (crate::defence::towers).
+    }
 }
 
 // Gatehouses shut while a raider is within `gate_close_cells` of them (decision Q5), and open again.

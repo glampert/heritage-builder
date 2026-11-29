@@ -44,7 +44,7 @@ SECTORS = [
     ("culture", "Culture and religion", "Faith, learning and theatre",
      ["shrine", "temple", "festival_square", "theater", "university"]),
     ("trade", "Trade and economy", "Docks for the river and sea routes", ["dock"]),
-    ("defence", "Defence", "Walls and gatehouses", ["palisade", "rampart", "city_wall", "gatehouse"]),
+    ("defence", "Defence", "Walls, gatehouses and towers", ["palisade", "rampart", "city_wall", "gatehouse", "tower", "watchtower"]),
     ("beauty", "Beautification", "Gardens and plazas", ["garden"]),
     None,
     ("undo", "Undo", "", []),
@@ -72,6 +72,8 @@ COSTS = {
     "garden": (10, {}, "3×3"), "festival_square": (20, {"Wood": 4, "Bricks": 4}, "3×3"),
     "palisade": (4, {}, "1×1"), "rampart": (8, {}, "1×1"), "city_wall": (16, {}, "1×1"),
     "gatehouse": (30, {"Wood": 6}, "1×1"),
+    "tower": (25, {"Wood": 4, "Bricks": 6}, "1×1"),
+    "watchtower": (15, {"Wood": 8}, "1×1"),
 }
 STOCK = {"Wood": 140, "Bricks": 2, "Roof Tiles": 42, "Metal": 0}
 

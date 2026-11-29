@@ -671,6 +671,16 @@ impl TileBehavior for ObjectTile {
     }
 }
 
+// Where a walker stands in continuous cell space (its cell's centre at whole numbers), from the
+// position its navigation set (calc_unit_iso_coords, blended between cells).
+pub fn unit_position(tile: &Tile) -> coords::CellF32 {
+    let draw_size = tile.draw_size();
+    let mut iso = tile.iso_coords_f32();
+    iso.0.x -= (HALF_BASE_TILE_WIDTH_I32 - (draw_size.width / 2)) as f32;
+    iso.0.y += (draw_size.height - HALF_BASE_TILE_HEIGHT_I32) as f32;
+    coords::iso_to_cell_f32(iso)
+}
+
 #[inline]
 pub fn calc_unit_iso_coords(base_cell: Cell, draw_size: Size) -> IsoPointF32 {
     calc_object_iso_coords(TileKind::Unit, base_cell, BASE_TILE_SIZE_I32, draw_size)

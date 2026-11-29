@@ -372,6 +372,18 @@ impl MinimapTextures {
 }
 
 // ----------------------------------------------
+// MinimapTrack
+// ----------------------------------------------
+
+// A raider on the map and its way ahead, in continuous cells (a cell's centre at whole numbers): a
+// working watchtower shows a raid's approach (docs/plans/defence.md, §4).
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct MinimapTrack {
+    pub at: (f32, f32),
+    pub way: Vec<(f32, f32)>,
+}
+
+// ----------------------------------------------
 // Minimap
 // ----------------------------------------------
 
@@ -388,6 +400,9 @@ pub struct Minimap {
     lens_refresh_in: Seconds,
 
     pings: Vec<MinimapPing>,
+    // The raiders on the map and their way ahead, while a watchtower works (crate::defence::towers):
+    // set by the session each frame.
+    tracks: Vec<MinimapTrack>,
     alerts: VecDeque<MinimapAlert>,
     next_alert: usize,
     raised_alerts: u32, // New alerts since take_raised_alerts, for the GameLoop's Alert sound.
@@ -413,6 +428,7 @@ impl Default for Minimap {
             lens_texture: LensTexture::default(),
             lens_refresh_in: 0.0,
             pings: Vec::new(),
+            tracks: Vec::new(),
             alerts: VecDeque::new(),
             next_alert: 0,
             raised_alerts: 0,
@@ -642,6 +658,18 @@ impl Minimap {
     }
 
     // How many new alerts were raised since the last call.
+    // The raiders' tracks to draw (none while no watchtower works).
+    pub fn set_tracks(&mut self, tracks: &[MinimapTrack]) {
+        if self.tracks != tracks {
+            self.tracks = tracks.to_vec();
+        }
+    }
+
+    #[inline]
+    pub fn tracks(&self) -> &[MinimapTrack] {
+        &self.tracks
+    }
+
     pub fn take_raised_alerts(&mut self) -> u32 {
         std::mem::take(&mut self.raised_alerts)
     }

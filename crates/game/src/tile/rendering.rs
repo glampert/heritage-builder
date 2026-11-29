@@ -49,6 +49,18 @@ pub const DEFAULT_GRID_COLOR: Color = Color::white();
 pub const HIGHLIGHT_GRID_COLOR: Color = Color::green();
 pub const INVALID_GRID_COLOR: Color = Color::red();
 
+// A sprite drawn on the map that's no tile: an arrow in flight (crate::defence::towers). `at` is
+// the ground point under it in continuous cells (a cell's centre at whole numbers) and `lift_px` how
+// high above level 0 it is, in logical px; its sprite is `def`'s `variation`, anchored as a 1x1
+// overlay, so its point is its frame's cell centre (half a tile above its bottom edge's middle). It
+// sorts with the objects by the cell under it, drawn after the objects there.
+pub struct MapSprite {
+    pub at: coords::CellF32,
+    pub lift_px: f32,
+    pub def: &'static TileDef,
+    pub variation: usize,
+}
+
 // The heights overlay: a translucent tint per level, from 1 up (7 levels).
 const ELEVATION_LEVEL_COLORS: [Color; elevation::MAX_LEVEL as usize] = [
     Color::new(0.55, 0.85, 0.35, 0.35),
@@ -185,6 +197,7 @@ impl TileMapRenderer {
         transform: WorldToScreenTransform,
         visible_range: CellRange,
         flags: TileMapRenderFlags,
+        sprites: &[MapSprite],
     ) {
         self.reset_stats();
 
@@ -205,7 +218,7 @@ impl TileMapRenderer {
             );
         }
 
-        self.draw_objects_layer(render_sys, debug_draw, ui_sys, tile_map, transform, visible_range, flags);
+        self.draw_objects_layer(render_sys, debug_draw, ui_sys, tile_map, transform, visible_range, flags, sprites);
 
         // Over everything: raised ground is drawn in the objects pass.
         if flags.contains(TileMapRenderFlags::DrawElevation) {
@@ -289,6 +302,7 @@ impl TileMapRenderer {
         transform: WorldToScreenTransform,
         visible_range: CellRange,
         flags: TileMapRenderFlags,
+        sprites: &[MapSprite],
     ) {
         let raised = raised_terrain(tile_map);
         let draw_raised_terrain = raised.is_some() && flags.contains(TileMapRenderFlags::DrawTerrain);
@@ -373,26 +387,45 @@ impl TileMapRenderer {
                     }
                     _ => coords::cell_to_screen_diamond_center_y(cell, BASE_TILE_SIZE_I32, transform),
                 };
-                let tile_ptr = RawPtr::from_ref(tile);
+                let tile_ptr = Some(RawPtr::from_ref(tile));
                 if has_courses(map, cell) {
                     self.temp_tile_sort_list.push(TileDrawListEntry {
                         tile: tile_ptr,
+                        sprite: 0,
                         depth_sort_key: key,
                         part: DrawPart::Courses,
                     });
                 }
                 self.temp_tile_sort_list.push(TileDrawListEntry {
                     tile: tile_ptr,
+                    sprite: 0,
                     depth_sort_key: key,
                     part: DrawPart::Top,
                 });
                 if has_rims(map, cell) {
                     self.temp_tile_sort_list.push(TileDrawListEntry {
                         tile: tile_ptr,
+                        sprite: 0,
                         depth_sort_key: key,
                         part: DrawPart::Rims,
                     });
                 }
+            }
+        }
+
+        // Sprites that are no tiles (arrows in flight), by the cell under them.
+        if flags.contains(TileMapRenderFlags::DrawUnits) {
+            for (index, sprite) in sprites.iter().enumerate() {
+                let cell = coords::Cell::new(sprite.at.0.x.round() as i32, sprite.at.0.y.round() as i32);
+                if !visible_range.contains(cell) {
+                    continue;
+                }
+                self.temp_tile_sort_list.push(TileDrawListEntry {
+                    tile: None,
+                    sprite: index as u32,
+                    depth_sort_key: coords::cell_to_screen_diamond_center_y(cell, BASE_TILE_SIZE_I32, transform),
+                    part: DrawPart::Sprite,
+                });
             }
         }
 
@@ -404,6 +437,11 @@ impl TileMapRenderer {
         };
 
         for entry in &self.temp_tile_sort_list {
+            if entry.part == DrawPart::Sprite {
+                draw_map_sprite(render_sys, transform, &sprites[entry.sprite as usize]);
+                continue;
+            }
+
             let tile = entry.tile();
 
             if entry.part != DrawPart::Object {
@@ -508,7 +546,7 @@ impl TileMapRenderer {
                     }
                 }
             }
-            DrawPart::Object => unreachable!("objects are drawn by draw_tile"),
+            DrawPart::Object | DrawPart::Sprite => unreachable!("objects and sprites are drawn on their own"),
         }
     }
 
@@ -948,17 +986,20 @@ struct TileDrawListEntry {
     // of TileMapRenderer we need to bypass the borrow checker.
     // Not ideal but avoids having to allocate a new temporary
     // local Vec each time draw_map() is called.
-    tile: RawPtr<Tile>,
+    tile: Option<RawPtr<Tile>>,
+    // A Sprite part's index in the sprites drawn this frame.
+    sprite: u32,
 
     // Y value of the left or right corner of the tile iso diamond for sorting.
     // Simulates a pseudo depth value so we can render units and buildings correctly.
     // May be overridden by TileDepthSortOverride.
     depth_sort_key: f32,
 
-    // Which part of a raised cell a terrain entry draws, or Object for anything else: ties on the
-    // key draw a row's courses, then its tops, then its rims, then what stands there. Cells in a row
-    // don't overlap, so each part's sprites stay together, a texture switch a part a row rather than
-    // two a raised cell (the courses and rims are in the objects atlas, the tops in the terrain's).
+    // Which part of a raised cell a terrain entry draws, Object for a tile on the objects layer, or
+    // Sprite for a sprite that's no tile: ties on the key draw a row's courses, then its tops, then
+    // its rims, then what stands there, then what flies over it. Cells in a row don't overlap, so
+    // each part's sprites stay together, a texture switch a part a row rather than two a raised cell
+    // (the courses and rims are in the objects atlas, the tops in the terrain's).
     part: DrawPart,
 }
 
@@ -968,6 +1009,7 @@ enum DrawPart {
     Top,
     Rims,
     Object,
+    Sprite,
 }
 
 impl TileDrawListEntry {
@@ -981,7 +1023,7 @@ impl TileDrawListEntry {
                     // started its step from: otherwise the raised ground it steps onto, drawn after
                     // it, would cover its feet (docs/plans/terrain-height.md, §3).
                     let cell = if raised_terrain && tile.is(TileKind::Unit) {
-                        let at = unit_position(tile);
+                        let at = super::unit_position(tile);
                         coords::Cell::new(at.0.x.round() as i32, at.0.y.round() as i32)
                     } else {
                         tile.base_cell()
@@ -994,26 +1036,27 @@ impl TileDrawListEntry {
             }
         };
 
-        Self { tile: RawPtr::from_ref(tile), depth_sort_key, part: DrawPart::Object }
+        Self { tile: Some(RawPtr::from_ref(tile)), sprite: 0, depth_sort_key, part: DrawPart::Object }
     }
 
     #[inline]
     fn compare(a: &TileDrawListEntry, b: &TileDrawListEntry) -> std::cmp::Ordering {
-        let a_tile = a.tile();
-        let b_tile = b.tile();
-
         a.depth_sort_key
             .partial_cmp(&b.depth_sort_key)
             .unwrap()
-            // Raised ground's parts, in order, before what stands on it.
+            // Raised ground's parts, in order, before what stands on it, then what flies over it.
             .then_with(|| a.part.cmp(&b.part))
             .then_with(|| {
+                if a.part == DrawPart::Sprite {
+                    return a.sprite.cmp(&b.sprite); // In the order they were given.
+                }
+                let a_tile = a.tile();
+                let b_tile = b.tile();
                 // In case of tie, draw units/props in front of buildings.
                 let a_prio = a_tile.is(TileKind::Unit | TileKind::Vegetation | TileKind::Rocks);
                 let b_prio = b_tile.is(TileKind::Unit | TileKind::Vegetation | TileKind::Rocks);
-                a_prio.cmp(&b_prio)
+                a_prio.cmp(&b_prio).then_with(|| a_tile.index().cmp(&b_tile.index())) // Fallback to tile pool index if all else equal.
             })
-            .then_with(|| a_tile.index().cmp(&b_tile.index())) // Fallback to tile pool index if all else equal.
     }
 
     #[inline(always)]
@@ -1022,7 +1065,7 @@ impl TileDrawListEntry {
         // The only reason we store it in a member Vec is to avoid the
         // memory allocation cost of a temp local Vec. `temp_tile_sort_list`
         // is always cleared at the end of the drawing pass.
-        &self.tile
+        self.tile.as_ref().expect("a tile entry in the sort list")
     }
 }
 
@@ -1085,21 +1128,11 @@ fn is_ground_hidden(map: &ElevationMap, cell: coords::Cell) -> bool {
     })
 }
 
-// Where a walker stands in continuous cell space (its cell's centre at whole numbers), from the
-// position its navigation set (tile::calc_unit_iso_coords, blended between cells).
-fn unit_position(tile: &Tile) -> coords::CellF32 {
-    let draw_size = tile.draw_size();
-    let mut iso = tile.iso_coords_f32();
-    iso.0.x -= (HALF_BASE_TILE_WIDTH_I32 - (draw_size.width / 2)) as f32;
-    iso.0.y += (draw_size.height - HALF_BASE_TILE_HEIGHT_I32) as f32;
-    coords::iso_to_cell_f32(iso)
-}
-
 // How far up an object is drawn, in logical px: a walker at the ground's height where it stands (so
 // it climbs a ramp smoothly), anything else at its base cell's ground.
 fn object_lift_px(map: &ElevationMap, tile: &Tile) -> f32 {
     if tile.is(TileKind::Unit) {
-        map.surface_height(unit_position(tile)) * LEVEL_STEP_PX
+        map.surface_height(super::unit_position(tile)) * LEVEL_STEP_PX
     } else {
         map.centre_height(tile.base_cell()) * LEVEL_STEP_PX
     }
@@ -1114,6 +1147,21 @@ fn highlight_tint(tile: &Tile) -> Color {
     } else {
         Color::white()
     }
+}
+
+// A sprite that's no tile (MapSprite): its frame's cell centre on its ground point, lifted.
+fn draw_map_sprite(render_sys: &mut RenderSystem, transform: WorldToScreenTransform, sprite: &MapSprite) {
+    let Some(frame) = sprite.def.anim_set_by_index(sprite.variation, 0).and_then(|set| set.frames.first()) else {
+        return;
+    };
+    let at = sprite.at.0;
+    let iso = IsoPointF32(Vec2::new((at.x - at.y) * HALF_BASE_TILE_WIDTH_F32, -(at.x + at.y) * HALF_BASE_TILE_HEIGHT_F32));
+    let point = coords::iso_to_screen_point_f32(iso, transform) - Vec2::new(0.0, sprite.lift_px * transform.scaling);
+    let size = sprite.def.draw_size;
+    let (width, height) = (size.width as f32 * transform.scaling, size.height as f32 * transform.scaling);
+    let bottom = point.y + HALF_BASE_TILE_HEIGHT_F32 * transform.scaling;
+    let rect = Rect::from_pos_and_size(Vec2::new(point.x - width * 0.5, bottom - height), Vec2::new(width, height));
+    render_sys.draw_textured_colored_rect(rect, &frame.tex_info.coords, frame.tex_info.texture, sprite.def.color);
 }
 
 // A piece of raised terrain (tile::height_pieces) on `cell`, anchored as a 1 × 1 building and

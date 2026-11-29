@@ -568,6 +568,8 @@ impl GameSession {
         let systems = engine.systems_mut_refs();
         let tex_cache = systems.render_sys.texture_cache_mut();
 
+        // The raiders' approach while a watchtower works (crate::defence::towers).
+        self.tile_map.minimap_mut().set_tracks(self.sim.defence().tracks());
         self.tile_map.minimap_mut().update(
             &mut self.camera,
             tex_cache,
@@ -583,6 +585,8 @@ impl GameSession {
             && !systems.render_sys.has_pending_scene_capture();
 
         if self.tile_map.size_in_cells().is_valid() && !covered {
+            // The arrows in flight, drawn with the objects (crate::defence::towers).
+            let sprites = crate::defence::towers::arrow_sprites(self.sim.defence());
             self.tile_map_renderer.draw_map(
                 systems.render_sys,
                 systems.debug_draw,
@@ -591,6 +595,7 @@ impl GameSession {
                 self.camera.transform(),
                 visible_range,
                 flags,
+                &sprites,
             );
 
             self.tile_selection.draw(engine.render_system_mut());
@@ -1028,7 +1033,7 @@ impl Load for GameSession {
 // Save file format version. Bumped whenever the serialized layout changes in a
 // way that older saves cannot be deserialized directly. Old saves must be run
 // through the matching script in crates/tools/save-migration-scripts/.
-const CURRENT_SAVE_VERSION: u32 = 20;
+const CURRENT_SAVE_VERSION: u32 = 21;
 
 // What the menus show of a save without loading it (the home menu's Continue, the Load / Save
 // dialog): whether this game can load it (its save version is this game's) and its header (blank

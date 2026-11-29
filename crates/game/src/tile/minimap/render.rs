@@ -653,6 +653,7 @@ impl BaseMinimapRenderer {
             painter.mesh(meshes.shadows);
             painter.mesh(meshes.fields);
             painter.mesh(meshes.top);
+            Self::paint_tracks(painter, minimap.tracks(), style, &transform);
 
             if !lens_on && minimap.shows_landmarks() {
                 Self::paint_landmarks(painter, minimap, style, &transform);
@@ -667,6 +668,34 @@ impl BaseMinimapRenderer {
             // On the developer UI's dark window, the legend is white.
             let text_color = if self.with_frame { style.legend.text.color() } else { Color::white() };
             Self::paint_legend(&painter, &lens_data.legend, layout, style, text_color);
+        }
+    }
+
+    // The raiders on the map while a watchtower works: each one's way ahead dashed, and a dot where
+    // it stands (crate::defence::towers).
+    fn paint_tracks(
+        painter: &UiPainter,
+        tracks: &[super::MinimapTrack],
+        style: &MinimapStyle,
+        transform: &super::widget::CellToMinimap,
+    ) {
+        if tracks.is_empty() {
+            return;
+        }
+        let side = transform.cell_side();
+        let (way_color, dot_color) = (style.palette.raider_way.color(), style.palette.raider.color());
+        let outline = style.palette.wall_casing.color();
+        for track in tracks {
+            if track.way.len() >= 2 {
+                let points: Vec<Vec2> = track.way.iter().map(|&(x, y)| transform.apply(x, y)).collect();
+                painter.dashed_polyline(&points, 1.5, way_color, 3.0, 2.0);
+            }
+        }
+        let radius = (side * 0.6).clamp(1.5, 4.0);
+        for track in tracks {
+            let at = transform.apply(track.at.0, track.at.1);
+            painter.circle_filled(at, radius + 1.0, outline);
+            painter.circle_filled(at, radius, dot_color);
         }
     }
 

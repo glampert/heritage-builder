@@ -548,6 +548,11 @@ fn read_service(
         }
         let summary = if building.is(BuildingKind::FestivalSquare) {
             t("summary.hosts_festivals")
+        } else if building.is(BuildingKind::Tower) {
+            t("summary.tower")
+        } else if building.is(BuildingKind::Watchtower) {
+            let side = crate::defence::towers::side_of(context.tile_map(), building.base_cell());
+            tf("summary.watchtower", &[("side", &t(&format!("watchtower.side.{}", side.name())).to_lowercase())])
         } else if let Some(berth) = crate::trade::ships::berth_of(building) {
             match crate::trade::ships::moored_ship(context, berth) {
                 Some((_, ship)) => {
@@ -615,6 +620,12 @@ fn read_service(
 
     if building.is(BuildingKind::FestivalSquare) {
         report.sections.push(festivals_section(context));
+    }
+    if building.is(BuildingKind::Tower) {
+        report.sections.push(tower_section(context, building));
+    }
+    if building.is(BuildingKind::Watchtower) {
+        report.sections.push(watchtower_section(context, building));
     }
     if let Some(berth) = crate::trade::ships::berth_of(building) {
         report.sections.push(dock_section(context, berth));
@@ -725,6 +736,46 @@ fn dock_section(context: &SimContext, berth: &crate::trade::ships::DockBerth) ->
     let routes = if routes.is_empty() { t("dock.no_routes") } else { routes.join(", ") };
     rows.push(ValueRow { label: t("dock.routes"), value: routes, warn: false });
     Section::Values { title: t("dock.title"), note: Some(t("dock.note")), rows }
+}
+
+// A tower's shooting (crate::defence::towers): its range (more from high ground), how often it
+// shoots, and its tally.
+fn tower_section(context: &SimContext, building: &Building) -> Section {
+    let rules = &crate::config::GameConfigs::get().sim.defence;
+    let tally = context.defence().tower_at(building.base_cell());
+    let (loosed, hits, kills) = tally.map_or((0, 0, 0), |tower| (tower.loosed, tower.hits, tower.kills));
+    let range = format!("{}", rules.tower_range_cells.round() as i32);
+    Section::Values {
+        title: t("tower.title"),
+        note: Some(t("tower.note")),
+        rows: vec![
+            ValueRow { label: t("tower.range"), value: tf("tower.range_value", &[("cells", &range)]), warn: false },
+            ValueRow {
+                label: t("tower.rate"),
+                value: tf("tower.rate_value", &[("secs", &format!("{}", rules.tower_fire_secs))]),
+                warn: false,
+            },
+            ValueRow { label: t("tower.loosed"), value: format!("{loosed} · {hits}"), warn: false },
+            ValueRow { label: t("tower.kills"), value: kills.to_string(), warn: false },
+        ],
+    }
+}
+
+// A watchtower's watch (crate::defence::towers): the side of the map it watches, how much earlier
+// it warns, and what it shows of a raid on the map.
+fn watchtower_section(context: &SimContext, building: &Building) -> Section {
+    let rules = &crate::config::GameConfigs::get().sim.defence;
+    let side = crate::defence::towers::side_of(context.tile_map(), building.base_cell());
+    let months = tc("watchtower.months", i64::from(rules.watch_months), &[]);
+    Section::Values {
+        title: t("watchtower.title"),
+        note: None,
+        rows: vec![
+            ValueRow { label: t("watchtower.watches"), value: t(&format!("watchtower.side.{}", side.name())), warn: false },
+            ValueRow { label: t("watchtower.earlier"), value: months, warn: false },
+            ValueRow { label: t("watchtower.approach"), value: t("watchtower.approach_value"), warn: false },
+        ],
+    }
 }
 
 // A sluice gate's water (docs/plans/seasons-floods.md, §9): whether it has water across its dyke,

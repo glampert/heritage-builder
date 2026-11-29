@@ -74,8 +74,8 @@ pub enum TilePlacementErrReason {
     CannotAffordMaterials,
     RequiresProximity(PathNodeKind), // Required node proximity violated.
     RequiresDyke,                    // A sluice gate away from every dyke.
-    RequiresWall,                    // A gatehouse not in a wall: between two pieces, on one or in a gap.
-    Obstruction(&'static TileDef),   // Tile obstructing the placement.
+    RequiresWall, // A gatehouse not in a wall (between two pieces, on one or in a gap), a tower not on or beside one.
+    Obstruction(&'static TileDef), // Tile obstructing the placement.
     // Terrain height (docs/plans/terrain-height.md, §7):
     UnevenGround,       // A footprint on a ramp, or across levels.
     BesideHigherGround, // A building beside ground more than a level higher at its side (Q4).
@@ -370,6 +370,30 @@ pub mod internal {
                         return err!(
                             Placement::RequiresWall,
                             "'{}' must be placed in a wall: on a piece with a piece on both sides of it.",
+                            tile_def_to_place.name
+                        );
+                    }
+                }
+
+                // A tower stands on a wall piece (which makes way for it as it's placed) or beside
+                // one, four neighbours of its footprint (crate::defence::towers, decision Q8).
+                if tile_def_to_place.on_or_beside_wall {
+                    let objects = layers.get(TileMapLayerKind::Objects);
+                    let is_wall =
+                        |cell: Cell| objects.try_tile(cell).is_some_and(|tile| wall::tier_of(tile.tile_def()).is_some());
+                    let footprint = tile_def_to_place.cell_range(target_cell);
+                    let on_wall = footprint.iter().any(is_wall);
+                    let mut beside_wall = false;
+                    if !on_wall {
+                        pathfind::for_each_surrounding_cell(footprint, |cell| {
+                            beside_wall = is_wall(cell);
+                            !beside_wall // Stop at the first.
+                        });
+                    }
+                    if !on_wall && !beside_wall {
+                        return err!(
+                            Placement::RequiresWall,
+                            "'{}' must be placed on a wall or beside one.",
                             tile_def_to_place.name
                         );
                     }
