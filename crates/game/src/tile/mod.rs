@@ -191,6 +191,10 @@ bitflags_with_display! {
 
         // A wall piece battered below half its strength (crate::defence): drawn with cracks over it.
         const WallDamaged        = 1 << 26;
+
+        // A gatehouse shut while raiders are near (crate::defence, decision Q5): its passage is no
+        // road then, so nothing walks through it and raiders must break it.
+        const GateClosed         = 1 << 27;
     }
 }
 
@@ -940,6 +944,9 @@ impl Tile {
         path_kind.set(PathNodeKind::Vegetation, self.is(TileKind::Vegetation));
         path_kind.set(PathNodeKind::Field, self.is(TileKind::Field));
         path_kind.set(PathNodeKind::Wall, self.is(TileKind::Wall));
+        if self.has_flags(TileFlags::GateClosed) {
+            path_kind.remove(PathNodeKind::Road);
+        }
 
         path_kind
     }

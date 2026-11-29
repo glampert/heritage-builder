@@ -1,15 +1,20 @@
 use common::{Size, coords::Cell};
 use game::{
-    building::{BuildingKind, construction::ConstructionMode},
+    building::{BuildingKind, BuildingKindAndId, construction::ConstructionMode, risks::RiskKind},
     campaign::config::MissionDefenceDef,
+    cheats,
     config::{DefenceRules, GameConfigs},
+    debug::game_object_debug::GameObjectDebugVarRef,
     defence,
+    labour,
     menu::{PlaceOrClearResult, TilePlacement},
     pathfind::{Graph, Node, NodeKind, SearchResult},
     sim::{
         RandomGenerator,
+        SimCmdQueue,
         calendar::CalendarDate,
-        defence::{CityDefence, DefenceNotice, MapSide, RaidFrom, RaidKind, WallTier, random_raid_size},
+        defence::{CityDefence, DefenceNotice, MapSide, RaidFrom, RaidKind, ScheduledRaid, WallTier, random_raid_size},
+        resources::ResourceKind,
     },
     tile::{
         TileFlags,
@@ -21,7 +26,12 @@ use game::{
         wall,
     },
     undo_redo,
-    unit::config::{DEFAULT_MAX_HEALTH, UnitConfigKey},
+    unit::{
+        UnitId,
+        config::{DEFAULT_MAX_HEALTH, UnitConfigKey},
+        task::{UnitTaskFallen, UnitTaskRaid, UnitTaskRaidState},
+    },
+    world::object::{GameObject, Spawner},
 };
 use rand::{Rng, SeedableRng};
 use serde_json::json;
@@ -69,6 +79,21 @@ fn main() {
         test_utils::test_fn!(test_builders_repair_walls),
         test_utils::test_fn!(test_wall_records_follow_the_map),
         test_utils::test_fn!(test_walls_round_trip_a_save),
+        // Phase 2: raids and raiders.
+        test_utils::test_fn!(test_raid_warnings_and_arrival),
+        test_utils::test_fn!(test_raid_entries),
+        test_utils::test_fn!(test_raiders_come_in_one_at_a_time),
+        test_utils::test_fn!(test_raiders_loot_a_store_and_leave),
+        test_utils::test_fn!(test_raiders_take_gold_through_a_tax_office),
+        test_utils::test_fn!(test_raiders_go_round_a_wall),
+        test_utils::test_fn!(test_raiders_break_the_weakest_stretch),
+        test_utils::test_fn!(test_breaking_a_closed_gate),
+        test_utils::test_fn!(test_gate_shuts_while_raiders_are_near),
+        test_utils::test_fn!(test_walker_under_attack_stands_and_falls),
+        test_utils::test_fn!(test_raiders_destroy_a_house),
+        test_utils::test_fn!(test_raid_turns_back_after_its_losses),
+        test_utils::test_fn!(test_raid_end_message),
+        test_utils::test_fn!(test_random_raid_comes_with_a_warning),
     ]);
 }
 
@@ -493,7 +518,8 @@ fn test_gatehouse_on_a_wall_piece() {
     assert!(matches!(place_gatehouse(&mut env, at(12, 8), false), PlaceOrClearResult::PlacedTile(_)));
     assert_eq!(gate_variation(&env, at(12, 8)), "palisade_ns");
     assert!(!wall::is_wall(&env.tile_map, at(12, 8)));
-    assert_eq!(env.sim.defence().walls().len(), pieces - 1, "the piece's record goes");
+    assert_eq!(env.sim.defence().walls().len(), pieces, "the gate's record in the piece's place");
+    assert_eq!(env.sim.defence().wall_at(at(12, 8)).map(|gate| gate.tier), Some(WallTier::Palisade));
     assert_eq!(road_at(&env, at(12, 8)), ("dirt_road", E | W), "a road through its passage, both ways");
     assert_eq!(mask_at(&env, at(11, 8)), N | S, "the pieces beside it join it");
     assert_eq!(mask_at(&env, at(13, 8)), N | S);
@@ -571,7 +597,7 @@ fn test_undoing_a_gatehouse_on_a_wall() {
     assert_eq!(gate_variation(&env, at(12, 8)), "palisade_ns");
     assert!(!wall::is_wall(&env.tile_map, at(12, 8)));
     assert_eq!(road_at(&env, at(12, 8)), ("dirt_road", E | W));
-    assert_eq!(env.sim.defence().walls().len(), pieces - 1);
+    assert_eq!(env.sim.defence().walls().len(), pieces);
 }
 
 // Clearing a gatehouse leaves a gap in the wall with the road through it; the pieces beside it close
@@ -667,8 +693,9 @@ fn test_undoing_a_stronger_tier() {
     assert_eq!(env.sim.defence().walls().len(), 7);
 }
 
-// Below half its strength a piece shows its cracks; at 0 it breaches: rubble in its place, the
-// pieces beside it closed up, its record gone and a notice for the log.
+// Below half its strength a piece shows its cracks; at 0 it breaches: a gap of bare dirt in its place
+// (rubble would bar the raiders: no walker stands on another object's cell), the pieces beside it
+// closed up, its record gone and a notice for the log.
 fn test_damage_shows_cracks_and_breaches() {
     let mut env = grass_map();
     draw(&mut env, at(10, 8), at(10, 12), RoadKind::Palisade);
@@ -688,7 +715,9 @@ fn test_damage_shows_cracks_and_breaches() {
 
     assert_eq!(defence::damage_wall(&env.new_sim_context(0.0), cell, 50.0), Some(true));
     assert!(!wall::is_wall(&env.tile_map, cell));
-    assert!(rubble::is_rubble(&env.tile_map, cell), "rubble in the gap");
+    assert!(!rubble::is_rubble(&env.tile_map, cell), "no rubble in the gap");
+    let terrain = env.tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).expect("the ground");
+    assert_eq!(terrain.name(), "dirt", "bare dirt in the gap");
     assert!(env.sim.defence().wall_at(cell).is_none());
     assert_eq!(env.sim.defence().walls().len(), 4);
     assert_eq!(mask_at(&env, at(10, 9)), E);
@@ -699,16 +728,16 @@ fn test_damage_shows_cracks_and_breaches() {
     assert!(message.text.contains("palisade"), "{}", message.text);
 }
 
-// A breached piece opens the ring: its rubble is no wall, and what crosses rubble (Phase 2's raiders)
-// gets through; the player clears it and draws the wall again.
+// A breached piece opens the ring: its gap is open land, so anyone gets through until the player
+// draws the wall again.
 fn test_breached_cell_opens() {
     let mut env = walled_ring(false);
     let gap = at(12, 8);
-    assert!(!path_exists(&mut env, NodeKind::EmptyLand | NodeKind::Rocks, at(12, 12), at(4, 4)));
+    assert!(!path_exists(&mut env, NodeKind::EmptyLand, at(12, 12), at(4, 4)));
     assert!(defence::set_wall_condition(&env.new_sim_context(0.0), gap, 0.0));
     let node = env.tile_map.graph().node_kind(Node::new(gap)).expect("a node");
-    assert!(!node.intersects(NodeKind::Wall) && node.intersects(NodeKind::Rocks), "{node}");
-    assert!(path_exists(&mut env, NodeKind::EmptyLand | NodeKind::Rocks, at(12, 12), at(4, 4)));
+    assert!(!node.intersects(NodeKind::Wall) && node.intersects(NodeKind::EmptyLand), "{node}");
+    assert!(path_exists(&mut env, NodeKind::EmptyLand, at(12, 12), at(4, 4)));
 }
 
 // A builders' guild walker beside a damaged piece mends it by the rules' share of its strength, once
@@ -765,4 +794,439 @@ fn test_walls_round_trip_a_save() {
     let wall = back.wall_at(at(10, 9)).expect("the piece");
     assert_eq!((wall.tier, wall.condition), (WallTier::CityWall, 377.0));
     let _ = (BuildingKind::Gatehouse, TileKind::Wall);
+}
+
+// ----------------------------------------------
+// Phase 2: raids and raiders
+// ----------------------------------------------
+
+const STEP: f32 = 0.5;
+
+// A raid of `size` raiders brought onto the map now, coming in at `from`.
+fn raid_now(env: &mut TestEnvironment, from: RaidFrom, size: u32, kind: RaidKind) {
+    let now = env.sim.calendar().ordinal_month();
+    let raid =
+        ScheduledRaid { id: "test".into(), kind, from, size, enemy: None, arrives: now, warn_from: now, warnings_sent: 0 };
+    defence::raids::arrive(&env.new_sim_context(0.0), &raid, now);
+    assert_eq!(env.sim.defence().under_way().len(), 1, "the raid came in");
+}
+
+// Every unit off the map (a test must leave no unit task behind as its world drops).
+fn clear_units(env: &mut TestEnvironment) {
+    let mut ids: Vec<UnitId> = Vec::new();
+    env.world.for_each_unit(|unit| {
+        ids.push(unit.id());
+        true
+    });
+    let context = env.new_sim_context(0.0);
+    for id in ids {
+        if let Some(unit) = context.find_unit_mut(id) {
+            unit.clear_inventory();
+            Spawner::new(&context).despawn_unit(unit);
+        }
+    }
+}
+
+fn raiders(env: &TestEnvironment) -> Vec<UnitId> {
+    env.sim.defence().under_way().first().map(|raid| raid.raiders.clone()).unwrap_or_default()
+}
+
+fn raid_task(env: &TestEnvironment, raider: UnitId) -> Option<UnitTaskRaid> {
+    env.world.find_unit(raider)?.current_task_as::<UnitTaskRaid>(env.sim.task_manager()).cloned()
+}
+
+fn steps(env: &mut TestEnvironment, count: usize) {
+    test_utils::tick_n(env, count, STEP);
+}
+
+// Steps until the raids under way are over (their records in the log), at most `max` steps.
+fn until_raid_over(env: &mut TestEnvironment, max: usize) {
+    test_utils::tick_until(env, max, STEP, |env| env.sim.defence().under_way().is_empty());
+}
+
+// A house of `population` that keeps them.
+fn house_with(env: &mut TestEnvironment, cell: Cell, name: &str, population: u32) -> BuildingKindAndId {
+    let house = test_utils::spawn_building(env, cell, name);
+    for option in ["freeze_upgrade_update", "freeze_population_update", "freeze_stock_update", "freeze_deprivation"] {
+        let mut value = true;
+        let ok = test_utils::find_building_mut(env, house)
+            .debug_options()
+            .set_debug_option_by_name(option, GameObjectDebugVarRef::Bool(&mut value));
+        assert!(ok, "houses have a '{option}' debug option");
+    }
+    let context = env.new_sim_context(0.0);
+    let cmds = context.cmds_mut();
+    let added = context.find_building_mut(house.kind, house.id).unwrap().add_population(cmds, &context, population);
+    cmds.execute(&context);
+    assert_eq!(added, population, "the house should take {population}");
+    house
+}
+
+fn population(env: &TestEnvironment, house: BuildingKindAndId) -> u32 {
+    test_utils::find_building(env, house).population_count()
+}
+
+fn month(month: u32) -> CalendarDate {
+    CalendarDate { year: 1, month, day: 1 }
+}
+
+// A raid warned of 2 months ahead: its first warning 2 months before it (a notice with its side,
+// size and months; the minimap pings where it will come in), again a month before, and in its month
+// it arrives (under way, its entry worked out; scheduled no more).
+fn test_raid_warnings_and_arrival() {
+    let mut env = grass_map();
+    let now = month(1).ordinal_month();
+    let mission =
+        def(json!({ "raids": [{ "id": "pirates", "month": 3, "from": "north", "size": 3, "warning_months": 2 }] }));
+    {
+        let context = env.new_sim_context(0.0);
+        context.defence_mut().start(Some(&mission), false, now, &GameConfigs::get().sim.defence, &mut rng());
+    }
+    let warnings = |env: &mut TestEnvironment| -> Vec<u32> {
+        env.sim
+            .defence_mut()
+            .take_notices()
+            .into_iter()
+            .filter_map(|notice| match notice {
+                DefenceNotice::RaidWarning { months_left, side, size, .. } => {
+                    assert_eq!((side, size), (Some(MapSide::North), 3));
+                    Some(months_left)
+                }
+                _ => None,
+            })
+            .collect()
+    };
+
+    defence::on_new_month(&env.new_sim_context(0.0), month(1));
+    assert!(warnings(&mut env).is_empty(), "too soon");
+    defence::on_new_month(&env.new_sim_context(0.0), month(2));
+    assert_eq!(warnings(&mut env), [2]);
+    defence::on_new_month(&env.new_sim_context(0.0), month(3));
+    assert_eq!(warnings(&mut env), [1], "again a month before");
+    assert!(env.sim.defence().under_way().is_empty());
+
+    defence::on_new_month(&env.new_sim_context(0.0), month(4));
+    let notices = env.sim.defence_mut().take_notices();
+    assert!(matches!(notices.as_slice(), [DefenceNotice::RaidArrived { size: 3, .. }]), "{notices:?}");
+    assert!(env.sim.defence().scheduled().is_empty());
+    let raid = &env.sim.defence().under_way()[0];
+    assert_eq!((raid.id.as_str(), raid.size, raid.spawned), ("pirates", 3, 0));
+    assert!(env.tile_map.is_cell_within_playable_area(raid.entry));
+    let (message, _) = defence::notice_message(&notices[0]);
+    assert!(message.text.contains("north"), "{}", message.text);
+}
+
+// Each side's entry is open ground at its edge of the playable area, along the side's grid axis from
+// the map's middle (north is +x, east -y); a cell's is open ground near it.
+fn test_raid_entries() {
+    let env = grass_map();
+    let middle = Cell::new(32, 32);
+    for (side, (dx, dy)) in
+        [(MapSide::North, (1, 0)), (MapSide::East, (0, -1)), (MapSide::South, (-1, 0)), (MapSide::West, (0, 1))]
+    {
+        let entry = defence::raids::entry_cell(&env.tile_map, RaidFrom::Side(side)).expect("an entry");
+        assert!(env.tile_map.is_cell_within_playable_area(entry), "{side:?}: {entry}");
+        let along = (entry.x - middle.x) * dx + (entry.y - middle.y) * dy;
+        assert!(along > 8, "{side:?}: {entry} is out towards its side");
+        let beyond = Cell::new(entry.x + dx * 2, entry.y + dy * 2);
+        assert!(!env.tile_map.is_cell_within_playable_area(beyond), "{side:?}: {entry} is at the edge");
+    }
+    let cell = defence::raids::entry_cell(&env.tile_map, RaidFrom::Cell([30, 30])).expect("an entry");
+    assert_eq!(cell, Cell::new(30, 30));
+}
+
+// A raid's raiders come in one at a time, at its entry, each with its task.
+fn test_raiders_come_in_one_at_a_time() {
+    let mut env = grass_map();
+    house_with(&mut env, at(26, 26), "house2", 4); // Something to raid, so they stay.
+    raid_now(&mut env, RaidFrom::Cell([30, 30]), 3, RaidKind::Raiders);
+    steps(&mut env, 1);
+    assert_eq!(raiders(&env).len(), 1, "the first at once");
+    steps(&mut env, 1);
+    assert_eq!(raiders(&env).len(), 1);
+    steps(&mut env, 1);
+    assert_eq!(raiders(&env).len(), 2, "the next a second later");
+    steps(&mut env, 2);
+    assert_eq!(env.sim.defence().under_way()[0].spawned, 3);
+    for raider in raiders(&env) {
+        let unit = test_utils::find_unit(&env, raider);
+        assert!(unit.is(UnitConfigKey::Raider));
+        assert!(raid_task(&env, raider).is_some(), "with its raid task");
+    }
+    clear_units(&mut env);
+}
+
+// A raider goes for the store holding goods, takes a load of what it holds most of, and walks back to
+// its entry and off the map; the raid ends, the goods in its losses.
+fn test_raiders_loot_a_store_and_leave() {
+    let mut env = grass_map();
+    let yard = test_utils::spawn_building(&mut env, at(14, 14), "storage_yard");
+    assert_eq!(test_utils::find_building_mut(&mut env, yard).receive_resources(ResourceKind::Rice, 30), 30);
+    assert_eq!(test_utils::find_building_mut(&mut env, yard).receive_resources(ResourceKind::Wood, 5), 5);
+    raid_now(&mut env, RaidFrom::Cell([at(4, 4).x, at(4, 4).y]), 1, RaidKind::Raiders);
+    let entry = env.sim.defence().under_way()[0].entry;
+
+    test_utils::tick_until(&mut env, 200, STEP, |env| {
+        env.sim.defence().under_way().first().is_some_and(|raid| raid.losses.goods_taken[ResourceKind::Rice.index()] != 0)
+    });
+    let rules = &GameConfigs::get().sim.defence;
+    let raider = raiders(&env)[0];
+    let task = raid_task(&env, raider).unwrap();
+    assert!(task.retreating, "home with its load");
+    assert_eq!((task.load_kind, task.load), (Some(ResourceKind::Rice), rules.raider_load));
+    assert_eq!(test_utils::find_building(&env, yard).available_resources(ResourceKind::Rice), 30 - rules.raider_load);
+
+    until_raid_over(&mut env, 200);
+    assert!(!test_utils::unit_exists(&env, raider), "it left the map");
+    let record = env.sim.defence().log().last().expect("the raid's record");
+    assert_eq!(record.losses.goods_taken[ResourceKind::Rice.index()], rules.raider_load);
+    assert_eq!(record.fallen, 0);
+    assert!(!record.repelled(), "it took goods");
+    let _ = entry;
+    clear_units(&mut env);
+}
+
+// With no store, a raider goes for the treasury through a tax office: gold off the balance, in the
+// accounts as plunder.
+fn test_raiders_take_gold_through_a_tax_office() {
+    let mut env = grass_map();
+    test_utils::spawn_building(&mut env, at(14, 14), "tax_office");
+    env.sim.finance_mut().add_unrecorded(500);
+    let before = env.sim.finance().balance();
+    raid_now(&mut env, RaidFrom::Cell([at(4, 4).x, at(4, 4).y]), 1, RaidKind::Raiders);
+    test_utils::tick_until(&mut env, 200, STEP, |env| {
+        env.sim.defence().under_way().first().is_some_and(|raid| raid.losses.gold_taken != 0)
+    });
+    let gold = GameConfigs::get().sim.defence.raider_gold;
+    assert_eq!(env.sim.finance().balance(), before - i64::from(gold));
+    assert_eq!(env.sim.finance().this_year().total(game::sim::finance::LedgerCategory::Plunder), i64::from(gold));
+    clear_units(&mut env);
+}
+
+// A ring with a gap: the raider goes in through the gap, every piece left whole.
+fn test_raiders_go_round_a_wall() {
+    let mut env = walled_ring(true); // Open at (12, 8), a road through it.
+    let yard = test_utils::spawn_building(&mut env, at(13, 13), "storage_yard");
+    test_utils::find_building_mut(&mut env, yard).receive_resources(ResourceKind::Rice, 20);
+    raid_now(&mut env, RaidFrom::Cell([at(12, 2).x, at(12, 2).y]), 1, RaidKind::Raiders);
+    test_utils::tick_until(&mut env, 200, STEP, |env| {
+        env.sim.defence().under_way().first().is_some_and(|raid| raid.losses.goods_taken.iter().any(|count| *count != 0))
+    });
+    let strength = GameConfigs::get().sim.defence.palisade_strength;
+    assert!(env.sim.defence().walls().iter().all(|wall| wall.condition == strength), "no piece struck");
+    clear_units(&mut env);
+}
+
+// A closed ring: the raider breaks through its weakest stretch (the cheapest way: the battered piece,
+// though farther round), and once it gives way walks through the gap to loot.
+fn test_raiders_break_the_weakest_stretch() {
+    let mut env = walled_ring(false);
+    let yard = test_utils::spawn_building(&mut env, at(11, 11), "storage_yard");
+    test_utils::find_building_mut(&mut env, yard).receive_resources(ResourceKind::Rice, 20);
+    let weak = at(16, 13);
+    assert!(defence::set_wall_condition(&env.new_sim_context(0.0), weak, 10.0));
+    raid_now(&mut env, RaidFrom::Cell([at(12, 2).x, at(12, 2).y]), 1, RaidKind::Raiders);
+
+    test_utils::tick_until(&mut env, 300, STEP, |env| env.sim.defence().wall_at(weak).is_none());
+    let strength = GameConfigs::get().sim.defence.palisade_strength;
+    assert!(env.sim.defence().walls().iter().all(|wall| wall.condition == strength), "only the weak piece was struck");
+    test_utils::tick_until(&mut env, 300, STEP, |env| {
+        env.sim.defence().under_way().first().is_some_and(|raid| raid.losses.goods_taken.iter().any(|count| *count != 0))
+    });
+    clear_units(&mut env);
+}
+
+// A gatehouse in the ring, shut as the raider comes near: it breaks the gate (a building lost), and
+// the gate's road runs on through the gap.
+fn test_breaking_a_closed_gate() {
+    let mut env = walled_ring(false);
+    assert!(matches!(place_gatehouse(&mut env, at(12, 8), false), PlaceOrClearResult::PlacedTile(_)));
+    defence::walls_changed(&env.new_sim_context(0.0));
+    for wall in env.sim.defence().walls().to_vec() {
+        if wall.cell != at(12, 8) {
+            defence::set_wall_condition(&env.new_sim_context(0.0), wall.cell, 100.0);
+        }
+    }
+    defence::set_wall_condition(&env.new_sim_context(0.0), at(12, 8), 5.0);
+    let yard = test_utils::spawn_building(&mut env, at(11, 11), "storage_yard");
+    test_utils::find_building_mut(&mut env, yard).receive_resources(ResourceKind::Rice, 20);
+    raid_now(&mut env, RaidFrom::Cell([at(12, 2).x, at(12, 2).y]), 1, RaidKind::Raiders);
+
+    test_utils::tick_until(&mut env, 300, STEP, |env| !wall::is_gatehouse(&env.tile_map, at(12, 8)));
+    assert_eq!(road_at(&env, at(12, 8)).0, "dirt_road", "its road through the gap");
+    let raid = &env.sim.defence().under_way()[0];
+    assert_eq!(raid.losses.buildings_destroyed, 1, "the gatehouse");
+    let notices = env.sim.defence_mut().take_notices();
+    assert!(notices.iter().any(|notice| matches!(notice, DefenceNotice::GateBroken { .. })), "{notices:?}");
+    clear_units(&mut env);
+}
+
+// A gatehouse shuts while a raider is within the rules' cells of it (its node no road: no one walks
+// through), and opens once the raid is over.
+fn test_gate_shuts_while_raiders_are_near() {
+    let mut env = walled_ring(true);
+    assert!(matches!(place_gatehouse(&mut env, at(12, 8), false), PlaceOrClearResult::PlacedTile(_)));
+    defence::walls_changed(&env.new_sim_context(0.0));
+    let gate = at(12, 8);
+    let node = |env: &TestEnvironment| env.tile_map.graph().node_kind(Node::new(gate)).unwrap();
+    assert!(node(&env).intersects(NodeKind::Road), "open");
+
+    raid_now(&mut env, RaidFrom::Cell([at(12, 5).x, at(12, 5).y]), 1, RaidKind::Raiders);
+    steps(&mut env, 1);
+    let tile = env.tile_map.try_tile_from_layer(gate, TileMapLayerKind::Objects).unwrap();
+    assert!(tile.has_flags(TileFlags::GateClosed), "shut with a raider near");
+    assert!(!node(&env).intersects(NodeKind::Road) && node(&env).intersects(NodeKind::Gate), "{}", node(&env));
+
+    {
+        let now = env.sim.calendar().ordinal_month();
+        defence::raids::end_raids_now(&env.new_sim_context(0.0), None, now);
+    }
+    assert!(node(&env).intersects(NodeKind::Road), "open again");
+    clear_units(&mut env);
+}
+
+// A walker within a raider's reach: the raider turns on him and he stands where he is, held, until
+// he falls; he's a resident lost from the house that gives his building its workers, his building
+// loses a worker, a body lies where he fell, and the raid counts the dead.
+fn test_walker_under_attack_stands_and_falls() {
+    cheats::get_mut().freeze_labour = false;
+    let mut env = grass_map();
+    let road_y = at(0, 10).y;
+    let road: Vec<Cell> = (at(2, 0).x..=at(30, 0).x).map(|x| Cell::new(x, road_y)).collect();
+    test_utils::place_road(&mut env, &road);
+    let house = house_with(&mut env, Cell::new(at(4, 0).x, road_y - 1), "house0", 2);
+    let guild = test_utils::spawn_building(&mut env, Cell::new(at(8, 0).x, road_y + 1), "builders_guild");
+    labour::allocate(&env.new_sim_context(0.0));
+    cheats::get_mut().freeze_labour = true;
+    let employees = |env: &TestEnvironment| {
+        test_utils::find_building(env, guild).workers().unwrap().as_employer().unwrap().employee_count()
+    };
+    let staff = employees(&env);
+    assert!(staff >= 1, "the guild has its worker");
+
+    // Its builder out on the road.
+    test_utils::tick_until(&mut env, 400, STEP, |env| {
+        test_utils::find_unit_by_config(env, UnitConfigKey::Peasant).is_some()
+    });
+    let builder = test_utils::find_unit_by_config(&env, UnitConfigKey::Peasant).unwrap();
+    let at_cell = test_utils::find_unit(&env, builder).cell();
+    raid_now(&mut env, RaidFrom::Cell([at_cell.x + 2, at_cell.y + 2]), 1, RaidKind::Raiders);
+
+    test_utils::tick_until(&mut env, 40, STEP, |env| env.sim.defence().is_held(builder));
+    let held_at = test_utils::find_unit(&env, builder).cell();
+    test_utils::tick_until(&mut env, 60, STEP, |env| {
+        !test_utils::unit_exists(env, builder) || test_utils::find_unit(env, builder).cell() != held_at
+    });
+    assert!(!test_utils::unit_exists(&env, builder), "he stood where he was until he fell");
+
+    let raid = &env.sim.defence().under_way()[0];
+    assert_eq!((raid.losses.walkers_killed, raid.losses.residents_lost), (1, 1));
+    assert_eq!(population(&env, house), 1, "his house lost him");
+    assert_eq!(employees(&env), staff - 1, "his guild lost a worker");
+    let body = test_utils::find_unit_by_config(&env, UnitConfigKey::Fallen).expect("a body where he fell");
+    assert_eq!(test_utils::find_unit(&env, body).cell(), held_at);
+    assert!(
+        test_utils::find_unit(&env, body).current_task_as::<UnitTaskFallen>(env.sim.task_manager()).is_some(),
+        "lying for a while"
+    );
+    let deaths: u32 = env.sim.risks().disasters().iter().map(|month| month.deaths).sum();
+    assert_eq!(deaths, 1, "a death among the disasters");
+    let notices = env.sim.defence_mut().take_notices();
+    assert!(notices.iter().any(|notice| matches!(notice, DefenceNotice::Killing { .. })), "{notices:?}");
+
+    // The body goes after a while; the guild sends another builder.
+    let fallen_steps = (GameConfigs::get().sim.defence.fallen_secs / STEP) as usize + 2;
+    steps(&mut env, fallen_steps);
+    assert!(!test_utils::unit_exists(&env, body));
+    defence::raids::end_raids_now(&env.new_sim_context(0.0), None, 0);
+    clear_units(&mut env);
+}
+
+// Raiders strike a house that holds nothing to loot until its collapse risk reaches the top: it's
+// destroyed, its residents lost with it.
+fn test_raiders_destroy_a_house() {
+    let mut env = grass_map();
+    let house = house_with(&mut env, at(14, 14), "house2", 6);
+    test_utils::find_building_mut(&mut env, house).add_risk(RiskKind::Collapse, 90.0);
+    raid_now(&mut env, RaidFrom::Cell([at(10, 10).x, at(10, 10).y]), 1, RaidKind::Raiders);
+    test_utils::tick_until(&mut env, 200, STEP, |env| env.world.find_building(house.kind, house.id).is_none());
+    let raid = &env.sim.defence().under_way()[0];
+    assert_eq!((raid.losses.houses_destroyed, raid.losses.buildings_destroyed), (1, 1));
+    assert_eq!(raid.losses.residents_lost, 6);
+    let raider = raiders(&env)[0];
+    let task = raid_task(&env, raider).unwrap();
+    assert!(task.state != UnitTaskRaidState::AtTarget, "it moved on");
+    defence::raids::end_raids_now(&env.new_sim_context(0.0), None, 0);
+    assert!(!env.sim.defence().log()[0].repelled());
+    clear_units(&mut env);
+}
+
+// Once half a raid has fallen, the rest turn back and leave; its record counts the fallen.
+fn test_raid_turns_back_after_its_losses() {
+    let mut env = grass_map();
+    let yard = test_utils::spawn_building(&mut env, at(26, 26), "storage_yard");
+    test_utils::find_building_mut(&mut env, yard).receive_resources(ResourceKind::Rice, 50);
+    raid_now(&mut env, RaidFrom::Cell([at(4, 4).x, at(4, 4).y]), 2, RaidKind::Raiders);
+    steps(&mut env, 4);
+    let [first, second] = raiders(&env)[..] else { panic!("two raiders: {:?}", raiders(&env)) };
+    defence::raids::fall(&env.new_sim_context(0.0), first, None);
+    assert!(
+        test_utils::find_unit(&env, first).current_task_as::<UnitTaskFallen>(env.sim.task_manager()).is_some(),
+        "the raider lies where he fell"
+    );
+    steps(&mut env, 1);
+    assert!(env.sim.defence().under_way()[0].retreating, "half of them fell: they turn back");
+    assert!(raid_task(&env, second).unwrap().retreating);
+    until_raid_over(&mut env, 200);
+    let record = env.sim.defence().log().last().unwrap();
+    assert_eq!((record.size, record.fallen), (2, 1));
+    assert!(record.repelled(), "they took nothing");
+    clear_units(&mut env);
+}
+
+// A raid's end: repelled says so, losses list what was lost.
+fn test_raid_end_message() {
+    use game::sim::defence::{RaidLosses, RaidRecord};
+    let record = |losses: RaidLosses, fallen: u32| RaidRecord {
+        id: "a".into(),
+        kind: RaidKind::Raiders,
+        size: 4,
+        arrived: 0,
+        ended: 0,
+        fallen,
+        losses,
+        palace_lost: false,
+    };
+    let text = |record: RaidRecord| {
+        defence::notice_message(&DefenceNotice::RaidEnded { record, enemy: None, entry: Cell::new(0, 0) }).0.text
+    };
+    assert_eq!(text(record(RaidLosses::default(), 2)), "The raiders are gone, and they took nothing. 2 of them fell.");
+    let mut losses = RaidLosses { walkers_killed: 3, residents_lost: 3, gold_taken: 40, ..Default::default() };
+    losses.goods_taken[ResourceKind::Rice.index()] = 8;
+    assert_eq!(
+        text(record(losses, 0)),
+        "The raiders are gone. The city lost: 3 walkers killed, 3 residents lost, 8 goods carried off, 40 gold taken."
+    );
+}
+
+// A custom game's random raid is drawn into the schedule as its warning comes due (from a side and
+// sized by the population, from the simulation's RNG), warned of, and the next one drawn.
+fn test_random_raid_comes_with_a_warning() {
+    let mut env = grass_map();
+    let rules = &GameConfigs::get().sim.defence;
+    let start = month(1).ordinal_month();
+    env.sim.set_random_raids(true, start, rules);
+    let next = env.sim.defence().next_random_raid().unwrap();
+    let date = |ordinal: u32| CalendarDate { year: ordinal / 12, month: ordinal % 12 + 1, day: 1 };
+    assert_eq!(date(next).ordinal_month(), next);
+
+    defence::on_new_month(&env.new_sim_context(0.0), date(next - rules.warning_months - 1));
+    assert!(env.sim.defence().scheduled().is_empty(), "not yet");
+    defence::on_new_month(&env.new_sim_context(0.0), date(next - rules.warning_months));
+    let raid = env.sim.defence().scheduled().first().expect("drawn into the schedule");
+    assert_eq!(raid.arrives, next);
+    assert!(raid.size >= rules.random_raid_min_size);
+    assert!(env.sim.defence().next_random_raid().unwrap() > next, "the next one drawn");
+    let notices = env.sim.defence_mut().take_notices();
+    assert!(matches!(notices.as_slice(), [DefenceNotice::RaidWarning { .. }]), "{notices:?}");
 }

@@ -194,6 +194,8 @@ impl BuildingBehavior for StorageBuilding {
         debug_assert!(self.config.is_some());
 
         self.runner.update(cmds);
+        // A runner that fell to a raider never comes back: its slot is free again.
+        crate::defence::raids::forget_if_gone(&mut self.runner, context.sim_ctx);
 
         if self.errand_timer.tick(context.sim_ctx.delta_time_secs()).should_update() {
             self.send_on_errand(cmds, context);

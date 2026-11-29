@@ -21,6 +21,7 @@ mod follow_path;
 mod harvest;
 mod manager;
 mod patrol;
+mod raid;
 mod respond;
 mod settler;
 mod ship;
@@ -35,6 +36,7 @@ pub use follow_path::*;
 pub use harvest::*;
 pub use manager::*;
 pub use patrol::*;
+pub use raid::*;
 pub use respond::*;
 pub use settler::*;
 pub use ship::*;
@@ -87,6 +89,8 @@ pub enum UnitTaskArchetype {
     UnitTaskRespond(UnitTaskRespond),
     UnitTaskTrade(UnitTaskTrade),
     UnitTaskShip(UnitTaskShip),
+    UnitTaskRaid(UnitTaskRaid),
+    UnitTaskFallen(UnitTaskFallen),
 }
 
 // Dispatches a method call to the wrapped concrete task, for every variant.
@@ -104,6 +108,8 @@ macro_rules! archetype_dispatch {
             UnitTaskArchetype::UnitTaskRespond($task) => $body,
             UnitTaskArchetype::UnitTaskTrade($task) => $body,
             UnitTaskArchetype::UnitTaskShip($task) => $body,
+            UnitTaskArchetype::UnitTaskRaid($task) => $body,
+            UnitTaskArchetype::UnitTaskFallen($task) => $body,
         }
     };
 }
@@ -167,4 +173,6 @@ archetype_from!(
     UnitTaskRespond,
     UnitTaskTrade,
     UnitTaskShip,
+    UnitTaskRaid,
+    UnitTaskFallen,
 );

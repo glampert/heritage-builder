@@ -95,6 +95,10 @@ fn accounts(context: &GameUiContext, page: &PageContext) -> UiCanvas {
         income.push(("exports", LedgerCategory::Exports));
         spending.extend([("imports", LedgerCategory::Imports), ("routes", LedgerCategory::Routes)]);
     }
+    // Gold raiders carried off, only in a year that lost some.
+    if last.total(LedgerCategory::Plunder) != 0 || this.total(LedgerCategory::Plunder) != 0 {
+        spending.push(("plunder", LedgerCategory::Plunder));
+    }
     for (key, category) in income {
         lines.push((get(&format!("book.accounts.{key}")), both(&|a| signed(a, category)), Line::Row));
     }

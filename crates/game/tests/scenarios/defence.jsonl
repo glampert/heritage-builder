@@ -4,8 +4,10 @@
 # across it refused, a gatehouse from the grid on one of its pieces (the piece making way for it, its
 # look the weaker tier's, its walls joining it, a road laid under it) and a road drawn through it; a
 # piece's panel, a piece battered below half its strength (its cracks, its panel), another breached
-# (rubble in the gap, its Warning), a builders' guild walker mending the battered one from the road
-# beside it, and the walls kept by a save. Screenshots go to out/defence/. From the repository root:
+# (a gap of dirt, its Warning), a builders' guild walker mending the battered one from the road
+# beside it, and the walls kept by a save; then a raid from beyond the wall (Phase 2): the gate shut
+# as its raiders come near, through the breach to loot the yard, kept by a save, and gone, its record
+# in the log. Screenshots go to out/defence/. From the repository root:
 #   cargo run -p HeritageBuilder -- --script crates/game/tests/scenarios/defence.jsonl --default-configs --fresh-profile
 {"method": "time.fixed_dt", "params": {"dt": 0.016667}}
 {"method": "config.set", "params": {"path": "/display/event_popups", "value": false}}
@@ -97,15 +99,16 @@
 {"method": "assert.eq", "params": {"query": "defence.state", "path": "/walls/pieces/2/damaged", "value": true}}
 {"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [16, 20]}, "path": "/sections/0/rows/0/value", "value": "30 of 100"}}
 {"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [16, 20]}, "path": "/sections/0/rows/0/warn", "value": true}}
-# Another piece breached: rubble in the gap, the pieces beside it close up, and a Warning at its cell.
+# Another piece breached: a gap of bare dirt in its place (raiders come through it), the pieces beside
+# it close up, and a Warning at its cell.
 {"method": "defence.set", "params": {"cell": [18, 20], "condition": 0}}
 {"method": "wait.frames", "params": {"frames": 2}}
 {"method": "assert.eq", "params": {"query": "defence.state", "path": "/walls/count", "value": 11}}
 {"method": "assert.eq", "params": {"query": "minimap.state", "path": "/walls/pieces", "value": 11}}
-{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [18, 20]}, "path": "/objects/0/name", "value": "rubble"}}
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [18, 20]}, "path": "/terrain/name", "value": "dirt"}}
 {"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [17, 20]}, "path": "/objects/0/variation_name", "value": "0010"}}
 {"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [19, 20]}, "path": "/objects/0/variation_name", "value": "1000"}}
-{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/text", "value": "A stretch of the palisade gave way: rubble lies in the gap."}}
+{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/text", "value": "A stretch of the palisade gave way: the wall lies open."}}
 {"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/kind", "value": "warning"}}
 {"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/target/cell", "value": [18, 20]}}
 {"method": "screenshot", "params": {"path": "out/defence/breach.png", "include_ui": false}}
@@ -125,3 +128,35 @@
 {"method": "assert.eq", "params": {"query": "defence.state", "path": "/walls/pieces/2/condition", "value": 50.0}}
 {"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [20, 20]}, "path": "/objects/0/variation_name", "value": "palisade_ns"}}
 {"method": "session.delete_save", "params": {"name": "scenario_defence"}}
+# Phase 2: a raid. A storage yard of rice behind the wall, and a raid of 3 from the west (+y), the far
+# side of the wall: its warning's popup and messages, its raiders coming in one at a time.
+{"method": "world.place", "params": {"tile": "storage_yard", "cell": [22, 14]}}
+{"method": "world.add_stock", "params": {"cell": [22, 14], "resources": {"Rice": 40}}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/gates/0/closed", "value": false}}
+{"method": "defence.raid_now", "params": {"from": "west", "size": 3}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/under_way/0/size", "value": 3}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/text", "value": "The attack has come from the west: 3 raiders."}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/under_way/0/spawned", "op": "eq", "value": 3, "timeout_frames": 600}}
+# The gatehouse shuts as they come near; they pour in through the breach at (18, 20) instead.
+{"method": "sim.speed", "params": {"speed": 4}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/gates/0/closed", "op": "eq", "value": true, "timeout_frames": 6000}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/under_way/0/losses/goods_taken/Rice", "op": "ge", "value": 8, "timeout_frames": 12000}}
+{"method": "sim.speed", "params": {"speed": 1}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/defence/raid.png", "include_ui": false}}
+# A save in the middle of the raid keeps it: its raiders and their tasks.
+{"method": "session.save", "params": {"name": "scenario_defence"}}
+{"method": "session.load_save", "params": {"name": "scenario_defence"}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/under_way/0/size", "value": 3}}
+{"method": "session.delete_save", "params": {"name": "scenario_defence"}}
+# With their loads they go back the way they came and leave; the raid ends, its record in the log, and
+# the gate opens again.
+{"method": "sim.speed", "params": {"speed": 4}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/log/0/size", "op": "eq", "value": 3, "timeout_frames": 24000}}
+{"method": "sim.speed", "params": {"speed": 1}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/under_way", "value": []}}
+{"method": "assert.ge", "params": {"query": "defence.state", "path": "/log/0/losses/goods_taken/Rice", "value": 8}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/log/0/repelled", "value": false}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/gates/0/closed", "value": false}}
+{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/kind", "value": "warning"}}

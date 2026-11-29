@@ -113,6 +113,10 @@ impl GameObject for Unit {
     #[inline]
     fn update(&mut self, cmds: &mut SimCmds, context: &SimContext) {
         debug_assert!(self.config.is_some());
+        // Under a raider's attack it stands where it is, its task waiting (docs/plans/defence.md, Q15).
+        if context.defence().is_held(self.id) {
+            return;
+        }
         self.update_tasks(cmds, context);
     }
 
@@ -302,6 +306,27 @@ impl Unit {
         false
     }
 
+    // Faces `toward` and plays its strike there (docs/plans/defence.md, §3), or stands if it has no
+    // strike for that way. Its walk picks its own set up again once it moves.
+    pub fn strike_toward(&mut self, context: &SimContextMut, toward: Cell) {
+        let direction = if toward == self.map_cell { UnitDirection::SE } else { direction_between(self.map_cell, toward) };
+        let tile = self.find_tile_mut(context);
+        if !self.anim_sets.set_anim(tile, UnitAnimSets::strike_for_direction(direction)) {
+            self.anim_sets.set_anim(tile, UnitAnimSets::IDLE);
+        }
+        self.direction = UnitDirection::Idle;
+    }
+
+    // Falls: its fall played once, lying on its last frame (or its idle, without one).
+    pub fn fall_down(&mut self, context: &SimContextMut) {
+        self.follow_path(None);
+        let tile = self.find_tile_mut(context);
+        if !self.anim_sets.set_anim(tile, UnitAnimSets::FALL) {
+            self.anim_sets.set_anim(tile, UnitAnimSets::IDLE);
+        }
+        self.direction = UnitDirection::Idle;
+    }
+
     pub fn set_animation(&mut self, context: &SimContextMut, new_anim_set_key: UnitAnimSetKey) {
         let tile = self.find_tile_mut(context);
         self.anim_sets.set_anim(tile, new_anim_set_key);
@@ -423,6 +448,12 @@ impl Unit {
 
     pub fn update_navigation(&mut self, context: &SimContextMut) {
         debug_assert!(self.is_spawned());
+
+        // Under a raider's attack it stands where it is (docs/plans/defence.md, Q15).
+        if context.defence().is_held(self.id) {
+            self.idle(context);
+            return;
+        }
 
         // Path following and movement:
         match self.navigation.update(context.graph(), context.delta_time_secs(), self.config().flies) {

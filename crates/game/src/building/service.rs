@@ -245,6 +245,9 @@ impl BuildingBehavior for ServiceBuilding {
 
         self.runner.update(cmds);
         self.patrol.update(cmds);
+        // A walker that fell to a raider never comes back: its slot is free again.
+        crate::defence::raids::forget_if_gone(&mut self.runner, context.sim_ctx);
+        crate::defence::raids::forget_if_gone(&mut self.patrol, context.sim_ctx);
 
         let delta_time_secs = context.sim_ctx.delta_time_secs();
         let has_min_required_workers = self.has_min_required_workers();

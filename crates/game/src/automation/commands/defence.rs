@@ -8,7 +8,11 @@ use super::{CellParam, ObjectId, cell_json};
 use crate::{
     automation::{CommandContext, CommandDef, CommandError, CommandResult, ParamDef, done, parse_params},
     config::GameConfigs,
-    sim::defence::{RaidFrom, RaidLosses, RaidRecord, RaidUnderWay, ScheduledRaid, WallCondition},
+    defence::raids,
+    session::GameSession,
+    sim::defence::{MapSide, RaidFrom, RaidKind, RaidLosses, RaidRecord, RaidUnderWay, ScheduledRaid, WallCondition},
+    tile::wall,
+    unit::task::UnitTaskRaid,
 };
 
 pub(super) const COMMANDS: &[CommandDef] = &[
@@ -17,12 +21,34 @@ pub(super) const COMMANDS: &[CommandDef] = &[
         help: "The game's raids: whether they come at random (a custom game's Raids switch) and when the next \
                does (an ordinal month, and months from now); the raids scheduled (id, kind, from: a side or a \
                cell, size, enemy, arrives and warn_from as ordinal months, months_left, warnings_sent), those \
-               under way and the log of those that ended (their losses: walkers and militia killed, residents \
-               lost, buildings and houses destroyed, goods and gold taken; repelled, palace_lost), how many the \
-               city survived and repelled, and the walls: their count, how many are damaged, and each piece \
-               (cell, tier, condition, strength, damaged, repaired: the ordinal month a builder last mended it).",
+               under way (entry, size, spawned, fallen, left, secs, retreating, each raider: id, cell, state, \
+               health, goal, victim, load, gold, retreating) and the log of those that ended (their losses: \
+               walkers and militia killed, residents lost, buildings and houses destroyed, goods and gold taken; \
+               repelled, palace_lost), how many the city survived and repelled, the walkers held under attack, \
+               and the walls: their count, how many are damaged, and each piece (cell, tier, condition, strength, \
+               damaged, repaired: the ordinal month a builder last mended it), and the gatehouses (the same, and \
+               closed).",
         params: &[],
         run: cmd_state,
+    },
+    CommandDef {
+        name: "defence.raid_now",
+        help: "Brings a raid onto the map now: a scheduled one by its id, or a new one (from a side or a cell, \
+               its size and kind). Its raiders come in one at a time from its entry. Reports defence.state.",
+        params: &[
+            ParamDef { name: "raid", kind: "string", required: false, help: "A scheduled raid's id." },
+            ParamDef { name: "from", kind: "string", required: false, help: "north, east, south, west, or [x, y]." },
+            ParamDef { name: "size", kind: "int", required: false, help: "How many raiders (default 4)." },
+            ParamDef { name: "kind", kind: "string", required: false, help: "raiders (default) or war_party." },
+        ],
+        run: cmd_raid_now,
+    },
+    CommandDef {
+        name: "defence.end_raid",
+        help: "Ends the raids under way (or one by its id) at once: their raiders leave the map, and their records \
+               go to the log with the losses so far. Reports defence.state.",
+        params: &[ParamDef { name: "raid", kind: "string", required: false, help: "A raid under way's id." }],
+        run: cmd_end_raid,
     },
     CommandDef {
         name: "defence.set",
@@ -85,17 +111,42 @@ fn scheduled_json(raid: &ScheduledRaid, now: u32) -> Value {
     })
 }
 
-fn under_way_json(raid: &RaidUnderWay) -> Value {
+fn under_way_json(session: &GameSession, raid: &RaidUnderWay) -> Value {
+    let raiders: Vec<Value> = raid
+        .raiders
+        .iter()
+        .filter_map(|id| {
+            let unit = session.world().find_unit(*id)?;
+            let task = unit.current_task_as::<UnitTaskRaid>(session.sim().task_manager())?;
+            Some(json!({
+                "id": ObjectId::Unit(*id).to_json(),
+                "cell": cell_json(unit.cell()),
+                "health": unit.health(),
+                "state": format!("{:?}", task.state),
+                "goal": task.goal.map(|goal| format!("{goal:?}")),
+                "victim": task.victim.map(|victim| ObjectId::Unit(victim).to_json()),
+                "load": task.load,
+                "load_kind": task.load_kind.map(|good| good.name().to_string()),
+                "gold": task.gold,
+                "retreating": task.retreating,
+            }))
+        })
+        .collect();
     json!({
         "id": raid.id,
         "kind": raid.kind.name(),
+        "enemy": raid.enemy,
         "entry": cell_json(raid.entry),
         "size": raid.size,
         "arrived": raid.arrived,
         "spawned": raid.spawned,
-        "raiders": raid.raiders.iter().map(|id| ObjectId::Unit(*id).to_json()).collect::<Vec<_>>(),
+        "raiders": raiders,
         "fallen": raid.fallen,
+        "left": raid.left,
+        "secs": raid.secs,
+        "retreating": raid.retreating,
         "losses": losses_json(&raid.losses),
+        "palace_lost": raid.palace_lost,
     })
 }
 
@@ -125,25 +176,41 @@ fn wall_json(wall: &WallCondition) -> Value {
     })
 }
 
+fn gate_json(session: &GameSession, wall: &WallCondition) -> Value {
+    let mut value = wall_json(wall);
+    value["closed"] = json!(
+        session
+            .tile_map()
+            .try_tile_from_layer(wall.cell, crate::tile::TileMapLayerKind::Objects)
+            .is_some_and(|tile| tile.has_flags(crate::tile::TileFlags::GateClosed))
+    );
+    value
+}
+
 fn state_json(context: &CommandContext) -> Value {
     let now = now_month(context);
-    let defence = context.session.sim().defence();
+    let session = &*context.session;
+    let defence = session.sim().defence();
     let rules = &GameConfigs::get().sim.defence;
+    let (gates, pieces): (Vec<&WallCondition>, Vec<&WallCondition>) =
+        defence.walls().iter().partition(|wall| wall::is_gatehouse(session.tile_map(), wall.cell));
     json!({
         "now": now,
         "random_raids": defence.random_raids(),
         "next_random_raid": defence.next_random_raid(),
         "months_to_next_random_raid": defence.next_random_raid().map(|month| month.saturating_sub(now)),
         "scheduled": defence.scheduled().iter().map(|raid| scheduled_json(raid, now)).collect::<Vec<_>>(),
-        "under_way": defence.under_way().iter().map(under_way_json).collect::<Vec<_>>(),
+        "under_way": defence.under_way().iter().map(|raid| under_way_json(session, raid)).collect::<Vec<_>>(),
+        "held": defence.held().iter().map(|id| ObjectId::Unit(*id).to_json()).collect::<Vec<_>>(),
         "log": defence.log().iter().map(record_json).collect::<Vec<_>>(),
         "survived": defence.survived(),
         "repelled": defence.repelled(),
         "walls": {
-            "count": defence.walls().len(),
-            "damaged": defence.walls().iter().filter(|wall| wall.is_damaged(rules)).count(),
-            "pieces": defence.walls().iter().map(wall_json).collect::<Vec<_>>(),
+            "count": pieces.len(),
+            "damaged": pieces.iter().filter(|wall| wall.is_damaged(rules)).count(),
+            "pieces": pieces.iter().map(|wall| wall_json(wall)).collect::<Vec<_>>(),
         },
+        "gates": gates.iter().map(|wall| gate_json(session, wall)).collect::<Vec<_>>(),
     })
 }
 
@@ -239,11 +306,95 @@ fn cmd_set(context: &mut CommandContext, params: Value) -> CommandResult {
             crate::defence::set_wall_condition(sim_context, cell, condition);
         });
     }
-    let mut reply = state_json(context);
+    let mut unit_json = None;
     if let Some((unit_id, health)) = unit {
         let unit = context.session.world_mut().find_unit_mut(unit_id).expect("found above");
         unit.set_health(health);
-        reply["unit"] = json!({ "health": unit.health(), "max_health": unit.max_health() });
+        unit_json = Some(json!({ "health": unit.health(), "max_health": unit.max_health() }));
+        if health == 0 {
+            // It falls: a raider lies where it fell; one of the city's walkers is a resident lost.
+            let delta_time_secs = context.engine.frame_clock().delta_time();
+            context.session.with_sim_context(delta_time_secs, |sim_context| raids::fall(sim_context, unit_id, None));
+        }
+    }
+    let mut reply = state_json(context);
+    if let Some(unit) = unit_json {
+        reply["unit"] = unit;
     }
     done(reply)
+}
+
+fn cmd_raid_now(context: &mut CommandContext, params: Value) -> CommandResult {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Params {
+        raid: Option<String>,
+        from: Option<RaidFrom>,
+        size: Option<u32>,
+        kind: Option<RaidKind>,
+    }
+
+    let params: Params = parse_params(params)?;
+    context.require_map()?;
+    let now = now_month(context);
+    let raid = match &params.raid {
+        Some(id) => {
+            if params.from.is_some() || params.size.is_some() || params.kind.is_some() {
+                return Err(CommandError::invalid_params("A scheduled raid comes as it is: no from, size or kind."));
+            }
+            let defence = context.session.sim_mut().defence_mut();
+            let Some(index) = defence.scheduled().iter().position(|raid| raid.id == *id) else {
+                return Err(CommandError::not_found(format!("No raid '{id}' is scheduled.")));
+            };
+            defence.scheduled_mut().remove(index)
+        }
+        None => {
+            let size = params.size.unwrap_or(4);
+            if size == 0 {
+                return Err(CommandError::invalid_params("size must be 1 or more."));
+            }
+            if let Some(RaidFrom::Cell([x, y])) = params.from {
+                context.require_cell_in_map(common::coords::Cell::new(x, y))?;
+            }
+            let count = context.session.sim().defence().log().len() + context.session.sim().defence().under_way().len();
+            ScheduledRaid {
+                id: format!("raid_now_{}", count + 1),
+                kind: params.kind.unwrap_or_default(),
+                from: params.from.unwrap_or(RaidFrom::Side(MapSide::North)),
+                size,
+                enemy: None,
+                arrives: now,
+                warn_from: now,
+                warnings_sent: 0,
+            }
+        }
+    };
+    if raids::entry_cell(context.session.tile_map(), raid.from).is_none() {
+        return Err(CommandError::failed(format!("Raid '{}' has nowhere to come in.", raid.id)));
+    }
+    let delta_time_secs = context.engine.frame_clock().delta_time();
+    context.session.with_sim_context(delta_time_secs, |sim_context| raids::arrive(sim_context, &raid, now));
+    done(state_json(context))
+}
+
+fn cmd_end_raid(context: &mut CommandContext, params: Value) -> CommandResult {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Params {
+        raid: Option<String>,
+    }
+
+    let params: Params = parse_params(params)?;
+    context.require_map()?;
+    if let Some(id) = &params.raid
+        && !context.session.sim().defence().under_way().iter().any(|raid| raid.id == *id)
+    {
+        return Err(CommandError::not_found(format!("No raid '{id}' is under way.")));
+    }
+    let now = now_month(context);
+    let delta_time_secs = context.engine.frame_clock().delta_time();
+    context.session.with_sim_context(delta_time_secs, |sim_context| {
+        raids::end_raids_now(sim_context, params.raid.as_deref(), now);
+    });
+    done(state_json(context))
 }

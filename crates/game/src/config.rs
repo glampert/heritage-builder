@@ -542,6 +542,34 @@ pub struct DefenceRules {
     pub repair_share: f32,
     // A piece below this share of its strength shows its cracks.
     pub damaged_below: f32,
+
+    // Raiders (Phase 2): one comes onto the map every this many simulated seconds until the raid's
+    // all there.
+    pub raider_spawn_secs: Seconds,
+    // A raider attacks the city's walkers this many cells from it (decision Q14), the nearest first.
+    pub raider_reach_cells: i32,
+    // What a raider's strike takes from a wall or a closed gate's condition, and from a building's
+    // collapse risk (a building collapses at 100).
+    pub raider_wall_damage: f32,
+    pub raider_building_damage: f32,
+    // The chance a raider sets a building alight: as it loots it, and with each strike on it.
+    pub raider_fire_chance: f32,
+    // How many strikes a raider spends on a building it can't loot before it moves on.
+    pub raider_building_strikes: u32,
+    // What a raider carries off: goods from a store, or gold from the treasury through a tax office.
+    pub raider_load: u32,
+    pub raider_gold: u32,
+    // A raid's raiders leave once this share of them has fallen (decision Q7), or after so long on
+    // the map.
+    pub retreat_share: f32,
+    pub raid_secs: Seconds,
+    // A gatehouse shuts while a raider is within this many cells of it (decision Q5).
+    pub gate_close_cells: i32,
+    // How long one who falls lies on the ground before the body goes.
+    pub fallen_secs: Seconds,
+    // How much more a step through a wall or a closed gate costs a raider's search for each point
+    // of its condition (on top of a step's own cost: a straight step costs 10).
+    pub wall_cost_per_condition: f32,
 }
 
 impl Default for DefenceRules {
@@ -558,6 +586,19 @@ impl Default for DefenceRules {
             city_wall_strength: 500.0,
             repair_share: 0.2,
             damaged_below: 0.5,
+            raider_spawn_secs: 1.0,
+            raider_reach_cells: 2,
+            raider_wall_damage: 10.0,
+            raider_building_damage: 8.0,
+            raider_fire_chance: 0.05,
+            raider_building_strikes: 6,
+            raider_load: 8,
+            raider_gold: 20,
+            retreat_share: 0.5,
+            raid_secs: 300.0,
+            gate_close_cells: 6,
+            fallen_secs: 6.0,
+            wall_cost_per_condition: 1.0,
         }
     }
 }

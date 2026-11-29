@@ -92,6 +92,8 @@ pub enum MapSide {
 }
 
 impl MapSide {
+    pub const ALL: [MapSide; 4] = [MapSide::North, MapSide::East, MapSide::South, MapSide::West];
+
     pub fn name(self) -> &'static str {
         match self {
             Self::North => "north",
@@ -138,7 +140,7 @@ impl ScheduledRaid {
 }
 
 // What a raid cost the city, so far or in all.
-#[derive(Clone, Default, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Debug, Serialize, Deserialize)]
 pub struct RaidLosses {
     // The city's walkers and militia killed (each a resident lost: decision Q16).
     pub walkers_killed: u32,
@@ -159,23 +161,40 @@ impl RaidLosses {
     }
 }
 
-// A raid on the map: its raiders (those spawned so far: they come in over a few seconds), how many
-// have fallen, and its losses so far.
+// A raid on the map: its raiders (those on the map: they come in over a few seconds), how many have
+// fallen and how many left, its losses so far, and whether it has turned back (decision Q7).
 #[derive(Clone, Serialize, Deserialize)]
 pub struct RaidUnderWay {
     pub id: String,
     pub kind: RaidKind,
+    pub enemy: Option<String>,
     pub entry: Cell,
     pub size: u32,
     pub arrived: u32,
     pub spawned: u32,
     pub raiders: Vec<UnitId>,
     pub fallen: u32,
+    pub left: u32,
     pub losses: RaidLosses,
+    pub palace_lost: bool,
+    // Simulated seconds on the map, and towards the next raider coming in.
+    pub secs: f32,
+    pub spawn_timer: f32,
+    pub retreating: bool,
+    // Whether the log heard of its first killing (one line a raid: its end sums the dead).
+    pub killing_told: bool,
+}
+
+impl RaidUnderWay {
+    // All its raiders came in (or stopped coming), and none is left on the map.
+    #[inline]
+    pub fn is_over(&self) -> bool {
+        self.spawned >= self.size && self.raiders.is_empty()
+    }
 }
 
 // A raid that ended: everyone it sent left the map or fell.
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct RaidRecord {
     pub id: String,
     pub kind: RaidKind,
@@ -229,10 +248,51 @@ impl WallCondition {
 // ----------------------------------------------
 
 // What the message log hears of the defence (GameLoop::notify_defence; runtime only).
-#[derive(Copy, Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug)]
 pub enum DefenceNotice {
-    // A wall piece gave way: rubble in its place.
-    Breach { cell: Cell, tier: WallTier },
+    // A wall piece gave way: a gap in its place.
+    Breach {
+        cell: Cell,
+        tier: WallTier,
+    },
+    // A gatehouse gave way: its road runs through the gap.
+    GateBroken {
+        cell: Cell,
+        tier: WallTier,
+    },
+    // A raid is coming (its first warning, then again a month before): its enemy key, kind, side
+    // and size, and the months left; `entry` where it will come in (the minimap's ping).
+    RaidWarning {
+        raid: String,
+        enemy: Option<String>,
+        kind: RaidKind,
+        side: Option<MapSide>,
+        size: u32,
+        months_left: u32,
+        entry: Option<Cell>,
+    },
+    // A raid came onto the map at `entry`.
+    RaidArrived {
+        raid: String,
+        enemy: Option<String>,
+        kind: RaidKind,
+        side: Option<MapSide>,
+        size: u32,
+        entry: Cell,
+    },
+    // A raid's first killing of the city's people (one line a raid).
+    Killing {
+        raid: String,
+        enemy: Option<String>,
+        kind: RaidKind,
+        cell: Cell,
+    },
+    // A raid ended: everyone it sent left or fell.
+    RaidEnded {
+        record: RaidRecord,
+        enemy: Option<String>,
+        entry: Cell,
+    },
 }
 
 // ----------------------------------------------
@@ -255,6 +315,14 @@ pub struct CityDefence {
     // For the message log (runtime only).
     #[serde(skip)]
     notices: Vec<DefenceNotice>,
+
+    // The city's walkers under attack, who stand where they are (decision Q15): worked out from the
+    // raiders' tasks on each step (crate::defence::raids::refresh_held), so runtime only; `held_fresh`
+    // is false until the first time after a load.
+    #[serde(skip)]
+    held: Vec<UnitId>,
+    #[serde(skip)]
+    held_fresh: bool,
 }
 
 impl CityDefence {
@@ -335,6 +403,56 @@ impl CityDefence {
     #[inline]
     pub fn has_raids(&self) -> bool {
         self.random_raids || !self.scheduled.is_empty() || !self.under_way.is_empty()
+    }
+
+    #[inline]
+    pub fn scheduled_mut(&mut self) -> &mut Vec<ScheduledRaid> {
+        &mut self.scheduled
+    }
+
+    #[inline]
+    pub fn under_way_mut(&mut self) -> &mut Vec<RaidUnderWay> {
+        &mut self.under_way
+    }
+
+    #[inline]
+    pub fn log_mut(&mut self) -> &mut Vec<RaidRecord> {
+        &mut self.log
+    }
+
+    // A custom game's next random raid moves on to `arrives` (an ordinal month).
+    #[inline]
+    pub fn set_next_random_raid(&mut self, arrives: Option<u32>) {
+        self.next_random_raid = arrives;
+    }
+
+    pub fn push_notice(&mut self, notice: DefenceNotice) {
+        self.notices.push(notice);
+    }
+
+    // ----------------------
+    // Walkers under attack:
+    // ----------------------
+
+    #[inline]
+    pub fn is_held(&self, unit: UnitId) -> bool {
+        !self.held.is_empty() && self.held.contains(&unit)
+    }
+
+    #[inline]
+    pub fn held(&self) -> &[UnitId] {
+        &self.held
+    }
+
+    // Whether the held walkers need working out (none were since a load).
+    #[inline]
+    pub fn held_stale(&self) -> bool {
+        !self.held_fresh && !self.under_way.is_empty()
+    }
+
+    pub fn set_held(&mut self, held: Vec<UnitId>) {
+        self.held = held;
+        self.held_fresh = true;
     }
 
     // Moves a scheduled raid to arrive in `arrives` (an ordinal month), its first warning as far
@@ -419,12 +537,10 @@ impl CityDefence {
         true
     }
 
-    // A breached piece's record goes, and the log hears of it.
+    // A breached piece's (or gate's) record goes.
     pub fn remove_wall(&mut self, cell: Cell) -> Option<WallCondition> {
         let index = self.wall_index(cell).ok()?;
-        let wall = self.walls.remove(index);
-        self.notices.push(DefenceNotice::Breach { cell, tier: wall.tier });
-        Some(wall)
+        Some(self.walls.remove(index))
     }
 
     pub fn take_notices(&mut self) -> Vec<DefenceNotice> {
@@ -447,7 +563,7 @@ fn row_order(cell: Cell) -> (i32, i32) {
 }
 
 // Months until a custom game's next random raid: between DefenceRules' least and most years.
-fn random_raid_months(rules: &DefenceRules, rng: &mut impl Rng) -> u32 {
+pub fn random_raid_months(rules: &DefenceRules, rng: &mut impl Rng) -> u32 {
     let min = rules.random_raid_min_years.max(1) * 12;
     let max = (rules.random_raid_max_years * 12).max(min);
     rng.random_range(min..=max)

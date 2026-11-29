@@ -102,6 +102,21 @@
       "tile_def_name": "trade_ship",
       "traversable_node_kinds": "Water",
       "movement_speed": 1.2
+    },
+    {
+      "name": "Raider",
+      "tile_def_name": "raider",
+      "traversable_node_kinds": "EmptyLand | Road | VacantLot | SettlersSpawnPoint",
+      "movement_speed": 1.8,
+      "max_health": 100,
+      "damage": 25,
+      "strike_secs": 1.0
+    },
+    {
+      "name": "Fallen",
+      "tile_def_name": "fallen",
+      "traversable_node_kinds": "EmptyLand | Road | VacantLot | SettlersSpawnPoint",
+      "movement_speed": 1.0
     }
   ]
 }

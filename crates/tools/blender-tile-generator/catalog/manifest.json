@@ -3740,6 +3740,28 @@
       "tile": "dog",
       "variation": "walk_s"
     },
+    "assets/tiles/objects/units/fallen/idle/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 26,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "b0a5bb4bd2cbdf62",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        208
+      ],
+      "tile": "fallen",
+      "variation": "idle"
+    },
     "assets/tiles/objects/units/fire_watcher/idle_e/frame0.png": {
       "category": "units",
       "density": 8,
@@ -5719,6 +5741,1634 @@
       ],
       "tile": "peasant",
       "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/raider/fall/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "7aee79831a9a8ed1",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "fall"
+    },
+    "assets/tiles/objects/units/raider/fall/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "1e2660cb2682fd85",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "fall"
+    },
+    "assets/tiles/objects/units/raider/fall/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "b2eb6e7177b3b3ed",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "fall"
+    },
+    "assets/tiles/objects/units/raider/fall/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "ada8819b8a5b464e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "fall"
+    },
+    "assets/tiles/objects/units/raider/idle_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "926f4e0f11452813",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "idle_e"
+    },
+    "assets/tiles/objects/units/raider/idle_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "48607780ffc7fe26",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "idle_e"
+    },
+    "assets/tiles/objects/units/raider/idle_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "f4c974ec0e465179",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "idle_n"
+    },
+    "assets/tiles/objects/units/raider/idle_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "9368c160eeb105f4",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "idle_n"
+    },
+    "assets/tiles/objects/units/raider/idle_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "b1532990242e9bb2",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "idle_ne"
+    },
+    "assets/tiles/objects/units/raider/idle_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "59b10aab71ae992a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "idle_ne"
+    },
+    "assets/tiles/objects/units/raider/idle_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "5e3ae1c31542d1ed",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "idle_s"
+    },
+    "assets/tiles/objects/units/raider/idle_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "8b212b54528ba550",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "idle_s"
+    },
+    "assets/tiles/objects/units/raider/idle_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "3ad7cc5c25657c2e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "idle_se"
+    },
+    "assets/tiles/objects/units/raider/idle_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "1faaa10e16202cfd",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "idle_se"
+    },
+    "assets/tiles/objects/units/raider/strike_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "d3b953966cae2443",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_e"
+    },
+    "assets/tiles/objects/units/raider/strike_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "d261430538cff594",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_e"
+    },
+    "assets/tiles/objects/units/raider/strike_e/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "abdd7066c9b1ec1c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_e"
+    },
+    "assets/tiles/objects/units/raider/strike_e/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "a31a6733f871fb7e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_e"
+    },
+    "assets/tiles/objects/units/raider/strike_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "fde6ebac3fc5dc57",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_n"
+    },
+    "assets/tiles/objects/units/raider/strike_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "eac969b4eab96727",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_n"
+    },
+    "assets/tiles/objects/units/raider/strike_n/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "e240bd67e36087fa",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_n"
+    },
+    "assets/tiles/objects/units/raider/strike_n/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "322a37f7c6bcf3ec",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_n"
+    },
+    "assets/tiles/objects/units/raider/strike_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "e7a1b5f8caa93218",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_ne"
+    },
+    "assets/tiles/objects/units/raider/strike_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "a0867ca6057ddeb4",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_ne"
+    },
+    "assets/tiles/objects/units/raider/strike_ne/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "ee2c31498bebc26c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_ne"
+    },
+    "assets/tiles/objects/units/raider/strike_ne/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "3ab3cc9a9462f4f9",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_ne"
+    },
+    "assets/tiles/objects/units/raider/strike_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "5fd612faca224a3c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_s"
+    },
+    "assets/tiles/objects/units/raider/strike_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "61f2de2b6aee2417",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_s"
+    },
+    "assets/tiles/objects/units/raider/strike_s/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "78e96d41e9691e3a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_s"
+    },
+    "assets/tiles/objects/units/raider/strike_s/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "a71a43626a96a9db",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_s"
+    },
+    "assets/tiles/objects/units/raider/strike_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "ea149aaa947aa95c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_se"
+    },
+    "assets/tiles/objects/units/raider/strike_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "ca2c2721ba343e91",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_se"
+    },
+    "assets/tiles/objects/units/raider/strike_se/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "09748b84253532ba",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_se"
+    },
+    "assets/tiles/objects/units/raider/strike_se/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "39a654bcbca0814f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "strike_se"
+    },
+    "assets/tiles/objects/units/raider/walk_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "f28cb62cdb9090f7",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/raider/walk_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "6fc7e823d4051c7c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/raider/walk_e/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "aeb7d8fcabd06360",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/raider/walk_e/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "926bef5ca8c3bd6e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/raider/walk_e/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "5c6931821448f735",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/raider/walk_e/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "87df2921fd4e8bc7",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/raider/walk_e/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "8785b969babc6791",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/raider/walk_e/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "cce0ed02afd24a0b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/raider/walk_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "a94f7398c2fb37e8",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/raider/walk_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "994f65c5606512a5",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/raider/walk_n/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "a96318632418cad0",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/raider/walk_n/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "2f73b849215064ff",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/raider/walk_n/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "015b74c75901a855",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/raider/walk_n/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "4e21dbc5fb4ae304",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/raider/walk_n/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "8e0cbd5ca2a2a01b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/raider/walk_n/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "52b45362824e6422",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/raider/walk_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "d05ba0be2bb4aab2",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/raider/walk_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "4739fb65fe0808bd",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/raider/walk_ne/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "4a8c123f1f0b5e6e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/raider/walk_ne/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "87b90cedc479c88f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/raider/walk_ne/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "cd7c645f15c5f306",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/raider/walk_ne/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "9cd0cb5235a4a179",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/raider/walk_ne/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "abf3bc0cb98027e3",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/raider/walk_ne/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "36f3280eb221f4b0",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/raider/walk_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "43912c4a2e1d3706",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/raider/walk_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "1691ce909f945186",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/raider/walk_s/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "223336da4e2c638e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/raider/walk_s/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "93a6b7a64da39f32",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/raider/walk_s/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "59093d03748ed345",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/raider/walk_s/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "93914534cab077d6",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/raider/walk_s/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "c802f236e1de6f4b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/raider/walk_s/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "ba8da71a802259f5",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/raider/walk_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "273a170eed0696a4",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/raider/walk_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "a70e47d6c7e56cad",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/raider/walk_se/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "a0dbee4c0e5eea12",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/raider/walk_se/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "887d828d4809df5b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/raider/walk_se/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "2ffe2b98e71f6f48",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/raider/walk_se/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "0ce8510690e6db0f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/raider/walk_se/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "865eda7a72b9ae82",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/raider/walk_se/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 71,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "0e766c1c4c321b41",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        568
+      ],
+      "tile": "raider",
+      "variation": "walk_se"
     },
     "assets/tiles/objects/units/settler/idle_e/frame0.png": {
       "category": "units",

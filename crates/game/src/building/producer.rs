@@ -260,6 +260,9 @@ impl BuildingBehavior for ProducerBuilding {
         self.runner.update(cmds);
         self.harvester.update(cmds);
         self.ambient_patrol.update(cmds);
+        // A walker that fell to a raider never comes back: its slot is free again.
+        crate::defence::raids::forget_if_gone(&mut self.runner, context.sim_ctx);
+        crate::defence::raids::forget_if_gone(&mut self.harvester, context.sim_ctx);
 
         // Under-staffed producers run slower: the production cycle advances at a
         // rate proportional to how staffed the building is (the hard min-worker

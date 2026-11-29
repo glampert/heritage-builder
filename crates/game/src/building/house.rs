@@ -1070,6 +1070,17 @@ impl HouseBuilding {
         died
     }
 
+    // A resident killed by raiders (docs/plans/defence.md, §3a): one fewer, the house's workers
+    // following at once. False if no one lives there.
+    pub fn lose_resident(&mut self, context: &BuildingContextMut) -> bool {
+        if self.population.count() == 0 {
+            return false;
+        }
+        self.population.remove(1);
+        self.adjust_workers_available(context);
+        true
+    }
+
     // Like remove_population, but the evicted residents leave the city (head for the
     // map exit) instead of trying to resettle elsewhere.
     fn emigrate_population(&mut self, cmds: &mut SimCmds, context: &BuildingContext, count: u32) -> u32 {

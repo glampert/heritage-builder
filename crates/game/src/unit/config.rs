@@ -32,6 +32,8 @@ pub enum UnitConfigKey {
     Buffalo = hash::fnv1a_from_str("buffalo"),
     Trader = hash::fnv1a_from_str("trader"),        // A caravan (docs/plans/trade.md).
     TradeShip = hash::fnv1a_from_str("trade_ship"), // A trade ship on a river or sea route (docs/plans/trade.md).
+    Raider = hash::fnv1a_from_str("raider"),        // A raid's raider (docs/plans/defence.md, §3).
+    Fallen = hash::fnv1a_from_str("fallen"),        // One who fell to a raider, lying where he fell (§3a).
 }
 
 // ----------------------------------------------
@@ -62,6 +64,13 @@ pub struct UnitConfig {
     // it, and it falls at 0. Every unit has it; which ones can be hurt is the raids' to decide.
     #[serde(default = "default_max_health")]
     pub max_health: u16,
+
+    // A fighter's strike (docs/plans/defence.md, §5, decision Q1): what it takes from a unit's
+    // health, and how often it strikes. Nought for the city's walkers, who don't strike back.
+    #[serde(default)]
+    pub damage: u16,
+    #[serde(default)]
+    pub strike_secs: f32,
 }
 
 fn default_max_health() -> u16 {
@@ -81,6 +90,8 @@ impl Default for UnitConfig {
             movement_speed: 1.66,
             flies: false,
             max_health: DEFAULT_MAX_HEALTH,
+            damage: 0,
+            strike_secs: 0.0,
         }
     }
 }

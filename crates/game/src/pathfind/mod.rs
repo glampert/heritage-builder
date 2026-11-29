@@ -591,7 +591,7 @@ impl Graph {
     // True if the given TileFlags affect NodeKind flags and a Graph update should be performed.
     #[inline]
     pub fn tile_flags_affect_node_kind(flags: TileFlags) -> bool {
-        flags.intersects(TileFlags::BuildingRoadLink | TileFlags::SettlersSpawnPoint)
+        flags.intersects(TileFlags::BuildingRoadLink | TileFlags::SettlersSpawnPoint | TileFlags::GateClosed)
     }
 
     #[inline]
@@ -1462,6 +1462,83 @@ impl Search {
                 let movement_cost =
                     heuristic.movement_cost(graph, connectivity, self.came_from_of(current), current, neighbor);
 
+                if let Some(new_cost) = self.relax_neighbor(current, neighbor, movement_cost, false) {
+                    self.frontier.push(neighbor, Reverse(new_cost));
+                }
+            }
+        }
+
+        SearchResult::PathNotFound
+    }
+
+    // A raider's search (docs/plans/defence.md, §3): Dijkstra over `walked_node_kinds` eight ways (the
+    // corner rule over the walked kinds only, so nothing slips between two wall pieces touching at a
+    // corner), and straight onto a `breakable_node_kinds` cell (a wall piece, a closed gate) at a
+    // step's cost plus `break_cost` of it, on through it straight. The path ends on the first walked
+    // node `is_goal` accepts, within `max_distance` (Manhattan) of `start`; it may cross breakable
+    // cells, which the raider strikes until they give way before it walks on. With walls costly, it
+    // goes round them where it can, and through the weakest where it can't.
+    pub fn find_path_breaking_through<C, G>(
+        &mut self,
+        graph: &Graph,
+        walked_node_kinds: NodeKind,
+        breakable_node_kinds: NodeKind,
+        start: Node,
+        max_distance: i32,
+        mut break_cost: C,
+        mut is_goal: G,
+    ) -> SearchResult<'_>
+    where
+        C: FnMut(Node) -> NodeCost,
+        G: FnMut(Node) -> bool,
+    {
+        debug_assert!(!walked_node_kinds.is_empty());
+        debug_assert!(max_distance > 0);
+
+        if !Self::validate_endpoints(graph, walked_node_kinds, start, None) {
+            return SearchResult::PathNotFound;
+        }
+
+        self.reset(start);
+
+        let connectivity = Connectivity::Eight;
+        let kind_of = |node: Node| graph.node_kind(node).unwrap_or(NodeKind::empty());
+
+        while let Some((current, _)) = self.frontier.pop() {
+            if current.manhattan_distance(start) > max_distance {
+                continue;
+            }
+
+            let current_kind = kind_of(current);
+            let on_breakable = !current_kind.intersects(walked_node_kinds);
+            if !on_breakable && is_goal(current) {
+                return self.reconstruct_path(start, current);
+            }
+
+            let mut steps: ArrayVec<(Node, NodeCost), 8> = ArrayVec::new();
+            for neighbor in current.neighbors() {
+                let kind = kind_of(neighbor);
+                if !graph.steps(current, neighbor) {
+                    continue;
+                }
+                if kind.intersects(walked_node_kinds) {
+                    steps.push((neighbor, graph.step_cost(connectivity, current, neighbor)));
+                } else if kind.intersects(breakable_node_kinds) {
+                    let cost = graph.step_cost(connectivity, current, neighbor) + break_cost(neighbor).max(0);
+                    steps.push((neighbor, cost));
+                }
+            }
+            if !on_breakable {
+                for diagonal in current.diagonals() {
+                    if graph.steps_past(current, diagonal, walked_node_kinds) {
+                        steps.push((diagonal, DIAGONAL_STEP_COST));
+                    }
+                }
+            }
+
+            for (neighbor, step_cost) in steps {
+                let movement_cost =
+                    step_cost + Graph::turn_cost(connectivity, self.came_from_of(current), current, neighbor);
                 if let Some(new_cost) = self.relax_neighbor(current, neighbor, movement_cost, false) {
                     self.frontier.push(neighbor, Reverse(new_cost));
                 }

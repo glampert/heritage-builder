@@ -40,8 +40,21 @@ impl UnitAnimSets {
     pub const WALK_E: UnitAnimSetKey = UnitAnimSetKey::from_str("walk_e");
     pub const WALK_W: UnitAnimSetKey = UnitAnimSetKey::from_str("walk_w");
 
-    // Every set the game plays by name, with the direction a walk or directional idle faces.
-    const KNOWN: [(UnitAnimSetKey, UnitDirection); 17] = [
+    // A fighter's strike, facing what it strikes (docs/plans/defence.md, §3).
+    pub const STRIKE_NE: UnitAnimSetKey = UnitAnimSetKey::from_str("strike_ne");
+    pub const STRIKE_NW: UnitAnimSetKey = UnitAnimSetKey::from_str("strike_nw");
+    pub const STRIKE_SE: UnitAnimSetKey = UnitAnimSetKey::from_str("strike_se");
+    pub const STRIKE_SW: UnitAnimSetKey = UnitAnimSetKey::from_str("strike_sw");
+    pub const STRIKE_N: UnitAnimSetKey = UnitAnimSetKey::from_str("strike_n");
+    pub const STRIKE_S: UnitAnimSetKey = UnitAnimSetKey::from_str("strike_s");
+    pub const STRIKE_E: UnitAnimSetKey = UnitAnimSetKey::from_str("strike_e");
+    pub const STRIKE_W: UnitAnimSetKey = UnitAnimSetKey::from_str("strike_w");
+
+    // A fighter falling, played once, lying on its last frame.
+    pub const FALL: UnitAnimSetKey = UnitAnimSetKey::from_str("fall");
+
+    // Every set the game plays by name, with the direction a walk, directional idle or strike faces.
+    const KNOWN: [(UnitAnimSetKey, UnitDirection); 26] = [
         (Self::IDLE, UnitDirection::Idle),
         (Self::IDLE_NE, UnitDirection::NE),
         (Self::IDLE_NW, UnitDirection::NW),
@@ -59,7 +72,30 @@ impl UnitAnimSets {
         (Self::WALK_S, UnitDirection::S),
         (Self::WALK_E, UnitDirection::E),
         (Self::WALK_W, UnitDirection::W),
+        (Self::STRIKE_NE, UnitDirection::NE),
+        (Self::STRIKE_NW, UnitDirection::NW),
+        (Self::STRIKE_SE, UnitDirection::SE),
+        (Self::STRIKE_SW, UnitDirection::SW),
+        (Self::STRIKE_N, UnitDirection::N),
+        (Self::STRIKE_S, UnitDirection::S),
+        (Self::STRIKE_E, UnitDirection::E),
+        (Self::STRIKE_W, UnitDirection::W),
+        (Self::FALL, UnitDirection::Idle),
     ];
+
+    // The strike set facing `direction` (a generic idle facing it, an idle unit's: SE).
+    pub fn strike_for_direction(direction: UnitDirection) -> UnitAnimSetKey {
+        match direction {
+            UnitDirection::NE => Self::STRIKE_NE,
+            UnitDirection::NW => Self::STRIKE_NW,
+            UnitDirection::SE | UnitDirection::Idle => Self::STRIKE_SE,
+            UnitDirection::SW => Self::STRIKE_SW,
+            UnitDirection::N => Self::STRIKE_N,
+            UnitDirection::S => Self::STRIKE_S,
+            UnitDirection::E => Self::STRIKE_E,
+            UnitDirection::W => Self::STRIKE_W,
+        }
+    }
 
     pub fn new(tile: &mut Tile, new_anim_set_key: UnitAnimSetKey) -> Self {
         let mut anim_set = Self::default();

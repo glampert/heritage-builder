@@ -119,7 +119,8 @@
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CustomGame/Difficulty", "kind": "step_selector"}, "path": "/widgets/0/value", "value": "Normal"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CustomGame/Seasons and floods", "kind": "toggle"}, "path": "/widgets/0/enabled", "value": true}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CustomGame/Seasons and floods", "kind": "toggle"}, "path": "/widgets/0/value", "value": true}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CustomGame/Raids and invasions", "kind": "toggle"}, "path": "/widgets/0/tooltip", "value": "Coming later"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CustomGame/Raids and invasions", "kind": "toggle"}, "path": "/widgets/0/enabled", "value": true}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CustomGame/Raids and invasions", "kind": "toggle"}, "path": "/widgets/0/value", "value": false}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CustomGame/Fires and collapses", "kind": "toggle"}, "path": "/widgets/0/value", "value": true}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CustomGame/Fast construction", "kind": "toggle"}, "path": "/widgets/0/value", "value": false}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CustomGame/The city can be lost", "kind": "toggle"}, "path": "/widgets/0/value", "value": false}}

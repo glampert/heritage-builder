@@ -45,6 +45,7 @@ pub enum LedgerCategory {
     Festivals, // The gold the festivals held cost (faith::festivals).
     Imports,   // What the city paid partners for their goods.
     Routes,    // Trade routes opened.
+    Plunder,   // Gold raiders carried off from the treasury (docs/plans/defence.md, §3).
 }
 
 pub const LEDGER_CATEGORY_COUNT: usize = LedgerCategory::COUNT;
@@ -72,6 +73,7 @@ impl LedgerCategory {
             Self::Exports => "Exports",
             Self::Imports => "Imports",
             Self::Routes => "Routes",
+            Self::Plunder => "Plunder",
         }
     }
 }

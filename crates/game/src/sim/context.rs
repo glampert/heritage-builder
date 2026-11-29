@@ -541,6 +541,32 @@ impl<'game> SimContext<'game> {
         )
     }
 
+    // A raider's way (Search::find_path_breaking_through): over `walked` eight ways, through `breakable`
+    // cells (wall pieces, closed gates) at `break_cost` each, to the first cell `is_goal` accepts.
+    pub fn find_path_breaking_through<C, G>(
+        &self,
+        walked: PathNodeKind,
+        breakable: PathNodeKind,
+        start: Cell,
+        max_distance: Option<i32>,
+        mut break_cost: C,
+        mut is_goal: G,
+    ) -> SearchResult<'_>
+    where
+        C: FnMut(Cell) -> crate::pathfind::NodeCost,
+        G: FnMut(Cell) -> bool,
+    {
+        self.search_mut().find_path_breaking_through(
+            self.graph(),
+            walked,
+            breakable,
+            Node::new(start),
+            max_distance.unwrap_or(i32::MAX),
+            |node| break_cost(node.cell),
+            |node| is_goal(node.cell),
+        )
+    }
+
     pub fn find_nearest_buildings<F>(
         &self,
         start: Cell,

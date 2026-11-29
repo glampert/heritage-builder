@@ -77,6 +77,32 @@ pub fn wall_cells(tile_map: &TileMap) -> Vec<(Cell, WallTier)> {
     cells
 }
 
+// The tier of the gatehouse at `cell` (its walls' tier, by its look: `<tier>_ns` or `<tier>_ew`), if
+// one stands there.
+pub fn gate_tier(tile_map: &TileMap, cell: Cell) -> Option<WallTier> {
+    gate_tier_of(tile_map.try_tile_from_layer(cell, TileMapLayerKind::Objects)?)
+}
+
+fn gate_tier_of(tile: &super::Tile) -> Option<WallTier> {
+    if !tile.is(TileKind::Building) || !tile.tile_def().requires_wall {
+        return None;
+    }
+    let name = tile.variation_name();
+    WallTier::ALL.into_iter().find(|tier| name.strip_prefix(tier.name()).is_some_and(|rest| rest.starts_with('_')))
+}
+
+// The gatehouses on the map, each cell and its tier: kept with the wall pieces' records, raiders
+// breaking a closed one as they break a piece (Q3: its strength the tier's).
+pub fn gate_cells(tile_map: &TileMap) -> Vec<(Cell, WallTier)> {
+    let mut cells = Vec::new();
+    tile_map.for_each_tile(TileKind::Building, |_, tile| {
+        if let Some(tier) = gate_tier_of(tile) {
+            cells.push((tile.base_cell(), tier));
+        }
+    });
+    cells
+}
+
 // Whether a piece at `cell` joins `neighbour`: another piece, a gatehouse or a piece being drawn
 // there (its preview), over ground that joins.
 fn joins(tile_map: &TileMap, cell: Cell, neighbour: Cell) -> bool {

@@ -414,6 +414,12 @@ impl Simulation {
 
         let scaled_delta_time_secs = delta_time_secs * self.speed;
 
+        // The walkers raiders attack stand where they are: worked out after a load before they move.
+        if self.defence.held_stale() {
+            let context = self.new_sim_context(0.0, tile_map, world);
+            crate::defence::raids::refresh_held(&context);
+        }
+
         // Units movement needs to be smooth, so it updates every frame.
         self.update_unit_navigation(world, tile_map, scaled_delta_time_secs);
 
@@ -500,6 +506,14 @@ impl Simulation {
             // dropped at the end of this block.
             let context = unsafe { self.aliased_context_mut(delta_time_secs, tile_map, world, false) };
             self.cmds.execute(&context);
+        }
+
+        // The raids under way: raiders come in and act where they stand, walkers fall, gates shut
+        // and open (crate::defence::raids).
+        if !self.defence.under_way().is_empty() {
+            // SAFETY: as above; the context is dropped at the end of this block.
+            let context = unsafe { self.aliased_context_mut(delta_time_secs, tile_map, world, false) };
+            crate::defence::raids::step(&context, delta_time_secs);
         }
 
         // The houses' workers handed to the employers by the sectors' priorities, every

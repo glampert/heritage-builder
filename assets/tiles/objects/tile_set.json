@@ -3483,6 +3483,241 @@
               ]
             }
           ]
+        },
+        {
+          "name": "fallen",
+          "occludes_terrain": false,
+          "draw_size": {
+            "width": 64,
+            "height": 26
+          },
+          "variations": [
+            {
+              "iso_offset": {
+                "x": 0,
+                "y": 16
+              },
+              "anim_sets": [
+                {
+                  "name": "idle",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "raider",
+          "occludes_terrain": false,
+          "draw_size": {
+            "width": 64,
+            "height": 71
+          },
+          "variations": [
+            {
+              "iso_offset": {
+                "x": 0,
+                "y": 16
+              },
+              "anim_sets": [
+                {
+                  "name": "idle",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_se"
+                  }
+                },
+                {
+                  "name": "idle_ne",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_nw",
+                  "duration": 1.0,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_ne"
+                  }
+                },
+                {
+                  "name": "idle_se",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_sw",
+                  "duration": 1.0,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_se"
+                  }
+                },
+                {
+                  "name": "idle_n",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_s",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_e",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_w",
+                  "duration": 1.0,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_e"
+                  }
+                },
+                {
+                  "name": "walk_ne",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_nw",
+                  "duration": 0.6,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "walk_ne"
+                  }
+                },
+                {
+                  "name": "walk_se",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_sw",
+                  "duration": 0.6,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "walk_se"
+                  }
+                },
+                {
+                  "name": "walk_n",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_s",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_e",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_w",
+                  "duration": 0.6,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "walk_e"
+                  }
+                },
+                {
+                  "name": "strike_ne",
+                  "duration": 0.5,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "strike_nw",
+                  "duration": 0.5,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "strike_ne"
+                  }
+                },
+                {
+                  "name": "strike_se",
+                  "duration": 0.5,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "strike_sw",
+                  "duration": 0.5,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "strike_se"
+                  }
+                },
+                {
+                  "name": "strike_n",
+                  "duration": 0.5,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "strike_s",
+                  "duration": 0.5,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "strike_e",
+                  "duration": 0.5,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "strike_w",
+                  "duration": 0.5,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "strike_e"
+                  }
+                },
+                {
+                  "name": "fall",
+                  "duration": 0.6,
+                  "looping": false,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     },
