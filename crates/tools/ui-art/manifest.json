@@ -768,6 +768,30 @@
       "source_hash": "a1bd7f617b6368f3",
       "state": "pressed"
     },
+    "assets/ui/skins/dailong/hud/glyphs/building/fortress_idle.png": {
+      "catalog_hash": "a6e22b8a9f9a8c12",
+      "id": "glyph_building_fortress",
+      "png_hash": "4bd3d712be10bc27",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "cc4a15aaa3ae758a",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/fortress_pressed.png": {
+      "catalog_hash": "5ad0eff11bd29a0e",
+      "id": "glyph_building_fortress",
+      "png_hash": "c4f102dfac02d44b",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "ac57118edaf69f4d",
+      "state": "pressed"
+    },
     "assets/ui/skins/dailong/hud/glyphs/building/garden_idle.png": {
       "catalog_hash": "3aeb422075d9fd6b",
       "id": "glyph_building_garden",
@@ -790,6 +814,30 @@
       ],
       "realm": "dailong",
       "source_hash": "d0640405cf34f6d0",
+      "state": "pressed"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/garrison_idle.png": {
+      "catalog_hash": "207fb168b1a4b081",
+      "id": "glyph_building_garrison",
+      "png_hash": "de1ac047b150532f",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "a8ebea95f49c340b",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/garrison_pressed.png": {
+      "catalog_hash": "58a391a3b55ae5a7",
+      "id": "glyph_building_garrison",
+      "png_hash": "a02fcaa8ce4e5d72",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "fea29b86566dde30",
       "state": "pressed"
     },
     "assets/ui/skins/dailong/hud/glyphs/building/gatehouse_idle.png": {
@@ -1438,6 +1486,30 @@
       ],
       "realm": "dailong",
       "source_hash": "d87bbfc46c9633aa",
+      "state": "pressed"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/weapons_workshop_idle.png": {
+      "catalog_hash": "eedec8e951a03b0b",
+      "id": "glyph_building_weapons_workshop",
+      "png_hash": "2c291081ca53c21e",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "49d6c8991b9a415f",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/weapons_workshop_pressed.png": {
+      "catalog_hash": "3f479c6d8a264708",
+      "id": "glyph_building_weapons_workshop",
+      "png_hash": "eae92fa730e3121c",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "97e4427b503f85e1",
       "state": "pressed"
     },
     "assets/ui/skins/dailong/hud/glyphs/hud/book_idle.png": {
@@ -3972,6 +4044,30 @@
       "source_hash": "0f2eff386670d6b2",
       "state": "pressed"
     },
+    "assets/ui/skins/kambara/hud/glyphs/building/fortress_idle.png": {
+      "catalog_hash": "078d45d3dd8a9753",
+      "id": "glyph_building_fortress",
+      "png_hash": "cd9f3fd46c48b187",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "725d661f0b862bdc",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/fortress_pressed.png": {
+      "catalog_hash": "066ae5c752b1ac85",
+      "id": "glyph_building_fortress",
+      "png_hash": "000c35584d5becdc",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "91118e086bd62e16",
+      "state": "pressed"
+    },
     "assets/ui/skins/kambara/hud/glyphs/building/garden_idle.png": {
       "catalog_hash": "08fee8cbff8cd4ba",
       "id": "glyph_building_garden",
@@ -3994,6 +4090,30 @@
       ],
       "realm": "kambara",
       "source_hash": "99fffa57a5ff8d92",
+      "state": "pressed"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/garrison_idle.png": {
+      "catalog_hash": "55a0bbe458e81a5f",
+      "id": "glyph_building_garrison",
+      "png_hash": "8e8086320720a115",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "0532982e6b090c3e",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/garrison_pressed.png": {
+      "catalog_hash": "006ab29970db86fc",
+      "id": "glyph_building_garrison",
+      "png_hash": "6f2692d7d7e57f00",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "0269cd8e386f8efa",
       "state": "pressed"
     },
     "assets/ui/skins/kambara/hud/glyphs/building/gatehouse_idle.png": {
@@ -4642,6 +4762,30 @@
       ],
       "realm": "kambara",
       "source_hash": "6162f01b8a75d5fb",
+      "state": "pressed"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/weapons_workshop_idle.png": {
+      "catalog_hash": "84b85b0d818b13c3",
+      "id": "glyph_building_weapons_workshop",
+      "png_hash": "9eb84d295ad20583",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "a2a6856f48d7a132",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/weapons_workshop_pressed.png": {
+      "catalog_hash": "17be2beaac0f567d",
+      "id": "glyph_building_weapons_workshop",
+      "png_hash": "15d310b03d13eb8d",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "d4a0ea05d679f71f",
       "state": "pressed"
     },
     "assets/ui/skins/kambara/hud/glyphs/hud/book_idle.png": {
@@ -7212,6 +7356,30 @@
       "source_hash": "cc166300438fd59b",
       "state": "pressed"
     },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/fortress_idle.png": {
+      "catalog_hash": "4cd838acd545f61b",
+      "id": "glyph_building_fortress",
+      "png_hash": "9695f97aa7edf00c",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "9d7195f93aa6383c",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/fortress_pressed.png": {
+      "catalog_hash": "44ace534fe0b93dc",
+      "id": "glyph_building_fortress",
+      "png_hash": "41c3e7ce85a3811d",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "f2f88d59fe73d42f",
+      "state": "pressed"
+    },
     "assets/ui/skins/tampadesa/hud/glyphs/building/garden_idle.png": {
       "catalog_hash": "ac0da16500b0a89b",
       "id": "glyph_building_garden",
@@ -7234,6 +7402,30 @@
       ],
       "realm": "tampadesa",
       "source_hash": "a08daaefd4f6305c",
+      "state": "pressed"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/garrison_idle.png": {
+      "catalog_hash": "fd3e5bd3d85fbdcc",
+      "id": "glyph_building_garrison",
+      "png_hash": "292f9b9f5a5b082a",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "799ed52d0ef602b0",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/garrison_pressed.png": {
+      "catalog_hash": "6b8c62bb5738b8d4",
+      "id": "glyph_building_garrison",
+      "png_hash": "4a839901b9e2f455",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "0e14a9a83883b4a9",
       "state": "pressed"
     },
     "assets/ui/skins/tampadesa/hud/glyphs/building/gatehouse_idle.png": {
@@ -7882,6 +8074,30 @@
       ],
       "realm": "tampadesa",
       "source_hash": "f8f3dd301a2abd9f",
+      "state": "pressed"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/weapons_workshop_idle.png": {
+      "catalog_hash": "cdb319d40b7eee69",
+      "id": "glyph_building_weapons_workshop",
+      "png_hash": "f2cb2bf0fdbc12cb",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "ad5fe7be58478998",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/weapons_workshop_pressed.png": {
+      "catalog_hash": "67ef3cfe8a9d9796",
+      "id": "glyph_building_weapons_workshop",
+      "png_hash": "07cd8647113312d4",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "a6a0756ed29312f7",
       "state": "pressed"
     },
     "assets/ui/skins/tampadesa/hud/glyphs/hud/book_idle.png": {

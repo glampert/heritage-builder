@@ -37,14 +37,15 @@ SECTORS = [
     None,
     ("food", "Food and farming", "Farms, fishing and markets", ["farmstead", "rice_field", "livestock_farm", "fishing_wharf", "granary", "market"]),
     ("industry", "Industry and resources", "Raw materials and workshops",
-     ["lumberyard", "clay_pit", "mine", "brick_maker", "pottery_kiln", "roof_tile_kiln", "distillery", "storage_yard"]),
+     ["lumberyard", "clay_pit", "mine", "brick_maker", "pottery_kiln", "roof_tile_kiln", "distillery", "weapons_workshop", "storage_yard"]),
     ("services", "Services", "Guards, taxes, health and fire",
      ["police_station", "tax_office", "fire_watch", "builders_guild", "apothecary", "hospital"]),
     ("infrastructure", "Infrastructure", "Water and government", ["small_well", "large_well", "governor_palace", "citadel"]),
     ("culture", "Culture and religion", "Faith, learning and theatre",
      ["shrine", "temple", "festival_square", "theater", "university"]),
     ("trade", "Trade and economy", "Docks for the river and sea routes", ["dock"]),
-    ("defence", "Defence", "Walls, gatehouses and towers", ["palisade", "rampart", "city_wall", "gatehouse", "tower", "watchtower"]),
+    ("defence", "Defence", "Walls, towers and garrisons",
+     ["palisade", "rampart", "city_wall", "gatehouse", "tower", "watchtower", "garrison", "fortress"]),
     ("beauty", "Beautification", "Gardens and plazas", ["garden"]),
     None,
     ("undo", "Undo", "", []),
@@ -74,6 +75,9 @@ COSTS = {
     "gatehouse": (30, {"Wood": 6}, "1×1"),
     "tower": (25, {"Wood": 4, "Bricks": 6}, "1×1"),
     "watchtower": (15, {"Wood": 8}, "1×1"),
+    "garrison": (40, {"Wood": 8, "Bricks": 6}, "2×2"),
+    "fortress": (90, {"Wood": 10, "Bricks": 16, "Roof Tiles": 4}, "3×3"),
+    "weapons_workshop": (15, {"Wood": 4, "Bricks": 4}, "2×2"),
 }
 STOCK = {"Wood": 140, "Bricks": 2, "Roof Tiles": 42, "Metal": 0}
 

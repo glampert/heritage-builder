@@ -391,6 +391,54 @@ def watchtower(realm):
     return out
 
 
+def _spear(x0, y0, x1, y1):
+    """A spear from its butt (x0, y0) to its point (x1, y1): the shaft and a leaf blade."""
+    dx, dy = x1 - x0, y1 - y0
+    n = (dx * dx + dy * dy) ** 0.5
+    ux, uy = dx / n, dy / n
+    nx, ny = -uy, ux
+    bx, by = x1 - ux * 9, y1 - uy * 9
+    head = (f"M{f(x1)},{f(y1)} L{f(bx + nx * 3.4)},{f(by + ny * 3.4)} L{f(bx - ux * 2)},{f(by - uy * 2)} "
+            f"L{f(bx - nx * 3.4)},{f(by - ny * 3.4)}Z")
+    return [P(f"M{f(x0)},{f(y0)} L{f(bx)},{f(by)}", True, 2.4), P(head)]
+
+
+def garrison(realm):
+    """A garrison: a barracks hall under its roof, a round shield before it with two spears crossed
+    behind."""
+    out = ground_line(-40, 40)
+    out += hall(realm, -12, 44, 22, 12)
+    out += _spear(14, 34, 40, -22) + _spear(40, 34, 14, -22)
+    out += [Ci(27, 14, 12), Ci(27, 14, 8, True, 1.6), Ci(27, 14, 2.6, False)]
+    return out
+
+
+def fortress(realm):
+    """A fortress: curtain walls between two crenellated bastions, a gate in the middle, the keep's
+    roof rising behind, a banner on its ridge."""
+    out = ground_line(-42, 42)
+    out += [R(-40, -2, 18, 36), R(22, -2, 18, 36)]
+    out += [R(x, -9, 5, 7) for x in (-40, -33.5, -27)] + [R(x, -9, 5, 7) for x in (22, 28.5, 35)]
+    out += [R(-22, 10, 44, 24), P("M-8,34 V20 Q0,12 8,20 V34Z", False)]
+    out += [R(x, 4, 5, 6) for x in (-20, -11, 6, 15)]
+    out += [R(-12, -6, 24, 10)] + roof(realm, 0, -6, 36, 12)
+    out += [P("M0,-18 V-36", True, 1.8), P("M0,-36 L11,-33 L0,-29Z")]
+    return out
+
+
+def weapons_workshop(realm):
+    """A weapons workshop: an anvil on its stump with a hammer over it, sparks flying, and a spear and
+    a bow standing behind."""
+    out = ground_line(-40, 40)
+    out += [P("M-26,6 H18 Q12,12 6,12 V18 H-6 V12 H-18 Q-26,12 -26,6Z")]
+    out += [R(-12, 18, 12, 16), R(-18, 30, 24, 4)]
+    out += [P("M6,-6 L22,-20", True, 3), P("M20,-28 L30,-18 L26,-14 L16,-24Z")]
+    out += [Ci(-14, -2, 2.2), Ci(-6, -8, 1.8), Ci(-20, -10, 1.6)]
+    out += _spear(30, 34, 36, -34)
+    out += [P("M24,-30 Q12,0 24,30", True, 2.4), P("M24,-30 V30", True, 1)]
+    return out
+
+
 def granary(realm):
     out = ground_line(-38, 38)
     if realm == "dailong":  # a thatched granary raised on stilts
@@ -680,6 +728,9 @@ BUILDINGS = {
     "gatehouse": ("Gatehouse", gatehouse),
     "tower": ("Tower", tower),
     "watchtower": ("Watchtower", watchtower),
+    "garrison": ("Garrison", garrison),
+    "fortress": ("Fortress", fortress),
+    "weapons_workshop": ("Weapons workshop", weapons_workshop),
 }
 
 

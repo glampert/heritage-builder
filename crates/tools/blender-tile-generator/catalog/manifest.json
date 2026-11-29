@@ -176,6 +176,50 @@
       "tile": "fire_watch",
       "variation": ""
     },
+    "assets/tiles/objects/buildings/fortress/fortress.png": {
+      "category": "buildings",
+      "density": 8,
+      "draw_size": {
+        "height": 137,
+        "width": 192
+      },
+      "fast": false,
+      "frame": "fortress",
+      "hash": "b14b87daae0ccb33",
+      "layer": "objects",
+      "logical_size": {
+        "height": 96,
+        "width": 192
+      },
+      "png_size": [
+        1536,
+        1096
+      ],
+      "tile": "fortress",
+      "variation": ""
+    },
+    "assets/tiles/objects/buildings/garrison/garrison.png": {
+      "category": "buildings",
+      "density": 8,
+      "draw_size": {
+        "height": 98,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "garrison",
+      "hash": "3c196ae7a4214b21",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        784
+      ],
+      "tile": "garrison",
+      "variation": ""
+    },
     "assets/tiles/objects/buildings/gatehouse/city_wall_ew/gatehouse.png": {
       "category": "buildings",
       "density": 8,
@@ -504,6 +548,28 @@
         784
       ],
       "tile": "watchtower",
+      "variation": ""
+    },
+    "assets/tiles/objects/buildings/weapons_workshop/weapons_workshop.png": {
+      "category": "buildings",
+      "density": 8,
+      "draw_size": {
+        "height": 102,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "weapons_workshop",
+      "hash": "81d37fc1d6cd84d8",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        816
+      ],
+      "tile": "weapons_workshop",
       "variation": ""
     },
     "assets/tiles/objects/fields/rice_field/fallow/rice_field.png": {
@@ -2881,6 +2947,1634 @@
       ],
       "tile": "rubble",
       "variation": "1111"
+    },
+    "assets/tiles/objects/units/archer/fall/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "1e1e41092249d8f6",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "fall"
+    },
+    "assets/tiles/objects/units/archer/fall/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "a36fe465fd6c5467",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "fall"
+    },
+    "assets/tiles/objects/units/archer/fall/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "6590e98ff3781b23",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "fall"
+    },
+    "assets/tiles/objects/units/archer/fall/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "eaa7784f5518062d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "fall"
+    },
+    "assets/tiles/objects/units/archer/idle_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "7c9d1e5864656ae8",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "idle_e"
+    },
+    "assets/tiles/objects/units/archer/idle_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "985da8101f389998",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "idle_e"
+    },
+    "assets/tiles/objects/units/archer/idle_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "eb4c03eef4cc79ef",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "idle_n"
+    },
+    "assets/tiles/objects/units/archer/idle_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "2cd9a8370ccc884e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "idle_n"
+    },
+    "assets/tiles/objects/units/archer/idle_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "3f84d0e140e3c496",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "idle_ne"
+    },
+    "assets/tiles/objects/units/archer/idle_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "929b2f3e52c1571c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "idle_ne"
+    },
+    "assets/tiles/objects/units/archer/idle_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "143bdd5372e70b10",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "idle_s"
+    },
+    "assets/tiles/objects/units/archer/idle_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "73cabfff7a932111",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "idle_s"
+    },
+    "assets/tiles/objects/units/archer/idle_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "db82029ed49faebe",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "idle_se"
+    },
+    "assets/tiles/objects/units/archer/idle_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "474890d6afc11c28",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "idle_se"
+    },
+    "assets/tiles/objects/units/archer/shoot_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "d46d14a07e9497ce",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_e"
+    },
+    "assets/tiles/objects/units/archer/shoot_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "49f9d6e22d72d415",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_e"
+    },
+    "assets/tiles/objects/units/archer/shoot_e/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "49f9d6e22d72d415",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_e"
+    },
+    "assets/tiles/objects/units/archer/shoot_e/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "814c4deb3551b594",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_e"
+    },
+    "assets/tiles/objects/units/archer/shoot_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "29d825adccfeb599",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_n"
+    },
+    "assets/tiles/objects/units/archer/shoot_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "980347272e730deb",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_n"
+    },
+    "assets/tiles/objects/units/archer/shoot_n/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "980347272e730deb",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_n"
+    },
+    "assets/tiles/objects/units/archer/shoot_n/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "a4dd1ae67d7e2dbd",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_n"
+    },
+    "assets/tiles/objects/units/archer/shoot_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "9e091811bb673893",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_ne"
+    },
+    "assets/tiles/objects/units/archer/shoot_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "e0432008ddaa9a3f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_ne"
+    },
+    "assets/tiles/objects/units/archer/shoot_ne/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "e0432008ddaa9a3f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_ne"
+    },
+    "assets/tiles/objects/units/archer/shoot_ne/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "4f4d19fd7f6ec8a2",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_ne"
+    },
+    "assets/tiles/objects/units/archer/shoot_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "23700c15f01dc62c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_s"
+    },
+    "assets/tiles/objects/units/archer/shoot_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "debd949a0d497966",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_s"
+    },
+    "assets/tiles/objects/units/archer/shoot_s/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "debd949a0d497966",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_s"
+    },
+    "assets/tiles/objects/units/archer/shoot_s/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "9dd41238d25f4473",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_s"
+    },
+    "assets/tiles/objects/units/archer/shoot_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "b8cb8c47c451436b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_se"
+    },
+    "assets/tiles/objects/units/archer/shoot_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "34ad32054dc4ae23",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_se"
+    },
+    "assets/tiles/objects/units/archer/shoot_se/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "34ad32054dc4ae23",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_se"
+    },
+    "assets/tiles/objects/units/archer/shoot_se/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "27c8091ca53de1e8",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "shoot_se"
+    },
+    "assets/tiles/objects/units/archer/walk_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "38b371cecb618be9",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/archer/walk_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "9fefba54aa17c137",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/archer/walk_e/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "5a24589cfa718f69",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/archer/walk_e/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "90f31069b9cb40b4",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/archer/walk_e/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "b81b48cbf5cd3ad5",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/archer/walk_e/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "d7a9e9505d818ce3",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/archer/walk_e/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "39211f5dd7cf337a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/archer/walk_e/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "99c37bc3e3263019",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/archer/walk_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "8048193a58524e82",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/archer/walk_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "fec119d61556094c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/archer/walk_n/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "d7c470792f0cbe5a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/archer/walk_n/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "6346c6de969cdd0b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/archer/walk_n/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "9de5a75128246669",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/archer/walk_n/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "d031a22dc2ffd3f5",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/archer/walk_n/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "aa8801eef2ddb6a1",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/archer/walk_n/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "d5df41789bf368d4",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/archer/walk_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "4a9449e3362a69b6",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/archer/walk_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "89b73bc6f937c1fa",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/archer/walk_ne/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "71bdf48f062bd764",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/archer/walk_ne/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "9c0e14e7c9cbf969",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/archer/walk_ne/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "0d288b876e14f67d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/archer/walk_ne/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "80fc5efe5e91fc8f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/archer/walk_ne/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "0d4c048d18ce9728",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/archer/walk_ne/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "60b5116cbda4c06d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/archer/walk_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "7d524f37e9ec0370",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/archer/walk_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "a4423d89bccfc155",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/archer/walk_s/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "45dc8b12ad0d130f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/archer/walk_s/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "cf412cf019bbb0bc",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/archer/walk_s/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "e7b88a20bf58b543",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/archer/walk_s/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "01fcb1cd8c97e4c6",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/archer/walk_s/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "657b667c380ba219",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/archer/walk_s/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "187c76ba18ea1ca5",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/archer/walk_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "a458abb8b3c0143d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/archer/walk_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "c04c84af3c72ec17",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/archer/walk_se/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "9e815cff4c131dfc",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/archer/walk_se/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "2daf1050e0626bc1",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/archer/walk_se/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "1946fa41a7f06087",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/archer/walk_se/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "15530a264b9288fb",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/archer/walk_se/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "908cacd8ef71f411",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/archer/walk_se/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 60,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "968048beb5ded715",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        480
+      ],
+      "tile": "archer",
+      "variation": "walk_se"
     },
     "assets/tiles/objects/units/buffalo/idle_e/frame0.png": {
       "category": "units",
@@ -5345,6 +7039,1634 @@
       ],
       "tile": "medic",
       "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/militia/fall/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "e03c082695c83c51",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "fall"
+    },
+    "assets/tiles/objects/units/militia/fall/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "59e70c485d75d47d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "fall"
+    },
+    "assets/tiles/objects/units/militia/fall/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "5eef4c54817bc41d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "fall"
+    },
+    "assets/tiles/objects/units/militia/fall/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "16fd63414de9cc5b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "fall"
+    },
+    "assets/tiles/objects/units/militia/idle_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "9bbc1c9cfd749c7b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "idle_e"
+    },
+    "assets/tiles/objects/units/militia/idle_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "dd1b61dc3d64894b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "idle_e"
+    },
+    "assets/tiles/objects/units/militia/idle_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "8171fd667b207b93",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "idle_n"
+    },
+    "assets/tiles/objects/units/militia/idle_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "3c5365ccb2a24602",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "idle_n"
+    },
+    "assets/tiles/objects/units/militia/idle_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "dfe24e66e41643f7",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "idle_ne"
+    },
+    "assets/tiles/objects/units/militia/idle_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "e46cc46723d412f6",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "idle_ne"
+    },
+    "assets/tiles/objects/units/militia/idle_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "11ea3218c8355438",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "idle_s"
+    },
+    "assets/tiles/objects/units/militia/idle_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "59720826486df89a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "idle_s"
+    },
+    "assets/tiles/objects/units/militia/idle_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "08f62f7c4940e2ac",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "idle_se"
+    },
+    "assets/tiles/objects/units/militia/idle_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "4774aaacd7e5de01",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "idle_se"
+    },
+    "assets/tiles/objects/units/militia/strike_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "1c8b41bfd163750a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_e"
+    },
+    "assets/tiles/objects/units/militia/strike_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "df1ebed4a57d0685",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_e"
+    },
+    "assets/tiles/objects/units/militia/strike_e/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "1c21e49a3e7f3e9a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_e"
+    },
+    "assets/tiles/objects/units/militia/strike_e/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "e094b6299bd69971",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_e"
+    },
+    "assets/tiles/objects/units/militia/strike_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "67c8e07860a03f12",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_n"
+    },
+    "assets/tiles/objects/units/militia/strike_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "9b372ff78c836f28",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_n"
+    },
+    "assets/tiles/objects/units/militia/strike_n/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "c5c9e44395d53543",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_n"
+    },
+    "assets/tiles/objects/units/militia/strike_n/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "d4741da3fffc31af",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_n"
+    },
+    "assets/tiles/objects/units/militia/strike_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "8611ea38fecd62e3",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_ne"
+    },
+    "assets/tiles/objects/units/militia/strike_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "a64cb6357f5dcd2e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_ne"
+    },
+    "assets/tiles/objects/units/militia/strike_ne/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "2f5f23fc39f30104",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_ne"
+    },
+    "assets/tiles/objects/units/militia/strike_ne/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "c332f763153b9595",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_ne"
+    },
+    "assets/tiles/objects/units/militia/strike_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "8ec1e4ca2fc75a43",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_s"
+    },
+    "assets/tiles/objects/units/militia/strike_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "78f419dc670e2ff6",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_s"
+    },
+    "assets/tiles/objects/units/militia/strike_s/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "c83f7f86eadb2651",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_s"
+    },
+    "assets/tiles/objects/units/militia/strike_s/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "eadfc354a043b202",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_s"
+    },
+    "assets/tiles/objects/units/militia/strike_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "27aad6cac9f67841",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_se"
+    },
+    "assets/tiles/objects/units/militia/strike_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "b59a44ebc5968e57",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_se"
+    },
+    "assets/tiles/objects/units/militia/strike_se/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "b8670d05100fff74",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_se"
+    },
+    "assets/tiles/objects/units/militia/strike_se/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "2750c3626f74b192",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "strike_se"
+    },
+    "assets/tiles/objects/units/militia/walk_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "68550b298e22247f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/militia/walk_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "285d77c56ffc7e84",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/militia/walk_e/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "7204ee3edbae0c6f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/militia/walk_e/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "27c4026d54aa01a1",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/militia/walk_e/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "eb94a84cf228faa2",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/militia/walk_e/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "9db302bdf1e9a76b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/militia/walk_e/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "6cfefddc70604c07",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/militia/walk_e/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "1698592a3f2071f5",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/militia/walk_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "1166a6b2e994f45a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/militia/walk_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "ad3e67d892e6095d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/militia/walk_n/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "8e39e2ad63325e13",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/militia/walk_n/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "7aca06f897d67a6e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/militia/walk_n/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "fc1d8231470a45de",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/militia/walk_n/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "8e45db4ac623a9e4",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/militia/walk_n/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "3ce9bf04a6a3b07f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/militia/walk_n/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "9c9d6e0eaba88aad",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/militia/walk_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "72b4cefd66a7679b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/militia/walk_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "123e9e573f2fb88e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/militia/walk_ne/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "7f67108cf31aefcd",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/militia/walk_ne/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "fd334810b7c4310a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/militia/walk_ne/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "b739477db85c3156",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/militia/walk_ne/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "de048da7ae3def14",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/militia/walk_ne/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "fbb4399cb21bb5c8",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/militia/walk_ne/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "bfc2d2d76a423944",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/militia/walk_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "b8197ed4414d7f9d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/militia/walk_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "525a356dac71698a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/militia/walk_s/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "fc8ec33185fe2ef6",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/militia/walk_s/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "84bf164c0b91df61",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/militia/walk_s/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "df95d79fa07a64e5",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/militia/walk_s/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "dc94a75b50becd74",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/militia/walk_s/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "385a495c8254b756",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/militia/walk_s/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "4b9e534272b38b0a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/militia/walk_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "af89b661198cee1f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/militia/walk_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "72cf96e68b3031a5",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/militia/walk_se/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "1b3aac2e5c018905",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/militia/walk_se/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "874e7ab1429f039e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/militia/walk_se/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "39af9c975f89f759",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/militia/walk_se/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "9e334fd73906db0d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/militia/walk_se/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "c58cb1396dc046d9",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/militia/walk_se/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 65,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "1914ddf42f259719",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        520
+      ],
+      "tile": "militia",
+      "variation": "walk_se"
     },
     "assets/tiles/objects/units/peasant/idle_e/frame0.png": {
       "category": "units",

@@ -5,8 +5,8 @@
 // each scheduled from the mission's start, or when its custom game's Raids switch is on: then a raid
 // comes every few years, drawn from the simulation's RNG (decision Q9). The state keeps the raids to
 // come, those on the map, the log of those that ended, each wall cell's condition, the towers' reload
-// and tally, and the arrows in flight (docs/plans/defence.md, §4a: saved, so a save in the middle of
-// a volley loads the same).
+// and tally, the arrows in flight (docs/plans/defence.md, §4a: saved, so a save in the middle of a
+// volley loads the same) and the garrisons' and fortresses' militia (§5).
 
 use common::coords::Cell;
 use rand::Rng;
@@ -269,11 +269,107 @@ impl TowerState {
     }
 }
 
-// Who loosed an arrow: a tower, by its cell (Phase 4's archers come later).
+// Who loosed an arrow: a tower, by its cell, or a militia archer, by his fortress's base cell (its
+// tally) and his id.
 #[derive(Copy, Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ArrowFrom {
     Tower(Cell),
+    Archer { garrison: Cell, unit: UnitId },
+}
+
+// ----------------------------------------------
+// MilitiaKind, GarrisonState
+// ----------------------------------------------
+
+// A militiaman's arm (docs/plans/defence.md, §5): a spearman closes in and strikes, an archer stands
+// off and shoots arrows (§4a).
+#[derive(Copy, Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MilitiaKind {
+    Spearman,
+    Archer,
+}
+
+impl MilitiaKind {
+    pub const ALL: [MilitiaKind; 2] = [MilitiaKind::Spearman, MilitiaKind::Archer];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Spearman => "spearman",
+            Self::Archer => "archer",
+        }
+    }
+}
+
+// A militiaman out of his garrison (on the map, with unit::task::UnitTaskDefend).
+#[derive(Copy, Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct MilitiaOut {
+    pub unit: UnitId,
+    pub kind: MilitiaKind,
+}
+
+// A garrison's or fortress's militia (crate::defence::militia), by its base cell: the spearmen and
+// archers it has trained (at home or out), the time towards the next, those out on the map, the
+// rest it takes after some came back in before they'd come out again, and its tally: its militia
+// who fell, its archers' arrows, and the hits and kills of its spearmen's strikes and its arrows.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct GarrisonState {
+    pub cell: Cell,
+    pub spearmen: u32,
+    pub archers: u32,
+    pub train_secs: f32,
+    pub out: Vec<MilitiaOut>,
+    pub rest_secs: f32,
+    pub fallen: u32,
+    pub loosed: u32,
+    pub hits: u32,
+    pub kills: u32,
+}
+
+impl GarrisonState {
+    pub fn new(cell: Cell) -> Self {
+        Self {
+            cell,
+            spearmen: 0,
+            archers: 0,
+            train_secs: 0.0,
+            out: Vec::new(),
+            rest_secs: 0.0,
+            fallen: 0,
+            loosed: 0,
+            hits: 0,
+            kills: 0,
+        }
+    }
+
+    #[inline]
+    pub fn trained(&self, kind: MilitiaKind) -> u32 {
+        match kind {
+            MilitiaKind::Spearman => self.spearmen,
+            MilitiaKind::Archer => self.archers,
+        }
+    }
+
+    #[inline]
+    pub fn trained_mut(&mut self, kind: MilitiaKind) -> &mut u32 {
+        match kind {
+            MilitiaKind::Spearman => &mut self.spearmen,
+            MilitiaKind::Archer => &mut self.archers,
+        }
+    }
+
+    // Those of `kind` at home: trained and not out.
+    #[inline]
+    pub fn at_home(&self, kind: MilitiaKind) -> u32 {
+        let out = self.out.iter().filter(|militia| militia.kind == kind).count() as u32;
+        self.trained(kind).saturating_sub(out)
+    }
+
+    #[inline]
+    pub fn total(&self) -> u32 {
+        self.spearmen + self.archers
+    }
 }
 
 // An arrow in flight (docs/plans/defence.md, §4a): no unit, tile or path search, only a short arc
@@ -393,6 +489,8 @@ pub struct CityDefence {
     // Each tower's reload and tally, in row order, and the arrows in flight, in the order loosed.
     towers: Vec<TowerState>,
     arrows: Vec<Arrow>,
+    // Each garrison's and fortress's militia, in row order.
+    garrisons: Vec<GarrisonState>,
 
     // For the message log (runtime only).
     #[serde(skip)]
@@ -427,12 +525,14 @@ impl CityDefence {
         rules: &DefenceRules,
         rng: &mut impl Rng,
     ) {
-        // A new game's raids; the walls and towers on its map stay as they are.
+        // A new game's raids; the walls, towers and garrisons on its map stay as they are.
         let walls = std::mem::take(&mut self.walls);
         let towers = std::mem::take(&mut self.towers);
+        let garrisons = std::mem::take(&mut self.garrisons);
         *self = Self::new();
         self.walls = walls;
         self.towers = towers;
+        self.garrisons = garrisons;
         if let Some(mission) = mission {
             for raid in &mission.raids {
                 let arrives = now + raid.month;
@@ -676,6 +776,52 @@ impl CityDefence {
     #[inline]
     pub fn arrows_mut(&mut self) -> &mut Vec<Arrow> {
         &mut self.arrows
+    }
+
+    // ----------------------
+    // Garrisons:
+    // ----------------------
+
+    #[inline]
+    pub fn garrisons(&self) -> &[GarrisonState] {
+        &self.garrisons
+    }
+
+    #[inline]
+    fn garrison_index(&self, cell: Cell) -> Result<usize, usize> {
+        self.garrisons.binary_search_by_key(&row_order(cell), |garrison| row_order(garrison.cell))
+    }
+
+    #[inline]
+    pub fn garrison_at(&self, cell: Cell) -> Option<&GarrisonState> {
+        self.garrison_index(cell).ok().map(|index| &self.garrisons[index])
+    }
+
+    #[inline]
+    pub fn garrison_at_mut(&mut self, cell: Cell) -> Option<&mut GarrisonState> {
+        self.garrison_index(cell).ok().map(|index| &mut self.garrisons[index])
+    }
+
+    // The garrison at `cell`'s militia, made (none trained) if it has none yet.
+    pub fn garrison_mut(&mut self, cell: Cell) -> &mut GarrisonState {
+        let index = match self.garrison_index(cell) {
+            Ok(index) => index,
+            Err(index) => {
+                self.garrisons.insert(index, GarrisonState::new(cell));
+                index
+            }
+        };
+        &mut self.garrisons[index]
+    }
+
+    // Keeps the militia of the garrisons standing at `cells` (any order) only.
+    pub fn retain_garrisons(&mut self, cells: &[Cell]) {
+        self.garrisons.retain(|garrison| cells.contains(&garrison.cell));
+    }
+
+    // The garrison a militiaman out on the map belongs to, if any.
+    pub fn garrison_of_mut(&mut self, unit: UnitId) -> Option<&mut GarrisonState> {
+        self.garrisons.iter_mut().find(|garrison| garrison.out.iter().any(|militia| militia.unit == unit))
     }
 
     #[inline]

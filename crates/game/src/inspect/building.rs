@@ -96,7 +96,9 @@ pub(super) fn read(context: &SimContext, building: &Building, realm: Realm) -> I
             read_storage(context, building, tile_def, realm, &mut report);
         }
         BuildingArchetypeKind::ServiceBuilding => {
-            let market = building.as_service().service_stock.is_stock();
+            // A market keeps a stock for its stalls; a garrison's stock is its weapons.
+            let market =
+                building.as_service().service_stock.is_stock() && !building.is(crate::defence::militia::GARRISON_BUILDINGS);
             report.panel = if market { PanelKind::Market } else { PanelKind::Service };
             report.subtitle = subtitle(t(if market { "kind.market" } else { "kind.service" }));
             read_service(context, building, tile_def, realm, &mut report);
@@ -522,7 +524,7 @@ fn read_service(
 ) {
     let service = building.as_service();
     let config = BuildingConfigs::get().find_service_config(building.kind());
-    let market = service.service_stock.is_stock();
+    let market = service.service_stock.is_stock() && !building.is(crate::defence::militia::GARRISON_BUILDINGS);
     let houses = count_in_reach(context, building, BuildingKind::House, config.effect_radius);
 
     // A sluice gate's part in the canals and fields (crate::farms::irrigation).
@@ -548,6 +550,8 @@ fn read_service(
         }
         let summary = if building.is(BuildingKind::FestivalSquare) {
             t("summary.hosts_festivals")
+        } else if building.is(crate::defence::militia::GARRISON_BUILDINGS) {
+            tf("summary.garrison", &[("cells", &config.effect_radius.to_string())])
         } else if building.is(BuildingKind::Tower) {
             t("summary.tower")
         } else if building.is(BuildingKind::Watchtower) {
@@ -583,6 +587,8 @@ fn read_service(
             .map(|item| StockRow { kind: item.kind, good: good_name(item.kind), have: item.count, capacity })
             .collect();
         report.sections.push(Section::Stock { title: t("market.stalls"), note: None, rows, footer: None, warn_empty: true });
+    } else if building.is(crate::defence::militia::GARRISON_BUILDINGS) {
+        report.sections.push(militia_section(context, building, config.effect_radius));
     } else if config.effect_radius > 0 {
         let note = tf("patrol.within", &[("distance", &super::distance_text(config.effect_radius as usize).to_lowercase())]);
         let mut rows = Vec::new();
@@ -759,6 +765,41 @@ fn tower_section(context: &SimContext, building: &Building) -> Section {
             ValueRow { label: t("tower.kills"), value: kills.to_string(), warn: false },
         ],
     }
+}
+
+// A garrison's or fortress's militia (crate::defence::militia): its spearmen and archers trained
+// against its numbers, those out, the weapons in its stock and its training, and its tally.
+fn militia_section(context: &SimContext, building: &Building, reach: i32) -> Section {
+    use crate::sim::{defence::MilitiaKind, resources::ResourceKind};
+    let rules = &crate::config::GameConfigs::get().sim.defence;
+    let state = context.defence().garrison_at(building.base_cell());
+    let (spearmen_cap, archers_cap) = crate::defence::militia::caps(building.kind(), rules);
+    let trained = |kind| state.map_or(0, |state| state.trained(kind));
+    let (spearmen, archers) = (trained(MilitiaKind::Spearman), trained(MilitiaKind::Archer));
+    let out = state.map_or(0, |state| state.out.len());
+    let weapons = building.available_resources(ResourceKind::Weapons);
+    let full = spearmen >= spearmen_cap && archers >= archers_cap;
+    let of = |have: u32, cap: u32| tf("militia.of", &[("have", &have.to_string()), ("cap", &cap.to_string())]);
+
+    let mut rows = vec![ValueRow { label: t("militia.spearmen"), value: of(spearmen, spearmen_cap), warn: false }];
+    if archers_cap != 0 {
+        rows.push(ValueRow { label: t("militia.archers"), value: of(archers, archers_cap), warn: false });
+    }
+    rows.push(ValueRow { label: t("militia.out"), value: out.to_string(), warn: false });
+    rows.push(ValueRow { label: t("militia.weapons"), value: weapons.to_string(), warn: weapons == 0 && !full });
+    let training = if full {
+        t("militia.training.full")
+    } else if weapons == 0 {
+        t("militia.training.needs_weapon")
+    } else {
+        let left = (rules.militia_train_secs - state.map_or(0.0, |state| state.train_secs)).max(0.0);
+        super::duration_text(left)
+    };
+    rows.push(ValueRow { label: t("militia.training"), value: training, warn: weapons == 0 && !full });
+    let (fallen, kills) = state.map_or((0, 0), |state| (state.fallen, state.kills));
+    rows.push(ValueRow { label: t("militia.kills"), value: kills.to_string(), warn: false });
+    rows.push(ValueRow { label: t("militia.fallen"), value: fallen.to_string(), warn: fallen != 0 });
+    Section::Values { title: t("militia.title"), note: Some(tf("militia.note", &[("cells", &reach.to_string())])), rows }
 }
 
 // A watchtower's watch (crate::defence::towers): the side of the map it watches, how much earlier

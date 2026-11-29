@@ -588,6 +588,23 @@ pub struct DefenceRules {
     pub target_px: f32,
     // A working watchtower warns of a raid from its side of the map this many months earlier.
     pub watch_months: u32,
+
+    // Militia (Phase 4, docs/plans/defence.md, §5): a staffed garrison trains spearmen up to
+    // `garrison_spearmen`, a fortress spearmen and archers up to `fortress_spearmen` and
+    // `fortress_archers`, one every `militia_train_secs` while it has a weapon in its stock for him
+    // (decision Q2). They sally out to raiders within the building's effect radius.
+    pub garrison_spearmen: u32,
+    pub fortress_spearmen: u32,
+    pub fortress_archers: u32,
+    pub militia_train_secs: Seconds,
+    // Once some of its militia went back in, a garrison rests this long before they'd come out again.
+    pub militia_rest_secs: Seconds,
+    // An archer shoots the nearest raider within `archer_range_cells` of him, an arrow every
+    // `archer_fire_secs` taking `archer_damage`, loosed `archer_top_px` above his ground.
+    pub archer_range_cells: f32,
+    pub archer_fire_secs: Seconds,
+    pub archer_damage: u16,
+    pub archer_top_px: f32,
 }
 
 impl Default for DefenceRules {
@@ -626,6 +643,15 @@ impl Default for DefenceRules {
             tower_top_px: 44.0,
             target_px: 12.0,
             watch_months: 2,
+            garrison_spearmen: 4,
+            fortress_spearmen: 6,
+            fortress_archers: 4,
+            militia_train_secs: 20.0,
+            militia_rest_secs: 4.0,
+            archer_range_cells: 6.0,
+            archer_fire_secs: 2.5,
+            archer_damage: 15,
+            archer_top_px: 18.0,
         }
     }
 }

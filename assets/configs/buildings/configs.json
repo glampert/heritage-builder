@@ -380,6 +380,46 @@
       "requires_road_access": true
     },
     {
+      "kind": "Garrison",
+      "name": "Garrison",
+      "tile_def_name": "garrison",
+      "risks": {
+        "fire": 2.0,
+        "collapse": 1.5
+      },
+      "min_workers": 2,
+      "max_workers": 6,
+      "effect_radius": 14,
+      "requires_road_access": true,
+      "stock_update_frequency_secs": 20.0,
+      "stock_capacity": 4,
+      "resources_required": {
+        "kinds": [
+          "Weapons"
+        ]
+      }
+    },
+    {
+      "kind": "Fortress",
+      "name": "Fortress",
+      "tile_def_name": "fortress",
+      "risks": {
+        "fire": 1.5,
+        "collapse": 1.0
+      },
+      "min_workers": 4,
+      "max_workers": 12,
+      "effect_radius": 20,
+      "requires_road_access": true,
+      "stock_update_frequency_secs": 20.0,
+      "stock_capacity": 8,
+      "resources_required": {
+        "kinds": [
+          "Weapons"
+        ]
+      }
+    },
+    {
       "kind": "Dock",
       "name": "Dock",
       "tile_def_name": "dock",
@@ -578,6 +618,27 @@
       "fetch_from_storage_kinds": "StorageYard"
     },
     {
+      "kind": "Factory",
+      "name": "Weapons Workshop",
+      "tile_def_name": "weapons_workshop",
+      "risks": { "fire": 10.0, "collapse": 3.0 },
+      "min_workers": 2,
+      "max_workers": 4,
+      "production_output_frequency_secs": 30.0,
+      "production_output_amount": 1,
+      "production_output": "Weapons",
+      "production_capacity": 5,
+      "resources_required": {
+        "kinds": [
+          "Metal",
+          "Wood"
+        ]
+      },
+      "resources_capacity": 4,
+      "deliver_to_storage_kinds": "StorageYard",
+      "fetch_from_storage_kinds": "StorageYard"
+    },
+    {
       "kind": "Mine",
       "name": "Mine",
       "tile_def_name": "mine",
@@ -637,7 +698,8 @@
           "Clay",
           "Pottery",
           "Bricks",
-          "RoofTiles"
+          "RoofTiles",
+          "Weapons"
         ]
       },
       "num_slots": 8,

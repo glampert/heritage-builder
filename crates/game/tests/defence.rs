@@ -13,7 +13,18 @@ use game::{
         RandomGenerator,
         SimCmdQueue,
         calendar::CalendarDate,
-        defence::{CityDefence, DefenceNotice, MapSide, RaidFrom, RaidKind, ScheduledRaid, WallTier, random_raid_size},
+        defence::{
+            ArrowFrom,
+            CityDefence,
+            DefenceNotice,
+            MapSide,
+            MilitiaKind,
+            RaidFrom,
+            RaidKind,
+            ScheduledRaid,
+            WallTier,
+            random_raid_size,
+        },
         resources::ResourceKind,
     },
     tile::{
@@ -29,7 +40,7 @@ use game::{
     unit::{
         UnitId,
         config::{DEFAULT_MAX_HEALTH, UnitConfigKey},
-        task::{UnitTaskFallen, UnitTaskRaid, UnitTaskRaidState},
+        task::{UnitTaskDefend, UnitTaskDefendState, UnitTaskFallen, UnitTaskRaid, UnitTaskRaidState},
     },
     world::object::{GameObject, Spawner},
 };
@@ -107,6 +118,18 @@ fn main() {
         test_utils::test_fn!(test_towers_bring_raiders_down),
         test_utils::test_fn!(test_watchtower_lengthens_the_warning),
         test_utils::test_fn!(test_watchtower_tracks_the_approach),
+        // Phase 4: garrisons, fortresses, militia and weapons.
+        test_utils::test_fn!(test_weapons_workshop_makes_weapons),
+        test_utils::test_fn!(test_storage_yards_take_weapons),
+        test_utils::test_fn!(test_garrison_trains_with_weapons),
+        test_utils::test_fn!(test_fortress_trains_spearmen_and_archers),
+        test_utils::test_fn!(test_militia_sally_fight_and_come_home),
+        test_utils::test_fn!(test_militia_stay_in_for_raiders_beyond_reach),
+        test_utils::test_fn!(test_archers_shoot_from_range),
+        test_utils::test_fn!(test_raiders_turn_on_militia_beside_them),
+        test_utils::test_fn!(test_fallen_militiaman_is_trained_again),
+        test_utils::test_fn!(test_militia_and_towers_repel_a_raid),
+        test_utils::test_fn!(test_militia_survive_a_save),
     ]);
 }
 
@@ -290,6 +313,7 @@ fn test_saved_shape_matches_the_migration() {
             "walls": [],
             "towers": [],
             "arrows": [],
+            "garrisons": [],
         })
     );
     let back: CityDefence = serde_json::from_value(saved).unwrap();
@@ -1568,4 +1592,315 @@ fn test_watchtower_tracks_the_approach() {
     until_raid_over(&mut env, 10);
     test_utils::tick(&mut env, 0.1);
     assert!(env.sim.defence().tracks().is_empty(), "the raid is over");
+}
+
+// ----------------------------------------------
+// Phase 4: garrisons, fortresses, militia and weapons
+// ----------------------------------------------
+
+// A garrison (or fortress, by `name`) at `cell` with a road beside it, and its trained militia;
+// returns it and its base cell. It sends no runner for weapons (tests stock it by hand).
+fn garrison_at(env: &mut TestEnvironment, cell: Cell, name: &str, spearmen: u32, archers: u32) -> (BuildingKindAndId, Cell) {
+    let garrison = test_utils::spawn_building(env, cell, name);
+    let mut freeze = true;
+    assert!(
+        test_utils::find_building_mut(env, garrison)
+            .debug_options()
+            .set_debug_option_by_name("freeze_stock_update", GameObjectDebugVarRef::Bool(&mut freeze))
+    );
+    let range = test_utils::find_building(env, garrison).cell_range();
+    let road_x = range.end.x + 1;
+    let road: Vec<Cell> = (range.start.y - 2..=range.end.y + 2).map(|y| Cell::new(road_x, y)).collect();
+    test_utils::place_road(env, &road);
+    steps(env, 1); // Its road link.
+    let base = test_utils::find_building(env, garrison).base_cell();
+    let state = env.sim.defence_mut().garrison_mut(base);
+    state.spearmen = spearmen;
+    state.archers = archers;
+    (garrison, base)
+}
+
+fn militia_out(env: &TestEnvironment, garrison: Cell) -> Vec<UnitId> {
+    env.sim
+        .defence()
+        .garrison_at(garrison)
+        .map(|state| state.out.iter().map(|militia| militia.unit).collect())
+        .unwrap_or_default()
+}
+
+fn defend_task(env: &TestEnvironment, unit: UnitId) -> Option<UnitTaskDefend> {
+    env.world.find_unit(unit)?.current_task_as::<UnitTaskDefend>(env.sim.task_manager()).cloned()
+}
+
+fn weapons(env: &TestEnvironment, building: BuildingKindAndId) -> u32 {
+    test_utils::find_building(env, building).available_resources(ResourceKind::Weapons)
+}
+
+// The weapons workshop makes a weapon from a metal and a wood, a batch every production cycle.
+fn test_weapons_workshop_makes_weapons() {
+    let mut env = grass_map();
+    let workshop = test_utils::spawn_building(&mut env, at(10, 10), "weapons_workshop");
+    let building = test_utils::find_building_mut(&mut env, workshop);
+    assert_eq!(building.receive_resources(ResourceKind::Metal, 2), 2);
+    assert_eq!(building.receive_resources(ResourceKind::Wood, 1), 1);
+    test_utils::tick_until(&mut env, 200, STEP, |env| {
+        test_utils::find_building(env, workshop)
+            .stock()
+            .iter()
+            .any(|item| item.kind == ResourceKind::Weapons && item.count != 0)
+    });
+    let stock = test_utils::find_building(&env, workshop).stock();
+    let count = |kind| stock.iter().find(|item| item.kind == kind).map_or(0, |item| item.count);
+    assert_eq!((count(ResourceKind::Weapons), count(ResourceKind::Metal), count(ResourceKind::Wood)), (1, 1, 0));
+    // Without wood it makes no more.
+    let cycles = (60.0 / STEP) as usize;
+    steps(&mut env, cycles);
+    let stock = test_utils::find_building(&env, workshop).stock();
+    assert_eq!(stock.iter().find(|item| item.kind == ResourceKind::Weapons).map_or(0, |item| item.count), 1);
+    clear_units(&mut env);
+}
+
+// Weapons are a raw material, stored in the storage yards.
+fn test_storage_yards_take_weapons() {
+    assert!(ResourceKind::raw_materials().intersects(ResourceKind::Weapons));
+    assert_eq!(ResourceKind::Weapons.name(), "Weapons");
+    let mut env = grass_map();
+    let yard = test_utils::spawn_building(&mut env, at(10, 10), "storage_yard");
+    assert_eq!(test_utils::find_building_mut(&mut env, yard).receive_resources(ResourceKind::Weapons, 5), 5);
+    let granary = test_utils::spawn_building(&mut env, at(20, 20), "granary");
+    assert_eq!(test_utils::find_building_mut(&mut env, granary).receive_resources(ResourceKind::Weapons, 5), 0);
+}
+
+// A garrison trains a spearman every `militia_train_secs` while it has a weapon for him, each taking
+// one from its stock, up to its number; without weapons it waits.
+fn test_garrison_trains_with_weapons() {
+    let rules = &GameConfigs::get().sim.defence;
+    let mut env = grass_map();
+    let (garrison, base) = garrison_at(&mut env, at(10, 10), "garrison", 0, 0);
+    let train_steps = (rules.militia_train_secs / STEP) as usize;
+    steps(&mut env, train_steps + 2);
+    assert_eq!(env.sim.defence().garrison_at(base).unwrap().spearmen, 0, "no weapons, no militia");
+
+    assert_eq!(test_utils::find_building_mut(&mut env, garrison).receive_resources(ResourceKind::Weapons, 2), 2);
+    steps(&mut env, 1);
+    assert_eq!(env.sim.defence().garrison_at(base).unwrap().spearmen, 1, "the time was full: one at once");
+    assert_eq!(weapons(&env, garrison), 1);
+    steps(&mut env, train_steps);
+    assert_eq!(env.sim.defence().garrison_at(base).unwrap().spearmen, 2);
+    assert_eq!(weapons(&env, garrison), 0);
+
+    // Up to its number, no more.
+    let cap = rules.garrison_spearmen;
+    let building = test_utils::find_building_mut(&mut env, garrison);
+    building.receive_resources(ResourceKind::Weapons, 4);
+    steps(&mut env, train_steps * 6);
+    let state = env.sim.defence().garrison_at(base).unwrap();
+    assert_eq!((state.spearmen, state.archers), (cap, 0), "a garrison trains no archers");
+    assert_eq!(weapons(&env, garrison), 4 - (cap - 2), "a weapon each");
+}
+
+// A fortress trains spearmen and archers in turn, spearmen first, each up to its number.
+fn test_fortress_trains_spearmen_and_archers() {
+    let rules = &GameConfigs::get().sim.defence;
+    let mut env = grass_map();
+    let (fortress, base) = garrison_at(&mut env, at(10, 10), "fortress", 0, 0);
+    test_utils::find_building_mut(&mut env, fortress).receive_resources(ResourceKind::Weapons, 8);
+    let train_steps = (rules.militia_train_secs / STEP) as usize;
+    steps(&mut env, 1);
+    assert_eq!(env.sim.defence().garrison_at(base).map(|state| (state.spearmen, state.archers)), Some((0, 0)));
+    steps(&mut env, train_steps);
+    assert_eq!(env.sim.defence().garrison_at(base).map(|state| (state.spearmen, state.archers)), Some((1, 0)));
+    steps(&mut env, train_steps);
+    assert_eq!(env.sim.defence().garrison_at(base).map(|state| (state.spearmen, state.archers)), Some((1, 1)));
+    steps(&mut env, train_steps * 2);
+    assert_eq!(env.sim.defence().garrison_at(base).map(|state| (state.spearmen, state.archers)), Some((2, 2)));
+    // Its stock holds 8: they're all trained in the end, the rest spearmen once the archers are full.
+    test_utils::find_building_mut(&mut env, fortress).receive_resources(ResourceKind::Weapons, 8);
+    steps(&mut env, train_steps * 12);
+    let state = env.sim.defence().garrison_at(base).unwrap();
+    assert_eq!((state.spearmen, state.archers), (rules.fortress_spearmen, rules.fortress_archers));
+}
+
+// A raider standing within a garrison's reach: its spearmen come out at its road link, close in,
+// strike it until it falls, and go back in once none is left (still counted, the out list empty).
+fn test_militia_sally_fight_and_come_home() {
+    let mut env = grass_map();
+    let (_, base) = garrison_at(&mut env, at(10, 10), "garrison", 2, 0);
+    let [raider] = standing_raiders(&mut env, &[at(17, 12)])[..] else { panic!("a raider") };
+    steps(&mut env, 1);
+    let out = militia_out(&env, base);
+    assert_eq!(out.len(), 2, "both came out");
+    for unit in &out {
+        assert!(test_utils::find_unit(&env, *unit).is(UnitConfigKey::Militia));
+    }
+
+    test_utils::tick_until(&mut env, 120, STEP, |env| !test_utils::unit_exists(env, raider) || health(env, raider) == 0);
+    let state = env.sim.defence().garrison_at(base).unwrap();
+    assert!(state.kills == 1 && state.hits >= 4, "{state:?}");
+    let fallen = |env: &TestEnvironment| {
+        let defence = env.sim.defence();
+        defence.under_way().iter().map(|raid| raid.fallen).sum::<u32>()
+            + defence.log().iter().map(|raid| raid.fallen).sum::<u32>()
+    };
+    assert_eq!(fallen(&env), 1, "the raid counts it");
+
+    test_utils::tick_until(&mut env, 200, STEP, |env| militia_out(env, base).is_empty());
+    let state = env.sim.defence().garrison_at(base).unwrap();
+    assert_eq!((state.spearmen, state.fallen), (2, 0), "they went back in");
+    assert!(state.rest_secs > 0.0, "and rest a moment");
+    for unit in out {
+        assert!(!test_utils::unit_exists(&env, unit));
+    }
+    clear_units(&mut env);
+}
+
+// A raider beyond the garrison's reach (its effect radius round its footprint) brings no one out.
+fn test_militia_stay_in_for_raiders_beyond_reach() {
+    let mut env = grass_map();
+    let (garrison, base) = garrison_at(&mut env, at(4, 4), "garrison", 2, 0);
+    let reach = game::building::config::BuildingConfigs::get().find_service_config(BuildingKind::Garrison).effect_radius;
+    let range = test_utils::find_building(&env, garrison).cell_range();
+    standing_raiders(&mut env, &[Cell::new(range.end.x + reach + 2, range.end.y)]);
+    steps(&mut env, 4);
+    assert!(militia_out(&env, base).is_empty());
+    clear_units(&mut env);
+}
+
+// A fortress's archers stand off within their bow's range and shoot: the arrow is theirs, hits a
+// raider standing, and the fortress counts it; they never close in next to it.
+fn test_archers_shoot_from_range() {
+    let rules = &GameConfigs::get().sim.defence;
+    let mut env = grass_map();
+    let (_, base) = garrison_at(&mut env, at(4, 10), "fortress", 0, 1);
+    let [raider] = standing_raiders(&mut env, &[at(20, 11)])[..] else { panic!("a raider") };
+    steps(&mut env, 1);
+    let [archer] = militia_out(&env, base)[..] else { panic!("the archer came out") };
+    assert!(test_utils::find_unit(&env, archer).is(UnitConfigKey::Archer));
+
+    test_utils::tick_until(&mut env, 100, STEP, |env| !env.sim.defence().arrows().is_empty());
+    let arrow = &env.sim.defence().arrows()[0];
+    assert_eq!(arrow.from, ArrowFrom::Archer { garrison: base, unit: archer });
+    assert_eq!(arrow.target, raider);
+    let (here, there) = (test_utils::find_unit(&env, archer).cell(), at(20, 11));
+    let distance = (((here.x - there.x).pow(2) + (here.y - there.y).pow(2)) as f32).sqrt();
+    assert!(distance > 1.5 && distance <= rules.archer_range_cells, "within his bow's range, not next to it: {distance}");
+    assert_eq!(defend_task(&env, archer).unwrap().state, UnitTaskDefendState::Shooting);
+
+    until_arrows_land(&mut env);
+    assert_eq!(health(&env, raider), DEFAULT_MAX_HEALTH - rules.archer_damage);
+    let state = env.sim.defence().garrison_at(base).unwrap();
+    assert_eq!((state.loosed, state.hits), (1, 1));
+    clear_units(&mut env);
+}
+
+// A raider striking a house turns on a spearman come up beside it, and strikes him.
+fn test_raiders_turn_on_militia_beside_them() {
+    let mut env = grass_map();
+    house_with(&mut env, at(14, 10), "house2", 3);
+    raid_now(&mut env, RaidFrom::Cell([at(14, 2).x, at(14, 2).y]), 1, RaidKind::Raiders);
+    test_utils::tick_until(&mut env, 200, STEP, |env| {
+        raiders(env)
+            .first()
+            .and_then(|raider| raid_task(env, *raider))
+            .is_some_and(|task| task.state == UnitTaskRaidState::AtTarget)
+    });
+    let raider = raiders(&env)[0];
+    let at_cell = test_utils::find_unit(&env, raider).cell();
+    // A spearman beside it (out of a garrison far off, by hand).
+    let (_, base) = garrison_at(&mut env, at(28, 28), "garrison", 0, 0);
+    let spearman = test_utils::spawn_unit(&mut env, Cell::new(at_cell.x, at_cell.y - 1), UnitConfigKey::Militia);
+    env.sim
+        .defence_mut()
+        .garrison_mut(base)
+        .out
+        .push(game::sim::defence::MilitiaOut { unit: spearman, kind: MilitiaKind::Spearman });
+    steps(&mut env, 1);
+    let task = raid_task(&env, raider).expect("its task");
+    assert_eq!((task.state, task.victim), (UnitTaskRaidState::Fighting, Some(spearman)));
+    steps(&mut env, 4);
+    assert!(health(&env, spearman) < 120, "struck by the raider");
+    defence::raids::end_raids_now(&env.new_sim_context(0.0), None, 0);
+    clear_units(&mut env);
+}
+
+// A militiaman who falls is a resident lost from the house giving his garrison its workers, and his
+// garrison a worker; he lies in his own fall a while; it has one fewer and trains another with its
+// next weapon.
+fn test_fallen_militiaman_is_trained_again() {
+    let rules = &GameConfigs::get().sim.defence;
+    cheats::get_mut().freeze_labour = false;
+    let mut env = grass_map();
+    let (garrison, base) = garrison_at(&mut env, at(10, 10), "garrison", 1, 0);
+    let range = test_utils::find_building(&env, garrison).cell_range();
+    let house = house_with(&mut env, Cell::new(range.end.x + 2, range.start.y), "house2", 3);
+    labour::allocate(&env.new_sim_context(0.0));
+    cheats::get_mut().freeze_labour = true;
+    let employees = |env: &TestEnvironment| {
+        test_utils::find_building(env, garrison).workers().unwrap().as_employer().unwrap().employee_count()
+    };
+    let staff = employees(&env);
+    assert!(staff >= 1, "the garrison has workers");
+
+    let [_raider] = standing_raiders(&mut env, &[Cell::new(range.end.x + 6, range.end.y)])[..] else { panic!() };
+    steps(&mut env, 1);
+    let [spearman] = militia_out(&env, base)[..] else { panic!("he came out") };
+    defence::raids::fall(&env.new_sim_context(0.0), spearman, Some(0));
+
+    let state = env.sim.defence().garrison_at(base).unwrap();
+    assert_eq!((state.spearmen, state.fallen, state.out.len()), (0, 1, 0));
+    assert_eq!(population(&env, house), 2, "his house lost him");
+    assert_eq!(employees(&env), staff - 1, "his garrison a worker");
+    let raid = &env.sim.defence().under_way()[0];
+    assert_eq!((raid.losses.militia_killed, raid.losses.walkers_killed, raid.losses.residents_lost), (1, 0, 1));
+    assert!(
+        test_utils::find_unit(&env, spearman).current_task_as::<UnitTaskFallen>(env.sim.task_manager()).is_some(),
+        "he lies where he fell"
+    );
+    defence::raids::end_raids_now(&env.new_sim_context(0.0), None, 0);
+    clear_units(&mut env);
+
+    test_utils::find_building_mut(&mut env, garrison).receive_resources(ResourceKind::Weapons, 1);
+    steps(&mut env, (rules.militia_train_secs / STEP) as usize + 2);
+    assert_eq!(env.sim.defence().garrison_at(base).unwrap().spearmen, 1, "trained again");
+}
+
+// A raid on a store guarded by a garrison's spearmen, a fortress's archers and a tower: the raiders
+// fall to them, and their kills are the raid's fallen.
+fn test_militia_and_towers_repel_a_raid() {
+    let mut env = grass_map();
+    let yard = test_utils::spawn_building(&mut env, at(4, 4), "storage_yard");
+    test_utils::find_building_mut(&mut env, yard).receive_resources(ResourceKind::Rice, 60);
+    let (_, garrison) = garrison_at(&mut env, at(10, 4), "garrison", 4, 0);
+    let (_, fortress) = garrison_at(&mut env, at(4, 12), "fortress", 0, 4);
+    draw(&mut env, at(12, 12), at(12, 14), RoadKind::Palisade);
+    assert!(matches!(place_tower(&mut env, at(13, 13), false), PlaceOrClearResult::PlacedTile(_)));
+    raid_now(&mut env, RaidFrom::Cell([at(20, 10).x, at(20, 10).y]), 4, RaidKind::Raiders);
+    until_raid_over(&mut env, 1200);
+    let record = env.sim.defence().log().last().expect("the raid's record").clone();
+    assert!(record.fallen >= 2, "{record:?}");
+    let defence = env.sim.defence();
+    let kills = defence.garrison_at(garrison).unwrap().kills
+        + defence.garrison_at(fortress).unwrap().kills
+        + defence.towers().iter().map(|tower| tower.kills).sum::<u32>();
+    assert_eq!(kills, record.fallen);
+    test_utils::tick_until(&mut env, 400, STEP, |env| {
+        militia_out(env, garrison).is_empty() && militia_out(env, fortress).is_empty()
+    });
+    assert!(militia_out(&env, garrison).is_empty() && militia_out(&env, fortress).is_empty(), "all back in");
+    clear_units(&mut env);
+}
+
+// The garrisons' militia, those out with them, and the archers' arrows come back from a save as
+// they were.
+fn test_militia_survive_a_save() {
+    let mut env = grass_map();
+    let (_, base) = garrison_at(&mut env, at(4, 10), "fortress", 2, 2);
+    standing_raiders(&mut env, &[at(18, 11)]);
+    test_utils::tick_until(&mut env, 100, STEP, |env| !env.sim.defence().arrows().is_empty());
+    let saved = serde_json::to_string(env.sim.defence()).unwrap();
+    let loaded: CityDefence = serde_json::from_str(&saved).unwrap();
+    assert_eq!(loaded.garrisons(), env.sim.defence().garrisons());
+    assert_eq!(loaded.arrows(), env.sim.defence().arrows());
+    assert_eq!(loaded.garrison_at(base).unwrap().out.len(), 4);
+    clear_units(&mut env);
 }

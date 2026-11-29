@@ -34,6 +34,8 @@ pub enum UnitConfigKey {
     TradeShip = hash::fnv1a_from_str("trade_ship"), // A trade ship on a river or sea route (docs/plans/trade.md).
     Raider = hash::fnv1a_from_str("raider"),        // A raid's raider (docs/plans/defence.md, §3).
     Fallen = hash::fnv1a_from_str("fallen"),        // One who fell to a raider, lying where he fell (§3a).
+    Militia = hash::fnv1a_from_str("militia"),      // A garrison's spearman (docs/plans/defence.md, §5).
+    Archer = hash::fnv1a_from_str("archer"),        // A fortress's militia archer (§5).
 }
 
 // ----------------------------------------------

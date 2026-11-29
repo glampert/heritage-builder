@@ -10,7 +10,11 @@
 # in the log; then towers and a watchtower (Phase 3): the grid's Tower and Watchtower, a tower on a
 # rampart piece (the piece making way, the walls joining it) and one beside the wall, a watchtower
 # beyond it to the west, their panels, and a second raid from the west, tracked on the minimap while
-# the towers shoot, kept by a save in the middle of a volley, its raiders falling to the arrows.
+# the towers shoot, kept by a save in the middle of a volley, its raiders falling to the arrows; then
+# the militia (Phase 4): the Industry grid's weapons workshop making weapons from metal and wood,
+# the Defence grid's garrison and a fortress by command, their panels, a spearman
+# trained with each weapon, and a third raid from the west, met by the garrison's spearmen and the
+# fortress's archers, kept by a save while they're out, its end and the militia back in.
 # Screenshots go to out/defence/. From the repository root:
 #   cargo run -p HeritageBuilder -- --script crates/game/tests/scenarios/defence.jsonl --default-configs --fresh-profile
 {"method": "time.fixed_dt", "params": {"dt": 0.016667}}
@@ -216,3 +220,71 @@
 {"method": "sim.speed", "params": {"speed": 1}}
 {"method": "assert.ge", "params": {"query": "defence.state", "path": "/log/1/fallen", "value": 1}}
 {"method": "assert.eq", "params": {"query": "defence.state", "path": "/tracks", "value": 0}}
+# Phase 4: garrisons, fortresses, militia and weapons. The Industry grid's weapons workshop by the
+# road along x 20, north of the city.
+{"method": "world.road", "params": {"from": [20, 8], "to": [20, 12]}}
+{"method": "ui.click", "params": {"path": "TilePaletteMenu/industry_and_resources"}}
+{"method": "ui.click", "params": {"path": "TilePaletteChildMenu: industry_and_resources/Weapons Workshop"}}
+{"method": "input.click", "params": {"cell": [18, 10]}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "input.key", "params": {"key": "Escape"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [18, 10]}, "path": "/objects/0/name", "value": "weapons_workshop"}}
+# It makes weapons from metal and wood (no storage yard is on its roads, so it keeps them).
+{"method": "world.add_stock", "params": {"cell": [18, 10], "resources": {"Metal": 2, "Wood": 2}}}
+{"method": "time.fast_forward", "params": {"sim_secs": 90}}
+{"method": "assert.ge", "params": {"query": "world.building_at", "args": {"cell": [18, 10]}, "path": "/stock/Weapons", "value": 1}}
+# The Defence grid has the garrison and the fortress (two rows of four, no layout issue); a garrison
+# from it inside the wall, a fortress by command.
+{"method": "ui.click", "params": {"path": "TilePaletteMenu/defence"}}
+{"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: defence/Fortress"}, "path": "/widgets/0"}}
+{"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
+{"method": "ui.click", "params": {"path": "TilePaletteChildMenu: defence/Garrison"}}
+{"method": "input.click", "params": {"cell": [21, 17]}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "input.key", "params": {"key": "Escape"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [21, 17]}, "path": "/objects/0/name", "value": "garrison"}}
+{"method": "world.place", "params": {"tile": "fortress", "cell": [17, 14]}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/garrisons/0/kind", "value": "garrison"}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/garrisons/1/kind", "value": "fortress"}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/garrisons/1/archers_cap", "value": 4}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [21, 17]}, "path": "/status/summary", "value": "Its militia meet raiders within 14 cells"}}
+# The garrison trains a spearman with each weapon in its stock.
+{"method": "world.add_stock", "params": {"cell": [21, 17], "resources": {"Weapons": 2}}}
+{"method": "time.fast_forward", "params": {"sim_secs": 45}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/garrisons/0/spearmen", "value": 2}}
+# The rest of their militia by command: the garrison's four spearmen, the fortress's two spearmen
+# and four archers.
+{"method": "defence.set", "params": {"garrison": [21, 17], "spearmen": 4}}
+{"method": "defence.set", "params": {"garrison": [18, 15], "spearmen": 2, "archers": 4}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/garrisons/1/archers", "value": 4}}
+{"method": "camera.teleport", "params": {"cell": [20, 16]}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/defence/garrisons.png", "include_ui": false}}
+# A third raid of 4 from the west: the militia come out to meet it.
+{"method": "world.add_stock", "params": {"cell": [22, 14], "resources": {"Rice": 40}}}
+{"method": "defence.raid_now", "params": {"from": "west", "size": 4}}
+{"method": "sim.speed", "params": {"speed": 2}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/garrisons/0/out/0", "op": "exists", "timeout_frames": 12000}}
+{"method": "assert.exists", "params": {"query": "defence.state", "path": "/garrisons/1/out/0"}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/garrisons/0/hits", "op": "gt", "value": 0, "timeout_frames": 12000}}
+{"method": "sim.pause"}
+{"method": "camera.teleport", "params": {"cell": [20, 20]}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/defence/militia.png", "include_ui": false}}
+# A save while they're out keeps them, their tasks and their garrisons' counts.
+{"method": "session.save", "params": {"name": "scenario_defence"}}
+{"method": "session.load_save", "params": {"name": "scenario_defence"}}
+{"method": "assert.exists", "params": {"query": "defence.state", "path": "/garrisons/0/out/0/state"}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/garrisons/1/archers", "value": 4}}
+{"method": "session.delete_save", "params": {"name": "scenario_defence"}}
+{"method": "sim.resume"}
+# The raid ends, its raiders fallen to the militia and the towers, and the militia go back in.
+{"method": "sim.speed", "params": {"speed": 4}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/log/2/size", "op": "eq", "value": 4, "timeout_frames": 36000}}
+{"method": "assert.ge", "params": {"query": "defence.state", "path": "/log/2/fallen", "value": 1}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/garrisons/0/out", "op": "eq", "value": [], "timeout_frames": 12000}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/garrisons/1/out", "op": "eq", "value": [], "timeout_frames": 12000}}
+{"method": "sim.speed", "params": {"speed": 1}}
+{"method": "assert.ge", "params": {"query": "defence.state", "path": "/garrisons/0/kills", "value": 1}}

@@ -1,6 +1,7 @@
 # Determinism check: the same seed must give the same game. Builds a settlement with a rampart and a
-# tower by its granary, runs five simulated minutes in fixed steps, brings a raid that the tower
-# shoots at (docs/plans/defence.md), runs on, saves it as saves/determinism.json and prints a
+# tower by its granary and a garrison, runs five simulated minutes in fixed steps, brings a raid that
+# the tower shoots at and the garrison's spearmen come out to fight (docs/plans/defence.md), runs on,
+# saves it as saves/determinism.json and prints a
 # checksum of the game state. Run it twice; both runs must print the same checksum and write the same save.
 # The save's thumbnail, saves/determinism.jpg, is left beside it (CI compares only the .json).
 # The window size is part of the state, so fix it too:
@@ -27,9 +28,11 @@
 {"method": "world.place", "params": {"tile": "tree", "cell": [18, 20]}}
 {"method": "world.road", "params": {"from": [19, 9], "to": [19, 14], "kind": "rampart"}}
 {"method": "world.place", "params": {"tile": "tower", "cell": [20, 9]}}
+{"method": "world.place", "params": {"tile": "garrison", "cell": [14, 6]}}
 {"method": "time.fast_forward", "params": {"sim_secs": 300}}
 {"method": "assert.gt", "params": {"query": "sim.state", "path": "/population", "value": 0}}
 {"method": "cheats.set", "params": {"name": "ignore_worker_requirements", "value": true}}
+{"method": "defence.set", "params": {"garrison": [14, 6], "spearmen": 2}}
 {"method": "defence.raid_now", "params": {"from": [21, 3], "size": 3}}
 {"method": "time.fast_forward", "params": {"sim_secs": 90}}
 {"method": "assert.gt", "params": {"query": "defence.state", "path": "/towers/0/loosed", "value": 0}}

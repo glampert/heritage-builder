@@ -47,9 +47,10 @@ bitflags_with_display! {
         const Clay    = 1 << 7;
         const Bricks  = 1 << 8;
         const RoofTiles = 1 << 9;
+        const Weapons = 1 << 10; // Spears and bows for the militia (docs/plans/defence.md, §6).
 
         // Gold (used as currency only):
-        const Gold    = 1 << 10;
+        const Gold    = 1 << 11;
     }
 }
 
@@ -77,7 +78,12 @@ impl ResourceKind {
     #[inline]
     pub const fn raw_materials() -> Self {
         Self::from_bits_retain(
-            Self::Wood.bits() | Self::Metal.bits() | Self::Clay.bits() | Self::Bricks.bits() | Self::RoofTiles.bits(),
+            Self::Wood.bits()
+                | Self::Metal.bits()
+                | Self::Clay.bits()
+                | Self::Bricks.bits()
+                | Self::RoofTiles.bits()
+                | Self::Weapons.bits(),
         )
     }
 

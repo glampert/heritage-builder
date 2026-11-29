@@ -67,6 +67,7 @@ use crate::{
             PALACE_BUILDINGS,
             RAIDER_NODE_KINDS,
             TREASURY_BUILDINGS,
+            UnitTaskDefend,
             UnitTaskDeliverToStorage,
             UnitTaskFallen,
             UnitTaskFetchFromStorage,
@@ -390,6 +391,19 @@ fn act(
         return;
     };
 
+    // A militiaman come up beside it while it loots or breaks its way through: it turns on him.
+    if !task.retreating
+        && matches!(task.state, UnitTaskRaidState::AtTarget | UnitTaskRaidState::AtWall)
+        && let Some(militiaman) = nearest_militia(context, raider.cell(), 1)
+    {
+        task.victim = Some(militiaman);
+        task.state = UnitTaskRaidState::Fighting;
+        task.strike_timer = 0.0;
+        raider.follow_path(None);
+        raider.idle(context);
+        return;
+    }
+
     match task.state {
         UnitTaskRaidState::FindingWay | UnitTaskRaidState::Walking => {
             if task.retreating {
@@ -607,8 +621,26 @@ fn nearest_walker(context: &SimContextMut, cell: Cell, reach: i32, except: Optio
     nearest.map(|(_, id)| id)
 }
 
-// The city's walkers raiders attack (decision Q14): anyone walking its streets and land, but not
-// raiders, the fallen, ships or animals.
+// The nearest militiaman standing within `reach` cells of `cell`.
+fn nearest_militia(context: &SimContextMut, cell: Cell, reach: i32) -> Option<UnitId> {
+    let mut nearest: Option<(i32, UnitId)> = None;
+    for garrison in context.defence().garrisons() {
+        for militia in &garrison.out {
+            if let Some(unit) = context.find_unit(militia.unit).filter(|unit| unit.health() > 0)
+                && within(cell, unit.cell(), reach)
+            {
+                let distance = (unit.cell().x - cell.x).abs().max((unit.cell().y - cell.y).abs());
+                if nearest.is_none_or(|(best, _)| distance < best) {
+                    nearest = Some((distance, unit.id()));
+                }
+            }
+        }
+    }
+    nearest.map(|(_, id)| id)
+}
+
+// The city's walkers raiders attack (decision Q14): anyone walking its streets and land, militia
+// among them, but not raiders, the fallen, ships or animals.
 pub fn is_city_walker(unit: &Unit) -> bool {
     !matches!(
         unit.config().key(),
@@ -653,6 +685,42 @@ pub fn fall(context: &SimContextMut, unit_id: UnitId, raid: Option<usize>) {
     }
 
     if unit.is(UnitConfigKey::Fallen) {
+        return;
+    }
+
+    // A militiaman (decision Q16, as any walker): a resident lost from his household and his garrison
+    // a worker, and one fewer trained; he lies where he fell, in his own fall, for a while.
+    if super::militia::is_militia_key(unit.config().key()) {
+        let origin = walker_origin(context, unit);
+        let lost = lose_resident(context, origin);
+        if let Some(garrison) = context.defence_mut().garrison_of_mut(unit_id)
+            && let Some(index) = garrison.out.iter().position(|militia| militia.unit == unit_id)
+        {
+            let militia = garrison.out.remove(index);
+            let trained = garrison.trained_mut(militia.kind);
+            *trained = trained.saturating_sub(1);
+            garrison.fallen += 1;
+        }
+        if let Some(raid_index) = raid
+            && let Some(raid) = context.defence_mut().under_way_mut().get_mut(raid_index)
+        {
+            raid.losses.militia_killed += 1;
+            raid.losses.residents_lost += u32::from(lost);
+        }
+        if lost {
+            let month = context.calendar().ordinal_month();
+            context.risks_mut().record_disaster(Disaster::Deaths(1), month);
+        }
+        log::info!(
+            log::channel!("defence"),
+            "A {} of the militia fell at {cell}{}.",
+            unit.name().to_lowercase(),
+            if lost { ", a resident lost" } else { "" }
+        );
+        let task_id = context.task_manager_mut().new_task(UnitTaskFallen::new(rules.fallen_secs));
+        unit.clear_inventory();
+        unit.assign_task(context.task_manager_mut(), task_id);
+        unit.fall_down(context);
         return;
     }
 
@@ -704,6 +772,7 @@ fn walker_origin(context: &SimContextMut, unit: &Unit) -> Option<BuildingKindAnd
         .or_else(|| unit.current_task_as::<UnitTaskFetchFromStorage>(tasks).map(|task| task.origin_building))
         .or_else(|| unit.current_task_as::<UnitTaskHarvestWood>(tasks).map(|task| task.origin_building))
         .or_else(|| unit.current_task_as::<UnitTaskRespond>(tasks).map(|task| task.origin_building))
+        .or_else(|| unit.current_task_as::<UnitTaskDefend>(tasks).map(|task| task.origin_building))
         .filter(|origin| context.find_building(origin.kind, origin.id).is_some())
 }
 

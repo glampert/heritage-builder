@@ -1,0 +1,1746 @@
+{
+  "realm": "shared",
+  "palette": "viet",
+  "density": 8,
+  "notes": "The militia (docs/plans/defence.md, Phase 4), in Đại Long's look for every realm (Q11): the garrison (2x2), the fortress (3x3) and the weapons workshop (2x2), rendered as the services are; the spearman and the archer, whole units from Blender as the raider is (catalog/raids.json), their feet on the cell's centre.",
+  "entries": [
+    {
+      "tile": "garrison",
+      "recipe": "garrison",
+      "tile_set": {
+        "cost": 40,
+        "materials": {
+          "Wood": 8,
+          "Bricks": 6
+        },
+        "upkeep": 8,
+        "construction": "Civic",
+        "sector": "Defence"
+      },
+      "notes": "Defence Phase 4: a staffed garrison (service config 'Garrison') training spearmen, each with a weapon from its stock, who come out to raiders within its reach (crate::defence::militia)."
+    },
+    {
+      "tile": "fortress",
+      "recipe": "city_fortress",
+      "tile_set": {
+        "cost": 90,
+        "materials": {
+          "Wood": 10,
+          "Bricks": 16,
+          "RoofTiles": 4
+        },
+        "upkeep": 16,
+        "construction": "Grand",
+        "sector": "Defence"
+      },
+      "notes": "Defence Phase 4: a staffed fortress (service config 'Fortress') training spearmen and archers, each with a weapon from its stock (crate::defence::militia). Its recipe is city_fortress: the older 'fortress' recipes are the pipeline's first studies, on their own camera."
+    },
+    {
+      "tile": "weapons_workshop",
+      "recipe": "weapons_workshop",
+      "tile_set": {
+        "cost": 15,
+        "materials": {
+          "Wood": 4,
+          "Bricks": 4
+        },
+        "upkeep": 4,
+        "construction": "Basic",
+        "sector": "IndustryAndResources"
+      },
+      "notes": "Defence Phase 4: a workshop (producer config 'Weapons Workshop') making weapons from metal and wood, for the garrisons and fortresses (decision Q2)."
+    },
+    {
+      "tile": "militia",
+      "category": "units",
+      "recipe": "militia",
+      "tile_set": {
+        "occludes_terrain": false
+      },
+      "validate": {
+        "ground": false
+      },
+      "variations": [
+        {
+          "name": "idle_ne",
+          "seed": 1,
+          "params": {
+            "facing": "ne"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_se",
+          "seed": 2,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_n",
+          "seed": 3,
+          "params": {
+            "facing": "n"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_s",
+          "seed": 4,
+          "params": {
+            "facing": "s"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_e",
+          "seed": 5,
+          "params": {
+            "facing": "e"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_ne",
+          "seed": 6,
+          "params": {
+            "facing": "ne"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_se",
+          "seed": 7,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_n",
+          "seed": 8,
+          "params": {
+            "facing": "n"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_s",
+          "seed": 9,
+          "params": {
+            "facing": "s"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_e",
+          "seed": 10,
+          "params": {
+            "facing": "e"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "strike_ne",
+          "seed": 11,
+          "params": {
+            "facing": "ne"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "strike": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "strike": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "strike": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "strike": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "strike_se",
+          "seed": 12,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "strike": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "strike": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "strike": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "strike": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "strike_n",
+          "seed": 13,
+          "params": {
+            "facing": "n"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "strike": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "strike": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "strike": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "strike": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "strike_s",
+          "seed": 14,
+          "params": {
+            "facing": "s"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "strike": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "strike": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "strike": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "strike": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "strike_e",
+          "seed": 15,
+          "params": {
+            "facing": "e"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "strike": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "strike": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "strike": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "strike": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "fall",
+          "seed": 16,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "fall": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "fall": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "fall": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "fall": 3
+              }
+            }
+          ]
+        }
+      ],
+      "unit": {
+        "iso_offset": {
+          "x": 0,
+          "y": 16
+        },
+        "anim_sets": [
+          {
+            "name": "idle",
+            "duration": 1.0,
+            "frames_source": {
+              "CopyAllFrom": "idle_se"
+            }
+          },
+          {
+            "name": "idle_ne",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_nw",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "idle_ne"
+            }
+          },
+          {
+            "name": "idle_se",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_sw",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "idle_se"
+            }
+          },
+          {
+            "name": "idle_n",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_s",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_e",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_w",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "idle_e"
+            }
+          },
+          {
+            "name": "walk_ne",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_nw",
+            "duration": 0.6,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "walk_ne"
+            }
+          },
+          {
+            "name": "walk_se",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_sw",
+            "duration": 0.6,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "walk_se"
+            }
+          },
+          {
+            "name": "walk_n",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_s",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_e",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_w",
+            "duration": 0.6,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "walk_e"
+            }
+          },
+          {
+            "name": "strike_ne",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "strike_nw",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "strike_ne"
+            }
+          },
+          {
+            "name": "strike_se",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "strike_sw",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "strike_se"
+            }
+          },
+          {
+            "name": "strike_n",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "strike_s",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "strike_e",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "strike_w",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "strike_e"
+            }
+          },
+          {
+            "name": "fall",
+            "duration": 0.6,
+            "looping": false,
+            "frames_source": {
+              "Files": 4
+            }
+          }
+        ]
+      },
+      "notes": "Defence Phase 4: the spearman (unit config 'Militia'): walk, idle and strike (his spear's thrust) in the five directions rendered, the others mirrored, and his fall, played once."
+    },
+    {
+      "tile": "archer",
+      "category": "units",
+      "recipe": "archer",
+      "tile_set": {
+        "occludes_terrain": false
+      },
+      "validate": {
+        "ground": false
+      },
+      "variations": [
+        {
+          "name": "idle_ne",
+          "seed": 1,
+          "params": {
+            "facing": "ne"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_se",
+          "seed": 2,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_n",
+          "seed": 3,
+          "params": {
+            "facing": "n"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_s",
+          "seed": 4,
+          "params": {
+            "facing": "s"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_e",
+          "seed": 5,
+          "params": {
+            "facing": "e"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_ne",
+          "seed": 6,
+          "params": {
+            "facing": "ne"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_se",
+          "seed": 7,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_n",
+          "seed": 8,
+          "params": {
+            "facing": "n"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_s",
+          "seed": 9,
+          "params": {
+            "facing": "s"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_e",
+          "seed": 10,
+          "params": {
+            "facing": "e"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "shoot_ne",
+          "seed": 11,
+          "params": {
+            "facing": "ne"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "shoot": 2
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "shoot": 3
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "shoot": 3
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "shoot": 0
+              }
+            }
+          ]
+        },
+        {
+          "name": "shoot_se",
+          "seed": 12,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "shoot": 2
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "shoot": 3
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "shoot": 3
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "shoot": 0
+              }
+            }
+          ]
+        },
+        {
+          "name": "shoot_n",
+          "seed": 13,
+          "params": {
+            "facing": "n"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "shoot": 2
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "shoot": 3
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "shoot": 3
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "shoot": 0
+              }
+            }
+          ]
+        },
+        {
+          "name": "shoot_s",
+          "seed": 14,
+          "params": {
+            "facing": "s"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "shoot": 2
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "shoot": 3
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "shoot": 3
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "shoot": 0
+              }
+            }
+          ]
+        },
+        {
+          "name": "shoot_e",
+          "seed": 15,
+          "params": {
+            "facing": "e"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "shoot": 2
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "shoot": 3
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "shoot": 3
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "shoot": 0
+              }
+            }
+          ]
+        },
+        {
+          "name": "fall",
+          "seed": 16,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "fall": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "fall": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "fall": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "fall": 3
+              }
+            }
+          ]
+        }
+      ],
+      "unit": {
+        "iso_offset": {
+          "x": 0,
+          "y": 16
+        },
+        "anim_sets": [
+          {
+            "name": "idle",
+            "duration": 1.0,
+            "frames_source": {
+              "CopyAllFrom": "idle_se"
+            }
+          },
+          {
+            "name": "idle_ne",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_nw",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "idle_ne"
+            }
+          },
+          {
+            "name": "idle_se",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_sw",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "idle_se"
+            }
+          },
+          {
+            "name": "idle_n",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_s",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_e",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_w",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "idle_e"
+            }
+          },
+          {
+            "name": "walk_ne",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_nw",
+            "duration": 0.6,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "walk_ne"
+            }
+          },
+          {
+            "name": "walk_se",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_sw",
+            "duration": 0.6,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "walk_se"
+            }
+          },
+          {
+            "name": "walk_n",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_s",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_e",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_w",
+            "duration": 0.6,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "walk_e"
+            }
+          },
+          {
+            "name": "shoot_ne",
+            "duration": 0.5,
+            "looping": false,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "shoot_nw",
+            "duration": 0.5,
+            "looping": false,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "shoot_ne"
+            }
+          },
+          {
+            "name": "shoot_se",
+            "duration": 0.5,
+            "looping": false,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "shoot_sw",
+            "duration": 0.5,
+            "looping": false,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "shoot_se"
+            }
+          },
+          {
+            "name": "shoot_n",
+            "duration": 0.5,
+            "looping": false,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "shoot_s",
+            "duration": 0.5,
+            "looping": false,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "shoot_e",
+            "duration": 0.5,
+            "looping": false,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "shoot_w",
+            "duration": 0.5,
+            "looping": false,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "shoot_e"
+            }
+          },
+          {
+            "name": "fall",
+            "duration": 0.6,
+            "looping": false,
+            "frames_source": {
+              "Files": 4
+            }
+          }
+        ]
+      },
+      "notes": "Defence Phase 4: the militia archer (unit config 'Archer'): walk, idle and shoot in the five directions rendered, the others mirrored, and his fall, played once. A shot is played once from its first frame for each arrow (Unit::shoot_toward): at full draw, loosed, loosed again, and nocked, held until the next."
+    }
+  ]
+}

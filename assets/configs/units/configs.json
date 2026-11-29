@@ -117,6 +117,22 @@
       "tile_def_name": "fallen",
       "traversable_node_kinds": "EmptyLand | Road | VacantLot | SettlersSpawnPoint",
       "movement_speed": 1.0
+    },
+    {
+      "name": "Militia",
+      "tile_def_name": "militia",
+      "traversable_node_kinds": "EmptyLand | Road | VacantLot | SettlersSpawnPoint",
+      "movement_speed": 2.0,
+      "max_health": 120,
+      "damage": 25,
+      "strike_secs": 1.0
+    },
+    {
+      "name": "Archer",
+      "tile_def_name": "archer",
+      "traversable_node_kinds": "EmptyLand | Road | VacantLot | SettlersSpawnPoint",
+      "movement_speed": 1.9,
+      "max_health": 80
     }
   ]
 }

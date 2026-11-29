@@ -1,5 +1,5 @@
 // The city's defence (docs/plans/defence.md): its walls and gatehouses, raids (`raids`), towers and
-// the watchtower (`towers`); defenders with the plan's later phases. The state is
+// the watchtower (`towers`), and the garrisons' and fortresses' militia (`militia`). The state is
 // sim::defence::CityDefence.
 //
 // Walls (Phase 1, tile::wall): pieces drawn with the road tool in three tiers, each with a
@@ -19,6 +19,7 @@ use engine::{
     },
 };
 
+pub mod militia;
 pub mod raids;
 pub mod towers;
 

@@ -515,13 +515,18 @@ impl Simulation {
             self.cmds.execute(&context);
         }
 
-        // The raids under way: the towers shoot (crate::defence::towers), raiders come in and act
-        // where they stand, raiders and walkers fall, gates shut and open (crate::defence::raids).
-        if !self.defence.under_way().is_empty() {
+        // The garrisons train their militia, who come out to raiders in reach and fight them
+        // (crate::defence::militia); then, while raids are under way, the towers shoot
+        // (crate::defence::towers), raiders come in and act where they stand, raiders and walkers
+        // fall, gates shut and open (crate::defence::raids).
+        {
             // SAFETY: as above; the context is dropped at the end of this block.
             let context = unsafe { self.aliased_context_mut(delta_time_secs, tile_map, world, false) };
-            crate::defence::towers::step(&context, delta_time_secs);
-            crate::defence::raids::step(&context, delta_time_secs);
+            crate::defence::militia::step(&context, delta_time_secs);
+            if !context.defence().under_way().is_empty() {
+                crate::defence::towers::step(&context, delta_time_secs);
+                crate::defence::raids::step(&context, delta_time_secs);
+            }
         }
 
         // The houses' workers handed to the employers by the sectors' priorities, every

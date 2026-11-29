@@ -332,6 +332,21 @@ impl Unit {
         self.direction = UnitDirection::Idle;
     }
 
+    // Faces `toward` and plays its shot there from its first frame (an archer's, each arrow:
+    // docs/plans/defence.md, §5), else its strike, else stands.
+    pub fn shoot_toward(&mut self, context: &SimContextMut, toward: Cell) {
+        let direction = if toward == self.map_cell { UnitDirection::SE } else { direction_between(self.map_cell, toward) };
+        let tile = self.find_tile_mut(context);
+        if self.anim_sets.set_anim(tile, UnitAnimSets::shoot_for_direction(direction))
+            || self.anim_sets.set_anim(tile, UnitAnimSets::strike_for_direction(direction))
+        {
+            tile.restart_anim();
+        } else {
+            self.anim_sets.set_anim(tile, UnitAnimSets::IDLE);
+        }
+        self.direction = UnitDirection::Idle;
+    }
+
     // Falls: its fall played once, lying on its last frame (or its idle, without one).
     pub fn fall_down(&mut self, context: &SimContextMut) {
         self.follow_path(None);

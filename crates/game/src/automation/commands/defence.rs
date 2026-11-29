@@ -9,22 +9,26 @@ use crate::{
     automation::{CommandContext, CommandDef, CommandError, CommandResult, ParamDef, done, parse_params},
     building::BuildingKind,
     config::GameConfigs,
-    defence::{raids, towers},
+    defence::{militia, raids, towers},
     session::GameSession,
-    sim::defence::{
-        Arrow,
-        ArrowFrom,
-        MapSide,
-        RaidFrom,
-        RaidKind,
-        RaidLosses,
-        RaidRecord,
-        RaidUnderWay,
-        ScheduledRaid,
-        WallCondition,
+    sim::{
+        defence::{
+            Arrow,
+            ArrowFrom,
+            MapSide,
+            MilitiaKind,
+            RaidFrom,
+            RaidKind,
+            RaidLosses,
+            RaidRecord,
+            RaidUnderWay,
+            ScheduledRaid,
+            WallCondition,
+        },
+        resources::ResourceKind,
     },
     tile::wall,
-    unit::task::UnitTaskRaid,
+    unit::task::{UnitTaskDefend, UnitTaskRaid},
 };
 
 pub(super) const COMMANDS: &[CommandDef] = &[
@@ -41,8 +45,11 @@ pub(super) const COMMANDS: &[CommandDef] = &[
                damaged, repaired: the ordinal month a builder last mended it), and the gatehouses (the same, and \
                closed); the towers (cell, tier: the look of its walls, working, reload_secs, loosed, \
                hits, kills, range), the watchtowers \
-               (cell, working, side) and the sides watched, the arrows in flight (from, target, start and end \
-               in cells, secs, flight_secs, progress) and how many raiders the minimap tracks.",
+               (cell, working, side) and the sides watched, the arrows in flight (from: a tower or an archer, \
+               target, start and end in cells, secs, flight_secs, progress), how many raiders the minimap \
+               tracks, and the garrisons and fortresses (cell, kind, ready, reach, spearmen and archers trained \
+               and their caps, at_home, those out: id, kind, cell, health, state, foe; train_secs, rest_secs, \
+               weapons in stock, fallen, loosed, hits, kills).",
         params: &[],
         run: cmd_state,
     },
@@ -68,8 +75,9 @@ pub(super) const COMMANDS: &[CommandDef] = &[
     CommandDef {
         name: "defence.set",
         help: "Turn a custom game's random raids on or off (the next drawn afresh), move a scheduled raid to \
-               arrive in N months (its warning as far ahead as before), set a unit's health (0 to its max), or a \
-               wall piece's condition (0 to its strength; 0 breaches it: a gap of bare dirt). Reports \
+               arrive in N months (its warning as far ahead as before), set a unit's health (0 to its max), a \
+               wall piece's condition (0 to its strength; 0 breaches it: a gap of bare dirt), or the spearmen \
+               and archers a garrison or fortress has trained (up to its numbers; those out stay out). Reports \
                defence.state, with the unit's health and max if one was given.",
         params: &[
             ParamDef { name: "random_raids", kind: "bool", required: false, help: "Whether raids come at random." },
@@ -79,6 +87,14 @@ pub(super) const COMMANDS: &[CommandDef] = &[
             ParamDef { name: "health", kind: "int", required: false, help: "Its health, 0 to its max." },
             ParamDef { name: "cell", kind: "cell", required: false, help: "A wall piece's cell. Needs condition." },
             ParamDef { name: "condition", kind: "number", required: false, help: "Its condition, 0 to its strength." },
+            ParamDef {
+                name: "garrison",
+                kind: "cell",
+                required: false,
+                help: "A garrison's or fortress's cell (any of its cells). With spearmen and/or archers.",
+            },
+            ParamDef { name: "spearmen", kind: "int", required: false, help: "Its spearmen trained, 0 to its number." },
+            ParamDef { name: "archers", kind: "int", required: false, help: "Its archers trained, 0 to its number." },
         ],
         run: cmd_set,
     },
@@ -231,7 +247,63 @@ fn state_json(context: &CommandContext) -> Value {
         "watched": watched_json(session),
         "arrows": defence.arrows().iter().map(arrow_json).collect::<Vec<_>>(),
         "tracks": defence.tracks().len(),
+        "garrisons": garrisons_json(session),
     })
+}
+
+// The garrisons and fortresses: their militia trained and at home, those out on the map, their
+// numbers, training, weapons in stock and tally.
+fn garrisons_json(session: &GameSession) -> Vec<Value> {
+    let rules = &GameConfigs::get().sim.defence;
+    let defence = session.sim().defence();
+    let tasks = session.sim().task_manager();
+    let mut garrisons = Vec::new();
+    session.world().for_each_building(militia::GARRISON_BUILDINGS, |building| {
+        let cell = building.base_cell();
+        let state = defence.garrison_at(cell);
+        let (spearmen_cap, archers_cap) = militia::caps(building.kind(), rules);
+        let out: Vec<Value> = state
+            .map(|state| state.out.as_slice())
+            .unwrap_or_default()
+            .iter()
+            .map(|militia| {
+                let unit = session.world().find_unit(militia.unit);
+                let task = unit.and_then(|unit| unit.current_task_as::<UnitTaskDefend>(tasks));
+                json!({
+                    "id": ObjectId::Unit(militia.unit).to_json(),
+                    "kind": militia.kind.name(),
+                    "cell": unit.map(|unit| cell_json(unit.cell())),
+                    "health": unit.map(|unit| unit.health()),
+                    "state": task.map(|task| format!("{:?}", task.state)),
+                    "foe": task.and_then(|task| task.foe).map(|foe| ObjectId::Unit(foe).to_json()),
+                })
+            })
+            .collect();
+        garrisons.push(json!({
+            "cell": cell_json(cell),
+            "kind": if building.is(BuildingKind::Fortress) { "fortress" } else { "garrison" },
+            "ready": !building.is_under_construction()
+                && !building.is_burning()
+                && !building.is_paused()
+                && building.has_min_required_workers(),
+            "reach": crate::building::config::BuildingConfigs::get().find_service_config(building.kind()).effect_radius,
+            "spearmen": state.map_or(0, |state| state.spearmen),
+            "archers": state.map_or(0, |state| state.archers),
+            "spearmen_cap": spearmen_cap,
+            "archers_cap": archers_cap,
+            "at_home": state.map_or(0, |state| state.at_home(MilitiaKind::Spearman) + state.at_home(MilitiaKind::Archer)),
+            "out": out,
+            "train_secs": state.map_or(0.0, |state| state.train_secs),
+            "rest_secs": state.map_or(0.0, |state| state.rest_secs),
+            "weapons": building.available_resources(ResourceKind::Weapons),
+            "fallen": state.map_or(0, |state| state.fallen),
+            "loosed": state.map_or(0, |state| state.loosed),
+            "hits": state.map_or(0, |state| state.hits),
+            "kills": state.map_or(0, |state| state.kills),
+        }));
+        true
+    });
+    garrisons
 }
 
 fn towers_json(session: &GameSession) -> Vec<Value> {
@@ -283,9 +355,14 @@ fn watched_json(session: &GameSession) -> Vec<&'static str> {
 }
 
 fn arrow_json(arrow: &Arrow) -> Value {
-    let ArrowFrom::Tower(cell) = arrow.from;
+    let from = match arrow.from {
+        ArrowFrom::Tower(cell) => json!({"tower": cell_json(cell)}),
+        ArrowFrom::Archer { garrison, unit } => {
+            json!({"archer": ObjectId::Unit(unit).to_json(), "garrison": cell_json(garrison)})
+        }
+    };
     json!({
-        "from": {"tower": cell_json(cell)},
+        "from": from,
         "target": ObjectId::Unit(arrow.target).to_json(),
         "start": arrow.start,
         "end": arrow.end,
@@ -319,6 +396,9 @@ fn cmd_set(context: &mut CommandContext, params: Value) -> CommandResult {
         health: Option<u16>,
         cell: Option<CellParam>,
         condition: Option<f32>,
+        garrison: Option<CellParam>,
+        spearmen: Option<u32>,
+        archers: Option<u32>,
     }
 
     let params: Params = parse_params(params)?;
@@ -376,8 +456,46 @@ fn cmd_set(context: &mut CommandContext, params: Value) -> CommandResult {
         _ => None,
     };
 
+    if params.garrison.is_some() != (params.spearmen.is_some() || params.archers.is_some()) {
+        return Err(CommandError::invalid_params("garrison goes with spearmen and/or archers."));
+    }
+    let garrison = match &params.garrison {
+        Some(cell) => {
+            let cell = cell.0;
+            context.require_cell_in_map(cell)?;
+            let Some(building) = context
+                .session
+                .world()
+                .find_building_for_cell(cell, context.session.tile_map())
+                .filter(|building| building.is(militia::GARRISON_BUILDINGS))
+            else {
+                return Err(CommandError::not_found(format!("No garrison or fortress at {cell}.")));
+            };
+            let (spearmen_cap, archers_cap) = militia::caps(building.kind(), &GameConfigs::get().sim.defence);
+            for (name, count, cap) in [("spearmen", params.spearmen, spearmen_cap), ("archers", params.archers, archers_cap)]
+            {
+                if let Some(count) = count
+                    && count > cap
+                {
+                    return Err(CommandError::invalid_params(format!("{name} must be from 0 to {cap}, got {count}.")));
+                }
+            }
+            Some(building.base_cell())
+        }
+        None => None,
+    };
+
     let now = now_month(context);
     let rules = &GameConfigs::get().sim.defence;
+    if let Some(cell) = garrison {
+        let state = context.session.sim_mut().defence_mut().garrison_mut(cell);
+        if let Some(count) = params.spearmen {
+            state.spearmen = count;
+        }
+        if let Some(count) = params.archers {
+            state.archers = count;
+        }
+    }
     if let Some(on) = params.random_raids {
         context.session.sim_mut().set_random_raids(on, now, rules);
     }

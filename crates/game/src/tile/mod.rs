@@ -1203,6 +1203,13 @@ impl Tile {
         self.anim_state().anim_set_index as usize
     }
 
+    // Plays the current anim set again from its first frame (an archer's shot, each arrow).
+    pub fn restart_anim(&mut self) {
+        let anim_state = self.anim_state_mut();
+        anim_state.frame_index = 0;
+        anim_state.frame_play_time_secs = 0.0;
+    }
+
     #[inline]
     pub fn anim_frame_index(&self) -> usize {
         self.anim_state().frame_index as usize

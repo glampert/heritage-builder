@@ -33,6 +33,7 @@ use crate::{
         task::{
             Emergency,
             UnitTaskArchetype,
+            UnitTaskDefendState,
             UnitTaskFetchState,
             UnitTaskRespondState,
             UnitTaskShip,
@@ -271,6 +272,18 @@ impl Doing {
                     };
                     ("status.answering", line, ErrandIcon::Walker, origin)
                 }
+            }
+            UnitTaskArchetype::UnitTaskDefend(task) => {
+                let origin = Some(task.garrison);
+                let (word, key) = match task.state {
+                    UnitTaskDefendState::Fighting => ("status.fighting", "errand.militia_fighting"),
+                    UnitTaskDefendState::Shooting => ("status.fighting", "errand.militia_shooting"),
+                    UnitTaskDefendState::Returning => ("status.going_home", "errand.militia_returning"),
+                    UnitTaskDefendState::Seeking | UnitTaskDefendState::Closing => {
+                        ("status.defending", "errand.militia_closing")
+                    }
+                };
+                (word, tf(key, &[("who", &who)]), ErrandIcon::Walker, origin)
             }
             UnitTaskArchetype::UnitTaskHarvestWood(task) => (
                 "status.gathering",

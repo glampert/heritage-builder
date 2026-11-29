@@ -14,6 +14,7 @@ use crate::{
 };
 
 mod common;
+mod defend;
 mod deliver;
 mod despawn;
 mod fetch;
@@ -29,6 +30,7 @@ mod state_machine;
 mod trade;
 
 pub use common::*;
+pub use defend::*;
 pub use deliver::*;
 pub use despawn::*;
 pub use fetch::*;
@@ -91,6 +93,7 @@ pub enum UnitTaskArchetype {
     UnitTaskShip(UnitTaskShip),
     UnitTaskRaid(UnitTaskRaid),
     UnitTaskFallen(UnitTaskFallen),
+    UnitTaskDefend(UnitTaskDefend),
 }
 
 // Dispatches a method call to the wrapped concrete task, for every variant.
@@ -110,6 +113,7 @@ macro_rules! archetype_dispatch {
             UnitTaskArchetype::UnitTaskShip($task) => $body,
             UnitTaskArchetype::UnitTaskRaid($task) => $body,
             UnitTaskArchetype::UnitTaskFallen($task) => $body,
+            UnitTaskArchetype::UnitTaskDefend($task) => $body,
         }
     };
 }
@@ -175,4 +179,5 @@ archetype_from!(
     UnitTaskShip,
     UnitTaskRaid,
     UnitTaskFallen,
+    UnitTaskDefend,
 );

@@ -50,11 +50,22 @@ impl UnitAnimSets {
     pub const STRIKE_E: UnitAnimSetKey = UnitAnimSetKey::from_str("strike_e");
     pub const STRIKE_W: UnitAnimSetKey = UnitAnimSetKey::from_str("strike_w");
 
+    // An archer drawing his bow and loosing, facing what he shoots (docs/plans/defence.md, §5).
+    pub const SHOOT_NE: UnitAnimSetKey = UnitAnimSetKey::from_str("shoot_ne");
+    pub const SHOOT_NW: UnitAnimSetKey = UnitAnimSetKey::from_str("shoot_nw");
+    pub const SHOOT_SE: UnitAnimSetKey = UnitAnimSetKey::from_str("shoot_se");
+    pub const SHOOT_SW: UnitAnimSetKey = UnitAnimSetKey::from_str("shoot_sw");
+    pub const SHOOT_N: UnitAnimSetKey = UnitAnimSetKey::from_str("shoot_n");
+    pub const SHOOT_S: UnitAnimSetKey = UnitAnimSetKey::from_str("shoot_s");
+    pub const SHOOT_E: UnitAnimSetKey = UnitAnimSetKey::from_str("shoot_e");
+    pub const SHOOT_W: UnitAnimSetKey = UnitAnimSetKey::from_str("shoot_w");
+
     // A fighter falling, played once, lying on its last frame.
     pub const FALL: UnitAnimSetKey = UnitAnimSetKey::from_str("fall");
 
-    // Every set the game plays by name, with the direction a walk, directional idle or strike faces.
-    const KNOWN: [(UnitAnimSetKey, UnitDirection); 26] = [
+    // Every set the game plays by name, with the direction a walk, directional idle, strike or shot
+    // faces.
+    const KNOWN: [(UnitAnimSetKey, UnitDirection); 34] = [
         (Self::IDLE, UnitDirection::Idle),
         (Self::IDLE_NE, UnitDirection::NE),
         (Self::IDLE_NW, UnitDirection::NW),
@@ -80,6 +91,14 @@ impl UnitAnimSets {
         (Self::STRIKE_S, UnitDirection::S),
         (Self::STRIKE_E, UnitDirection::E),
         (Self::STRIKE_W, UnitDirection::W),
+        (Self::SHOOT_NE, UnitDirection::NE),
+        (Self::SHOOT_NW, UnitDirection::NW),
+        (Self::SHOOT_SE, UnitDirection::SE),
+        (Self::SHOOT_SW, UnitDirection::SW),
+        (Self::SHOOT_N, UnitDirection::N),
+        (Self::SHOOT_S, UnitDirection::S),
+        (Self::SHOOT_E, UnitDirection::E),
+        (Self::SHOOT_W, UnitDirection::W),
         (Self::FALL, UnitDirection::Idle),
     ];
 
@@ -94,6 +113,20 @@ impl UnitAnimSets {
             UnitDirection::S => Self::STRIKE_S,
             UnitDirection::E => Self::STRIKE_E,
             UnitDirection::W => Self::STRIKE_W,
+        }
+    }
+
+    // The shot set facing `direction` (an idle unit's: SE).
+    pub fn shoot_for_direction(direction: UnitDirection) -> UnitAnimSetKey {
+        match direction {
+            UnitDirection::NE => Self::SHOOT_NE,
+            UnitDirection::NW => Self::SHOOT_NW,
+            UnitDirection::SE | UnitDirection::Idle => Self::SHOOT_SE,
+            UnitDirection::SW => Self::SHOOT_SW,
+            UnitDirection::N => Self::SHOOT_N,
+            UnitDirection::S => Self::SHOOT_S,
+            UnitDirection::E => Self::SHOOT_E,
+            UnitDirection::W => Self::SHOOT_W,
         }
     }
 

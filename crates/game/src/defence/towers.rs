@@ -142,17 +142,18 @@ fn nearest_raider_in_range(context: &SimContext, cell: Cell, rules: &DefenceRule
 fn loose_from_tower(context: &SimContextMut, cell: Cell, target: UnitId, rules: &DefenceRules) -> bool {
     let start = CellF32::from_integer_cell(cell);
     let start_px = context.tile_map().elevation().centre_height(cell) * LEVEL_STEP_PX + rules.tower_top_px;
-    loose(context, ArrowFrom::Tower(cell), start, start_px, target, rules)
+    loose(context, ArrowFrom::Tower(cell), start, start_px, target, rules.arrow_damage, rules)
 }
 
-// Looses an arrow from `start` (`start_px` high) at `target`, aimed where it will be as the arrow
-// lands. False if the target is gone or fallen.
+// Looses an arrow from `start` (`start_px` high) at `target`, taking `damage` if it hits, aimed where
+// the target will be as the arrow lands. False if the target is gone or fallen.
 pub fn loose(
     context: &SimContextMut,
     from: ArrowFrom,
     start: CellF32,
     start_px: f32,
     target: UnitId,
+    damage: u16,
     rules: &DefenceRules,
 ) -> bool {
     let Some(unit) = context.find_unit(target).filter(|unit| unit.health() > 0) else {
@@ -174,7 +175,7 @@ pub fn loose(
         end_px,
         flight_secs: distance(start, aim) / speed,
         secs: 0.0,
-        damage: rules.arrow_damage,
+        damage,
     });
     true
 }
@@ -213,12 +214,25 @@ fn land(context: &SimContextMut, arrow: &Arrow, rules: &DefenceRules) {
     let health = target.health().saturating_sub(arrow.damage);
     target.set_health(health);
 
-    let ArrowFrom::Tower(cell) = arrow.from;
-    let tower = context.defence_mut().tower_mut(cell, rules);
-    tower.hits += 1;
-    if health == 0 {
-        tower.kills += 1;
-        log::info!(log::channel!("defence"), "The tower at {cell} brought down a raider.");
+    match arrow.from {
+        ArrowFrom::Tower(cell) => {
+            let tower = context.defence_mut().tower_mut(cell, rules);
+            tower.hits += 1;
+            if health == 0 {
+                tower.kills += 1;
+                log::info!(log::channel!("defence"), "The tower at {cell} brought down a raider.");
+            }
+        }
+        // A militia archer's: his fortress's tally, while it stands.
+        ArrowFrom::Archer { garrison, .. } => {
+            if let Some(state) = context.defence_mut().garrison_at_mut(garrison) {
+                state.hits += 1;
+                if health == 0 {
+                    state.kills += 1;
+                    log::info!(log::channel!("defence"), "An archer of {garrison} brought down a raider.");
+                }
+            }
+        }
     }
 }
 

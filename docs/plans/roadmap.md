@@ -277,7 +277,7 @@ These get their own plans when Phase 2 begins:
 - **Elite housing:** the second housing track and elite lots (GDD 5.2.1).
 - **Monuments and guilds:** staged construction with materials delivered and guild workers; the Temple of Learning and the Imperial Citadel (GDD 5.15).
 - **New walkers** (militia, raiders, caravans) use 8-way movement (U) and get all 8 directions of art from the start.
-- **Defence and attacks** (milestone D, [defence.md](defence.md): planned 2026-11-28; in progress: Phase 0, the data and save v20; Phase 1, walls and gatehouses; Phase 2, raids and raiders; Phase 3, towers, arrows and the watchtower, save v21, done 2026-11-29):
+- **Defence and attacks** (milestone D, [defence.md](defence.md): planned 2026-11-28; in progress: Phase 0, the data and save v20; Phase 1, walls and gatehouses; Phase 2, raids and raiders; Phase 3, towers, arrows and the watchtower, save v21; Phase 4, garrisons, fortresses, militia and weapons, save v22, done 2026-11-29):
   - walls, gatehouses, moats, towers, watchtowers and fortresses with automatic militia, and the weapons workshop;
   - attacker AI, raids, warnings and damage (GDD 5.16);
   - plunder: losing a tax office to an attack takes gold from the city treasury (decided in [finance.md](finance.md));
@@ -331,6 +331,7 @@ Bumps should be grouped where milestones land close together. Each bump needs a 
 | 19 | The sectors' labour order and the allocation's clock (`sim.labour`), each building's `paused` (its own worker timer gone), a store's runner and errand clock | M11 | Done (Phase 2) |
 | 20 | The city's defence (`sim.defence`: random raids, raids scheduled, under way and logged, the walls' condition) and each unit's `health` | D | Done (Phase 0) |
 | 21 | The towers' reload and tally and the arrows in flight (`sim.defence.towers`, `arrows`) | D | Done (Phase 3) |
+| 22 | The garrisons' and fortresses' militia (`sim.defence.garrisons`: trained, out, training, tally) | D | Done (Phase 4) |
 
 ## Conventions for every milestone
 
