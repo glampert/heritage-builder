@@ -57,7 +57,8 @@ pub struct UnitConfig {
     pub movement_speed: f32, // in tiles per second.
 
     // A flying unit (the bird) follows a path made for it over whatever lies below: UnitNavigation
-    // stops it only where its next cell is of no kind it crosses, and every step takes it as long,
+    // stops it only where its next cell is of no kind at all (off the map's tiles), whatever its
+    // traversable kinds, so it flies over walls and fields too, and every step takes it as long,
     // diagonal or not, ramp or not (docs/plans/unit-movement.md, Q7).
     #[serde(default)]
     pub flies: bool,

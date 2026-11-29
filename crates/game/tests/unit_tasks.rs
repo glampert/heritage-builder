@@ -1,7 +1,15 @@
 use common::{callback::Callback, coords::Cell, mem::SingleThreadStatic, time::Seconds};
 use game::{
-    building::{Building, BuildingKind, BuildingKindAndId, BuildingTileInfo, config::BuildingConfigs},
+    building::{
+        Building,
+        BuildingKind,
+        BuildingKindAndId,
+        BuildingTileInfo,
+        config::BuildingConfigs,
+        construction::ConstructionMode,
+    },
     debug::{game_object_debug::GameObjectDebugVarRef, preset_maps},
+    menu::{PlaceOrClearResult, TilePlacement},
     pathfind::{Node, NodeKind as PathNodeKind, Path, SearchResult},
     sim::{
         SimCmdQueue,
@@ -11,7 +19,12 @@ use game::{
         resources::{ResourceKind, ShoppingList, StockItem},
     },
     system::settlers::Settler,
-    tile::TileKind,
+    tile::{
+        TileKind,
+        TileMapLayerKind,
+        road::{self, RoadKind},
+        sets::{OBJECTS_FIELDS_CATEGORY, TileSets},
+    },
     unit::{
         Unit,
         UnitId,
@@ -105,6 +118,7 @@ fn main() {
         // Eight-way navigation (docs/plans/unit-movement.md, Phase 3)
         test_utils::test_fn!(test_diagonal_steps_take_root_two_as_long),
         test_utils::test_fn!(test_a_bird_flies_at_one_pace_over_anything),
+        test_utils::test_fn!(test_a_bird_flies_over_walls_and_fields),
         test_utils::test_fn!(test_a_building_beside_a_diagonal_step_blocks_it),
         test_utils::test_fn!(test_settler_walks_diagonally_to_a_lot),
         test_utils::test_fn!(test_settler_paths_again_round_a_building_beside_its_way),
@@ -1465,6 +1479,49 @@ fn test_a_bird_flies_at_one_pace_over_anything() {
     assert!(find_unit(&env, bird).cell() == path.last().unwrap().cell);
     let step = ticks_per_step(UnitConfigKey::Bird, 1.0);
     assert!(ticks.abs_diff(8 * step) <= 1, "8 steps of flight: {ticks} ticks, not {}", 8 * step);
+}
+
+// A bird flies over cells no walker crosses: a wall piece, a gatehouse and a rice field (each its
+// own node kind), and on to the end of its flight.
+fn test_a_bird_flies_over_walls_and_fields() {
+    let mut env = TestEnvironment::with_terrain(TestEnvironment::DEFAULT_MAP_SIZE, test_utils::find_terrain_def("grass"));
+    let start = Cell::new(8, 20);
+    let path = line_path(start, (1, 0), 10);
+    // A palisade across its way at x 10, a gatehouse in it at (10, 20); a farmstead and a field
+    // at (14, 20).
+    let segment = road::build_segment(&env.tile_map, Cell::new(10, 17), Cell::new(10, 23), RoadKind::Palisade);
+    assert!(segment.is_valid);
+    TilePlacement::place_road_segment(&env.new_sim_context(0.0), &segment, false).expect("the palisade");
+    let gatehouse = test_utils::find_building_def("gatehouse");
+    assert!(matches!(
+        TilePlacement::place(
+            &env.new_sim_context(0.0),
+            Cell::new(10, 20),
+            gatehouse,
+            false,
+            false,
+            ConstructionMode::Finished
+        ),
+        PlaceOrClearResult::PlacedTile(_)
+    ));
+    test_utils::spawn_building(&mut env, Cell::new(14, 22), "farmstead");
+    let field = TileSets::get()
+        .find_tile_def_by_name(TileMapLayerKind::Objects, OBJECTS_FIELDS_CATEGORY.string, "rice_field")
+        .expect("the rice field");
+    test_utils::place_tile_as_player(&mut env, Cell::new(14, 20), field);
+    let kind = |env: &TestEnvironment, x: i32| env.tile_map.graph().node_kind(Node::new(Cell::new(x, 20))).unwrap();
+    assert!(kind(&env, 14) == PathNodeKind::Field, "the field");
+    assert!(kind(&env, 10).intersects(PathNodeKind::Gate), "the gatehouse");
+    assert!(env.tile_map.graph().node_kind(Node::new(Cell::new(10, 19))) == Some(PathNodeKind::Wall), "a wall piece");
+
+    // Over the gatehouse, then over a wall piece one row along, and over the field.
+    for (row, path) in [(20, path.clone()), (19, line_path(Cell::new(8, 19), (1, 0), 10))] {
+        let bird = spawn_unit(&mut env, path[0].cell, UnitConfigKey::Bird);
+        env.world.find_unit_mut(bird).unwrap().follow_path(Some(&path));
+        tick_until(&mut env, 10_000, PACE_TICK_SECS, |env| !find_unit(env, bird).is_following_path());
+        assert!(!find_unit(&env, bird).path_is_blocked(), "the bird flew on over row {row}");
+        assert!(find_unit(&env, bird).cell() == path.last().unwrap().cell, "to the end of its flight");
+    }
 }
 
 // The corner rule holds as a walker goes: a building put up beside a diagonal step it hasn't taken

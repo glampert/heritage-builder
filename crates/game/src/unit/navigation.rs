@@ -423,9 +423,11 @@ impl UnitNavigation {
         let to = self.path[self.path_index + 1];
 
         // Blocked by what stands there now (or, across a corner, beside the step), or by a height edit
-        // that left a cliff across the way. A flight only by a cell of no kind it crosses.
+        // that left a cliff across the way. A flight goes over anything on the map, walls and fields
+        // that no walker crosses included, and stops only at a cell of no kind at all (off the map's
+        // tiles): its unit's traversable kinds are for walking.
         let open = if flies {
-            graph.node_kind(to).is_some_and(|kind| kind.intersects(self.traversable_node_kinds))
+            graph.node_kind(to).is_some_and(|kind| !kind.is_empty())
         } else {
             graph.can_take_step(from, to, self.traversable_node_kinds)
         };
