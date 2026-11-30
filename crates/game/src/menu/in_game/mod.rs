@@ -185,6 +185,16 @@ impl GameMenusSystem for InGameMenus {
                 None => {}
             }
         }
+        // A popup the player must see now (a save that failed: crate::messages::queue_urgent_popup)
+        // opens over any dialog, once no other popup or story sequence is showing; closing it
+        // shows the dialog under it again.
+        if !previewing
+            && !dialog::is_open(dialog::DialogMenuKind::EventPopup)
+            && !dialog::is_story_playing()
+            && let Some(message) = crate::messages::take_urgent_popup()
+        {
+            dialog::open_event_popup(message, context);
+        }
         // An important event's popup (crate::messages: queued as its message was posted), one at
         // a time, once nothing else is open: no dialog, no briefing or prompt waiting. Those queued
         // when event popups were turned off are dropped.

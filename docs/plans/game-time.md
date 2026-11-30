@@ -1,6 +1,6 @@
 # Game time and calendar (M1)
 
-**Status (2026-11-05): Done, pending a hand check on macOS.** Milestone M1 of the [roadmap](roadmap.md#m1-game-time-and-calendar-small). Researched against `16c2512` on `main`.
+**Status (2026-11-30): Done, the hand check on macOS included.** Milestone M1 of the [roadmap](roadmap.md#m1-game-time-and-calendar-small). Researched against `16c2512` on `main`.
 
 ## Goal
 
@@ -54,7 +54,7 @@ A saved game clock with a date, the season and the realm's era, that every later
   - A date survives a save and load.
   - Starting the campaign from the home menu shows "Day 1, Month 1, Long Thái 1 · Dry season", and the top bar fits (`ui.layout_issues` is 0).
   - The web target builds.
-- **Remaining checks:**
-  - On macOS: the top bar's date at the Retina scale.
-  - The first new month in a normal play session, at 1× and at 10×.
+- **Checked by hand (2026-11-30, macOS, Retina), no issues:**
+  - The top bar's date and season at the Retina scale (the realm-ui HUD's `TopBar/date` since Phase 5), and its tooltip's day and month.
+  - The first new month in a normal play session at 1×, 4× (the HUD's Faster) and 10× (`sim.speed speed=10`, since the HUD's speeds stop at 4×): the days and months in order, the wet season from month 5 and the dry from month 11, the year after month 12, Pause stopping the clock.
 

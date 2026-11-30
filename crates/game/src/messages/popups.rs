@@ -11,7 +11,7 @@
 
 use engine::ui::text::{self, UiTextCategory};
 
-use super::{EventLine, EventPopup};
+use super::{EventLine, EventPopup, Message, MessageKind};
 use crate::{
     building::risks::{RiskNotice, RiskNoticeKind},
     config::GameConfigs,
@@ -19,6 +19,7 @@ use crate::{
     floods::FloodNotice,
     ratings::{failure::FailureNotice, rating_name},
     realm::Realm,
+    session::{SaveFailure, SaveFailureKind},
     sim::{
         faith::{FaithNotice, FaithNoticeKind},
         finance::{DebtNotice, DebtNoticeKind},
@@ -333,4 +334,32 @@ pub fn debt(notice: &DebtNotice, balance: i64, can_lose: bool) -> Option<EventPo
             line("warn", format("event.debt.lost", &[("months", &months)])),
         ],
     ))
+}
+
+// ----------------------------------------------
+// Saves
+// ----------------------------------------------
+
+// A save that failed: its Warning for the HUD's log, with a popup unless it's the autosave failing
+// again (the first failure in a row says so; the log tells the rest).
+pub fn save_failed_message(failure: &SaveFailure) -> Message {
+    let name = failure.save_file.as_str();
+    let (text, title, advice) = match failure.kind {
+        SaveFailureKind::Save => (format("save.failed", &[("name", name)]), get("event.save.title"), "event.save.room"),
+        SaveFailureKind::Autosave { in_a_row } if in_a_row > 1 => {
+            let text = format_count("save.autosave_failed_again", in_a_row, &[]);
+            return Message::new(MessageKind::Warning, text);
+        }
+        SaveFailureKind::Autosave { .. } => {
+            (get("save.autosave_failed"), get("event.save.title.autosave"), "event.save.autosave")
+        }
+        SaveFailureKind::BeforeQuit => (get("save.quit_failed"), get("event.save.title"), "event.save.quit"),
+        SaveFailureKind::BeforeExit => (get("save.exit_failed"), get("event.save.title"), "event.save.quit"),
+    };
+    let paragraph = format("event.save.text", &[("reason", &failure.reason)]);
+    let popup = popup(get("event.kicker.save_failed"), title, paragraph, "warn", vec![
+        line("house", get("event.save.safe")),
+        line("warn", get(advice)),
+    ]);
+    Message::new(MessageKind::Warning, text).with_popup(Some(popup))
 }

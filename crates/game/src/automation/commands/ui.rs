@@ -526,9 +526,10 @@ fn point_at_widget(context: &mut CommandContext, path: String, action: PointerAc
                 return None;
             }
             if !hovered {
+                let layers = context.engine.ui_system().describe_layers_at(center);
                 return Some(Err(CommandError::failed(format!(
                     "'{}' is covered at [{}, {}]: something else is under the cursor there, such as an open menu or \
-                     another window. Close it first.",
+                     another window. Close it first. ({layers})",
                     widget.path, center.x, center.y
                 ))));
             }

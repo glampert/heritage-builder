@@ -4,7 +4,7 @@ use common::{Color, Vec2, bitflags_with_display};
 use egui::{Align2, Color32, Sense, pos2, vec2};
 use smallbox::smallbox;
 
-use super::{UiWidget, UiWidgetCallback, UiWidgetContext, list_index, record_settable, widget_id};
+use super::{UiWidget, UiWidgetCallback, UiWidgetContext, WidgetUid, list_index, record_settable, widget_id};
 use crate::{
     render::texture::TextureHandle,
     ui::{
@@ -231,6 +231,7 @@ bitflags_with_display! {
 pub type UiItemListSelectionChanged = UiWidgetCallback<dyn Fn(&UiItemList, &mut dyn UiWidgetContext)>;
 
 pub struct UiItemList {
+    uid: WidgetUid, // Its egui id's (widget_id).
     label: UiString,
     show_label: bool, // False: the label names it in paths only (with_hidden_label).
     font_scale: UiFontScale,
@@ -271,7 +272,7 @@ impl UiWidget for UiItemList {
             requested_size.x -= self.margin_right - padding;
         }
 
-        let id = widget_id(self, self.label.id_source());
+        let id = widget_id::<Self>(&self.uid, self.label.id_source());
         let font = internal::font(ui_sys, self.font_scale);
         let margin_left = self.margin_left;
         let border = self.flags.intersects(UiItemListFlags::Border);
@@ -538,6 +539,7 @@ impl UiItemList {
     // left in it.
     pub fn new() -> Self {
         Self {
+            uid: WidgetUid::new(),
             label: UiString::default(),
             show_label: true,
             font_scale: UiFontScale::default(),

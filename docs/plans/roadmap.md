@@ -53,7 +53,7 @@ These follow [overview.md](../design/overview.md#development-phases).
 
 | # | Milestone | Size | Depends on | Plan | Status |
 |---|---|---|---|---|---|
-| M1 | Game time and calendar | Small | — | [game-time.md](game-time.md) | Done (hand check on macOS pending) |
+| M1 | Game time and calendar | Small | — | [game-time.md](game-time.md) | Done (the hand check on macOS too, 2026-11-30) |
 | M2 | Placeholder art pipeline | Medium | — (runs alongside) | [placeholder-art.md](placeholder-art.md) | In progress: the pipeline is done (Phases 0–2); recipes and the building set next |
 | M3 | Building costs and construction | Medium to large | M1 | [construction.md](construction.md) | Done (fast build option waits for Custom Game) |
 | M4 | Finance | Medium | M1 | [finance.md](finance.md) | Done (the tax level's and wage's effects on ratings, and the overdue debt's failure, come with M9) |
@@ -303,7 +303,7 @@ These are bugs or gaps, each tied to the milestone that fixes it:
 | Storage accessors see only the first slot holding a good, so walkers fetch at most 4 at a time; a granary reports room for goods it can't hold, and a runner taking wine there crashes | `building/storage.rs` | After M3 (fixed) |
 | A market full of one good still asks for 0 of it; with nothing else in storage, its runner stays at a storage holding that good, taking nothing, and the market can't send another | `building/service.rs`, `unit/task/fetch.rs` | After M3 (fixed) |
 | Demolishing a tax office throws away the gold it holds | `building/service.rs` | M4 Phase 0 (fixed: collectors pay into one city treasury) |
-| Save and load failures are only logged (known-issues) | `session.rs` | Open: M11's messages could show them, but it left them out |
+| Save and load failures are only logged (known-issues) | `session.rs` | Saves fixed 2026-11-30 (a Warning and a popup over any dialog: `GameLoop::notify_save_failures`); loads open |
 
 ## Save-version log
 

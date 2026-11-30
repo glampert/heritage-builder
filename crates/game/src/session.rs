@@ -58,7 +58,32 @@ enum GameSessionCmd {
     LoadPreset { preset_number: usize },
     StartCustomGame { settings: Box<CustomGameSettings> },
     LoadSaveGame { save_file: PathBuf },
-    SaveGame { save_file: PathBuf },
+    SaveGame { save_file: PathBuf, autosave: bool },
+}
+
+// A save that failed, for the player to be told (GameLoop::notify_save_failures): the saves the
+// player asked for, the autosave and a save and quit. Automation's `session.save` reports its own.
+#[derive(Clone, PartialEq, Debug)]
+pub struct SaveFailure {
+    pub save_file: String, // As the save's name reads, without its extension.
+    pub reason: String,
+    pub kind: SaveFailureKind,
+}
+
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum SaveFailureKind {
+    Save,                       // The Load / Save dialog's, or the developer editor's.
+    Autosave { in_a_row: u32 }, // The autosave, failed `in_a_row` times running.
+    BeforeQuit,                 // Save and quit: the game stays.
+    BeforeExit,                 // Save and exit: the game stays.
+}
+
+impl SaveFailure {
+    pub fn new(save_file: PathRef, reason: String, kind: SaveFailureKind) -> Self {
+        let name = save_file.as_str();
+        let name = name.strip_suffix(".json").unwrap_or(name);
+        Self { save_file: name.to_string(), reason, kind }
+    }
 }
 
 // ----------------------------------------------
@@ -67,11 +92,13 @@ enum GameSessionCmd {
 
 pub struct GameSessionCmdQueue {
     queue: VecDeque<GameSessionCmd>,
+    save_failures: Vec<SaveFailure>, // Since the GameLoop last took them.
+    autosave_failures_in_a_row: u32,
 }
 
 impl GameSessionCmdQueue {
     pub fn new() -> Self {
-        Self { queue: VecDeque::with_capacity(8) }
+        Self { queue: VecDeque::with_capacity(8), save_failures: Vec::new(), autosave_failures_in_a_row: 0 }
     }
 
     pub fn push_quit_to_main_menu(&mut self) {
@@ -109,7 +136,23 @@ impl GameSessionCmdQueue {
             return;
         }
 
-        self.queue.push_back(GameSessionCmd::SaveGame { save_file: save_file_name.to_path_buf() });
+        self.queue.push_back(GameSessionCmd::SaveGame { save_file: save_file_name.to_path_buf(), autosave: false });
+    }
+
+    // The autosave, in its slot.
+    pub fn push_autosave(&mut self) {
+        let save_file = save::storage::AUTOSAVE_FILE_NAME.to_path_buf();
+        self.queue.push_back(GameSessionCmd::SaveGame { save_file, autosave: true });
+    }
+
+    // A save that failed outside the queue (a save and quit's), for the player to be told.
+    pub fn note_save_failure(&mut self, failure: SaveFailure) {
+        self.save_failures.push(failure);
+    }
+
+    // The saves that failed since the last call, oldest first.
+    pub fn take_save_failures(&mut self) -> Vec<SaveFailure> {
+        std::mem::take(&mut self.save_failures)
     }
 
     // Whether a command queued replaces the session (a quit, a reset, a load or a new game): a
@@ -139,8 +182,8 @@ impl GameSessionCmdQueue {
                 GameSessionCmd::LoadSaveGame { save_file } => {
                     self.cmd_load_save_game(session, engine, configs, PathRef::from_path(&save_file));
                 }
-                GameSessionCmd::SaveGame { save_file } => {
-                    self.cmd_save_game(session, engine, configs, PathRef::from_path(&save_file));
+                GameSessionCmd::SaveGame { save_file, autosave } => {
+                    self.cmd_save_game(session, engine, configs, PathRef::from_path(&save_file), autosave);
                 }
             }
         }
@@ -251,9 +294,23 @@ impl GameSessionCmdQueue {
         engine: &mut Engine,
         configs: &'static GameConfigs,
         save_file: PathRef,
+        autosave: bool,
     ) {
         debug_assert!(!save_file.is_empty());
-        let _ = session.save_game_with_thumbnail(engine, configs, save_file); // Failures are logged.
+        // Failures are logged by the save, and told to the player (SaveFailure).
+        match session.save_game_with_thumbnail(engine, configs, save_file) {
+            Ok(()) if autosave => self.autosave_failures_in_a_row = 0,
+            Ok(()) => {}
+            Err(reason) => {
+                let kind = if autosave {
+                    self.autosave_failures_in_a_row += 1;
+                    SaveFailureKind::Autosave { in_a_row: self.autosave_failures_in_a_row }
+                } else {
+                    SaveFailureKind::Save
+                };
+                self.save_failures.push(SaveFailure::new(save_file, reason, kind));
+            }
+        }
     }
 }
 
@@ -1094,6 +1151,9 @@ impl GameSession {
     pub(crate) fn save_game(&mut self, save_file: PathRef) -> Result<(), String> {
         log::info!(log::channel!("session"), "Saving game '{save_file}' ...");
 
+        if cheats::get().fail_saves {
+            return Err(log_session_error(format!("Saving '{save_file}' is turned off by the fail_saves cheat.")));
+        }
         if !save::storage::can_write_save_file(save_file) {
             return Err(log_session_error(format!("Save game file path '{save_file}' is not accessible!")));
         }

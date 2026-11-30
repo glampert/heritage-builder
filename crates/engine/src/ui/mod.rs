@@ -370,6 +370,20 @@ impl UiSystem {
         self.registry.borrow().is_enabled()
     }
 
+    // What egui has under `point` (window points), for automation's report of a widget something
+    // covers: the layer on top there (the top modal layer when one blocks it), the top modal layer,
+    // and the topmost layers, front first.
+    pub fn describe_layers_at(&self, point: Vec2) -> String {
+        const TOPMOST: usize = 6;
+        self.ctx().memory(|memory| {
+            let at = memory.layer_id_at(egui::pos2(point.x, point.y)).map(|layer| layer.short_debug_format());
+            let modal = memory.top_modal_layer().map(|layer| layer.short_debug_format());
+            let layers: Vec<egui::LayerId> = memory.layer_ids().collect();
+            let topmost: Vec<String> = layers.iter().rev().take(TOPMOST).map(|layer| layer.short_debug_format()).collect();
+            format!("egui's layer there: {at:?}, top modal: {modal:?}, topmost: [{}]", topmost.join(", "))
+        })
+    }
+
     // The widgets drawn last frame, in drawing order. Empty while the registry is off.
     #[inline]
     pub fn widgets(&self) -> &[UiWidgetInfo] {

@@ -4,7 +4,7 @@ use common::{Color, Vec2};
 use egui::{Align2, Color32, Sense, pos2, vec2};
 use smallbox::smallbox;
 
-use super::{UiWidget, UiWidgetCallback, UiWidgetContext, left_label, list_index, record_settable, widget_id};
+use super::{UiWidget, UiWidgetCallback, UiWidgetContext, WidgetUid, left_label, list_index, record_settable, widget_id};
 use crate::{
     render::texture::TextureHandle,
     ui::{
@@ -822,6 +822,7 @@ pub type UiTextInputReadValue = UiWidgetCallback<dyn for<'a> Fn(&UiTextInput, &'
 pub type UiTextInputUpdateValue = UiWidgetCallback<dyn Fn(&UiTextInput, &mut dyn UiWidgetContext, &str)>;
 
 pub struct UiTextInput {
+    uid: WidgetUid, // Its egui id's (widget_id).
     label: UiString,
     show_label: bool,
     buffer: String,
@@ -850,7 +851,7 @@ impl UiWidget for UiTextInput {
             self.buffer.push_str(text);
         }
 
-        let id = widget_id(self, self.label.id_source());
+        let id = widget_id::<Self>(&self.uid, self.label.id_source());
         let (value_changed, set_value) = ui_sys.with_ui(|ui| {
             let response = ui
                 .horizontal(|ui| {
@@ -955,6 +956,7 @@ impl UiTextInput {
     // user's edits.
     pub fn new() -> Self {
         Self {
+            uid: WidgetUid::new(),
             label: UiString::default(),
             show_label: true,
             buffer: String::new(),
@@ -1042,6 +1044,7 @@ pub type UiDropdownSelectionChanged = UiWidgetCallback<dyn Fn(&UiDropdown, &mut 
 pub type UiDropdownGetCurrentSelection = UiWidgetCallback<dyn Fn(&UiDropdown, &mut dyn UiWidgetContext) -> usize>;
 
 pub struct UiDropdown {
+    uid: WidgetUid, // Its egui id's (widget_id).
     label: UiString,
     show_label: bool,   // False: the label names it in paths only (with_hidden_label).
     width: Option<f32>, // The field's; the group's item width if None, the row's with a row.
@@ -1079,7 +1082,7 @@ impl UiWidget for UiDropdown {
             self.current_item = on_get_current_selection(self, context);
         }
 
-        let id = widget_id(self, self.label.id_source());
+        let id = widget_id::<Self>(&self.uid, self.label.id_source());
         let mut current_item = self.current_item;
 
         let (selection_changed, set_value, list) = ui_sys.with_ui(|ui| {
@@ -1222,6 +1225,7 @@ impl UiDropdown {
         debug_assert!(!items.is_empty());
 
         Self {
+            uid: WidgetUid::new(),
             label: UiString::default(),
             show_label: true,
             width: None,

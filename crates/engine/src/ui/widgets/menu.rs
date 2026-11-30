@@ -9,7 +9,16 @@ use common::{
 use egui::Color32;
 use smallbox::smallbox;
 
-use super::{UiMessageBox, UiWidget, UiWidgetCallback, UiWidgetClosure, UiWidgetContext, UiWidgetImpl, widget_id};
+use super::{
+    UiMessageBox,
+    UiWidget,
+    UiWidgetCallback,
+    UiWidgetClosure,
+    UiWidgetContext,
+    UiWidgetImpl,
+    WidgetUid,
+    widget_id,
+};
 use crate::{
     file_sys::paths::PathRef,
     render::texture::TextureHandle,
@@ -186,6 +195,7 @@ pub struct UiMenuWidgetIndex(usize);
 const MENU_ITEM_WIDTH_FRACTION: f32 = 0.65;
 
 pub struct UiMenu {
+    uid: WidgetUid, // Its egui id's (widget_id).
     label: String,
     flags: UiMenuFlags,
     size: Option<Vec2>,
@@ -241,6 +251,7 @@ impl UiMenu {
     // names it in widget paths and, without a background sprite, titles its window.
     pub fn new(label: impl Into<String>) -> Self {
         Self {
+            uid: WidgetUid::new(),
             label: label.into(),
             flags: UiMenuFlags::empty(),
             size: None,
@@ -391,7 +402,7 @@ impl UiMenu {
     // menu's window, e.g. a text field being typed in: not by one in another window, nor by an
     // open dropdown list, which closes itself on Escape.
     pub fn took_escape(&self, ui_sys: &UiSystem) -> bool {
-        ui_sys.escape_taken_in(widget_id(self, &self.label))
+        ui_sys.escape_taken_in(widget_id::<Self>(&self.uid, &self.label))
     }
 
     pub fn open(&mut self, context: &mut dyn UiWidgetContext) {
@@ -599,7 +610,7 @@ impl UiMenu {
 
         let window_size = self.calc_window_size(ui_sys);
         let (window_pos, window_pivot) = self.calc_window_pos(context, ui_sys);
-        let id = widget_id(self, &self.label);
+        let id = widget_id::<Self>(&self.uid, &self.label);
 
         let insets = self.insets_points(window_size, &style);
         let has_title_bar = self.background.is_none() && !self.label.is_empty() && !self.has_flags(UiMenuFlags::NoTitleBar);

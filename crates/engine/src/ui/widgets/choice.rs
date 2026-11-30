@@ -7,7 +7,7 @@ use common::{Color, Rect, Vec2};
 use egui::{Align2, Color32, Sense, Stroke, StrokeKind, pos2, vec2};
 use smallbox::smallbox;
 
-use super::{UiTooltipText, UiWidget, UiWidgetCallback, UiWidgetContext, list_index, widget_id};
+use super::{UiTooltipText, UiWidget, UiWidgetCallback, UiWidgetContext, WidgetUid, list_index, widget_id};
 use crate::{
     render::texture::TextureHandle,
     ui::{
@@ -392,6 +392,7 @@ pub type UiStepSelectorChanged = UiWidgetCallback<dyn Fn(&UiStepSelector, &mut d
 // arrows as buttons "Previous" and "Next", the plus-minus style's boxes as buttons "-" and "+".
 // Plays SliderChanged when the step changes.
 pub struct UiStepSelector {
+    uid: WidgetUid, // Its egui id's (widget_id).
     label: UiString,
     steps: Vec<UiString>,
     current: usize,
@@ -419,7 +420,7 @@ impl UiWidget for UiStepSelector {
         let size = self.measure(context);
         let font = internal::font(ui_sys, self.font_scale);
         let line = internal::calc_text_line_height(ui_sys, self.font_scale);
-        let id = widget_id(self, self.label.id_source());
+        let id = widget_id::<Self>(&self.uid, self.label.id_source());
         let labels: Vec<&str> = self.steps.iter().map(UiString::resolve).collect();
         let current = self.current.min(labels.len().saturating_sub(1));
 
@@ -688,6 +689,7 @@ impl UiStepSelector {
         let steps: Vec<UiString> = steps.into_iter().collect();
         debug_assert!(!steps.is_empty());
         Self {
+            uid: WidgetUid::new(),
             label: label.into(),
             steps,
             current: 0,

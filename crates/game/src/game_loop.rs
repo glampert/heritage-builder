@@ -38,7 +38,7 @@ use crate::{
     profile,
     prop::config::PropConfigs,
     save_header,
-    session::{self, GameSession, GameSessionCmdQueue},
+    session::{self, GameSession, GameSessionCmdQueue, SaveFailure, SaveFailureKind},
     sim::Simulation,
     system::GameSystems,
     tile::{
@@ -310,6 +310,7 @@ impl RunLoop for GameLoop {
         self.notify_trade();
         self.notify_defence();
         self.notify_failure_warnings();
+        self.notify_save_failures();
         self.update_after_save();
         self.session_cmd_queue.execute(&mut self.session, self.engine, self.configs);
 
@@ -664,9 +665,18 @@ impl GameLoop {
             let result = self.session.save_game_with_thumbnail(self.engine, self.configs, save::storage::AUTOSAVE_FILE_NAME);
             match result {
                 Ok(()) => after_save.saved = true,
-                Err(_) => {
-                    // Logged by the save.
+                Err(reason) => {
+                    // Logged by the save; the player is told (notify_save_failures).
                     log::error!(log::channel!("session"), "The save before quitting failed: staying in the game.");
+                    let kind = match after_save.then {
+                        AfterSaveAction::QuitToMainMenu => SaveFailureKind::BeforeQuit,
+                        AfterSaveAction::ExitGame => SaveFailureKind::BeforeExit,
+                    };
+                    self.session_cmd_queue.note_save_failure(SaveFailure::new(
+                        save::storage::AUTOSAVE_FILE_NAME,
+                        reason,
+                        kind,
+                    ));
                     self.after_save = None;
                 }
             }
@@ -728,7 +738,7 @@ impl GameLoop {
         let delta_time_secs = self.engine.frame_clock().delta_time();
 
         if self.autosave_timer.tick(delta_time_secs).should_update() {
-            self.save_game(save::storage::AUTOSAVE_FILE_NAME);
+            self.session_cmd_queue.push_autosave();
         }
     }
 
@@ -800,6 +810,30 @@ impl GameLoop {
                 Message::new(kind, notice.text).with_target(MessageTarget::CityPage("finances")).with_popup(popup),
             );
             ui::sound::play(self.engine.sound_system_mut(), sound);
+        }
+    }
+
+    // A Warning for each save that failed since last frame (session::SaveFailure), with a popup that
+    // opens at once over any dialog (the Load / Save dialog stays open after its Save), whether or not
+    // event popups are on: only the first of the autosave's failures in a row opens one. In the home
+    // menu, which has no log, a toast.
+    fn notify_save_failures(&mut self) {
+        for failure in self.session_cmd_queue.take_save_failures() {
+            let message = popups::save_failed_message(&failure);
+            ui::sound::play(self.engine.sound_system_mut(), UiSoundKey::Alert);
+            if self.is_in_home_menu() {
+                self.engine.ui_system().show_toast(message.text.clone());
+                continue;
+            }
+            let dev_editor = self.session.current_menus_mode() == Some(GameMenusMode::DevEditor);
+            if dev_editor {
+                self.engine.ui_system().show_toast(message.text.clone());
+            }
+            let has_popup = message.popup.is_some();
+            let id = crate::messages::post(message, self.session.sim().calendar().ordinal_month());
+            if has_popup && !dev_editor {
+                crate::messages::queue_urgent_popup(id);
+            }
         }
     }
 

@@ -12,6 +12,7 @@ use super::{
     UiWidgetContext,
     UiWidgetGroup,
     UiWidgetImpl,
+    WidgetUid,
     list_index,
     widget_id,
 };
@@ -140,6 +141,7 @@ pub type UiTabBarTabChanged = UiWidgetCallback<dyn Fn(&UiTabBar, &mut dyn UiWidg
 // above a footer pinned to the column's foot, and the selected tab's contents fill the rest, as
 // tall as the bar: the City book's pages.
 pub struct UiTabBar {
+    uid: WidgetUid, // Its egui id's (widget_id).
     label: UiString,
     tabs: Vec<(UiString, Option<UiWidgetImpl>)>,
     icons: Vec<Option<TextureHandle>>, // One per tab: side tabs draw it.
@@ -167,7 +169,7 @@ impl UiWidget for UiTabBar {
         let ui_sys = context.ui_sys();
         let sizes = self.tab_sizes(ui_sys);
         let (row_width, row_height) = self.row_size(&sizes);
-        let id = widget_id(self, self.label.id_source());
+        let id = widget_id::<Self>(&self.uid, self.label.id_source());
         let font = internal::font(ui_sys, self.look.font_scale);
         let labels: Vec<&str> = self.tabs.iter().map(|(label, _)| label.resolve()).collect();
 
@@ -269,6 +271,7 @@ impl UiTabBar {
     // No tabs yet; the first one added is selected.
     pub fn new() -> Self {
         Self {
+            uid: WidgetUid::new(),
             label: UiString::default(),
             tabs: Vec::new(),
             icons: Vec::new(),
@@ -389,7 +392,7 @@ impl UiTabBar {
             egui::Rect::from_min_size(pos2(column.left(), column.bottom() - footer_height), vec2(look.width, footer_height));
         ui_sys.draw_at(footer_rect, |_| side.footer.draw(context));
 
-        let id = widget_id(self, self.label.id_source());
+        let id = widget_id::<Self>(&self.uid, self.label.id_source());
         let labels: Vec<&str> = self.tabs.iter().map(|(label, _)| label.resolve()).collect();
         let selected = self.selected;
         let tabs_rect = egui::Rect::from_min_size(

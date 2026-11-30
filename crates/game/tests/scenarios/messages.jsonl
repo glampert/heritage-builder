@@ -5,7 +5,9 @@
 # popup again. A river laid on the map
 # floods (floods.flood_now): its popup's Show on map moves the camera to the water. Event popups
 # turned off in Settings: the next flood goes to the log only, still an event, and its line opens
-# its popup. Saves screenshots to out/messages/.
+# its popup. A save that fails (the fail_saves cheat), with event popups still off: its popup opens
+# at once over the Load / Save dialog, which is there again after Ok, and over the Game menu for a
+# Save and quit, which stays in the game. Saves screenshots to out/messages/.
 # From the repository root:
 #   cargo run -p HeritageBuilder -- --fresh-profile --script crates/game/tests/scenarios/messages.jsonl
 {"method": "time.fixed_dt", "params": {"dt": 0.016667}}
@@ -117,3 +119,37 @@
 {"method": "input.key", "params": {"key": "Escape"}}
 {"method": "wait.frames", "params": {"frames": 2}}
 {"method": "assert.eq", "params": {"query": "dialog.current", "path": "", "value": {"current": null}}}
+
+# ---- A save that fails: told at once, over the dialog it came from, event popups on or off ----
+{"method": "cheats.set", "params": {"name": "fail_saves", "value": true}}
+{"method": "dialog.open", "params": {"name": "MainGame"}}
+{"method": "ui.click", "params": {"path": "MainGame/Save"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "ui.set", "params": {"path": "LoadOrSaveGame/Save as", "value": "messages_unsaved"}}
+{"method": "ui.click", "params": {"path": "LoadOrSaveGame/Save"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "EventPopup", "timeout_frames": 10}}
+{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/kind", "value": "warning"}}
+{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/text", "value": "The game wasn't saved as \"messages_unsaved\"."}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "EventPopup/kicker"}, "path": "/widgets/0/value", "value": "NOT SAVED"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "EventPopup/title"}, "path": "/widgets/0/value", "value": "The game wasn't saved"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "EventPopup/text"}, "path": "/widgets/0/value", "value": "What went wrong: Saving 'messages_unsaved' is turned off by the fail_saves cheat."}}
+{"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
+{"method": "screenshot", "params": {"path": "out/messages/save_failed.png"}}
+{"method": "ui.click", "params": {"path": "EventPopup/Ok"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "assert.eq", "params": {"query": "dialog.current", "path": "/current", "value": "LoadOrSaveGame"}}
+{"method": "assert.eq", "params": {"query": "session.save_info", "args": {"name": "messages_unsaved"}, "path": "/exists", "value": false}}
+{"method": "input.key", "params": {"key": "Escape"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "assert.eq", "params": {"query": "dialog.current", "path": "/current", "value": "MainGame"}}
+# Save and quit: the save fails, so the game stays, and says so over the Game menu.
+{"method": "ui.click", "params": {"path": "MainGame/Quit to menu"}}
+{"method": "ui.click", "params": {"path": "Quit Game Popup/Save and quit"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "EventPopup", "timeout_frames": 10}}
+{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/text", "value": "The game wasn't saved before quitting, so it stays open."}}
+{"method": "ui.click", "params": {"path": "EventPopup/Ok"}}
+{"method": "wait.frames", "params": {"frames": 5}}
+{"method": "assert.eq", "params": {"query": "session.state", "path": "/menus_mode", "value": "InGame"}}
+{"method": "assert.eq", "params": {"query": "dialog.current", "path": "/current", "value": "MainGame"}}
+{"method": "ui.click", "params": {"path": "MainGame/Resume"}}
+{"method": "cheats.set", "params": {"name": "fail_saves", "value": false}}

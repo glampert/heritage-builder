@@ -4,7 +4,7 @@ use common::{Color, Vec2};
 use egui::{Color32, Sense, vec2};
 use smallbox::smallbox;
 
-use super::{UiTooltipText, UiWidget, UiWidgetCallback, UiWidgetContext, UiWidgetGroup, widget_id};
+use super::{UiTooltipText, UiWidget, UiWidgetCallback, UiWidgetContext, UiWidgetGroup, WidgetUid, widget_id};
 use crate::ui::{
     UiNineSlice,
     UiString,
@@ -67,6 +67,7 @@ pub type UiCardReadSelected = UiWidgetCallback<dyn Fn(&UiCard, &dyn UiWidgetCont
 // {"selected": ...}; its widgets' paths take its label (`<menu>/<card>/<widget>`). Plays
 // ItemHovered and ItemSelected.
 pub struct UiCard {
+    uid: WidgetUid, // Its egui id's (widget_id).
     label: UiString,
     contents: UiWidgetGroup,
     panel: Option<UiNineSlice>,
@@ -96,7 +97,7 @@ impl UiWidget for UiCard {
         let ui_sys = context.ui_sys();
         let selected = self.is_selected(context);
         let enabled = self.enabled;
-        let id = widget_id(self, self.label.id_source());
+        let id = widget_id::<Self>(&self.uid, self.label.id_source());
 
         // Its rect: as wide as its container, as tall as its contents laid out inside it.
         let (origin, width) = ui_sys.with_ui(|ui| (ui.cursor().min, immediate::fill_size(ui).x));
@@ -205,6 +206,7 @@ impl UiCard {
         let label = label.into();
         debug_assert!(!label.is_empty());
         Self {
+            uid: WidgetUid::new(),
             label,
             contents,
             panel: None,

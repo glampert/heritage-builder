@@ -111,6 +111,8 @@ game_cheats! {
     // Workers stay where they are: the labour allocation doesn't run (crate::labour); the test
     // harness turns it on, so tests staff buildings by hand.
     freeze_labour = false,
+    // Every save fails (GameSession::save_game), to see what the player is told.
+    fail_saves = false,
 }
 
 // ----------------------------------------------

@@ -117,12 +117,28 @@ pub use tooltip::*;
 // Widget ids
 // ----------------------------------------------
 
+// A widget's own number, given as it's built, for its egui id (widget_id): unique in the run, and
+// the same from run to run. Not its address: a widget built where a dropped one was would take over
+// its state in egui (a window's place in the stacking order, its size, a list's scroll), and the
+// allocator puts widgets at other addresses from run to run, so a popup could open under the
+// dialog it belongs to in one run and over it in the next (ui_dev_screens.jsonl's world map popups
+// on macOS). Not Clone: a copy would share its egui state.
+#[derive(PartialEq, Eq, Debug)]
+pub(crate) struct WidgetUid(u64);
+
+impl WidgetUid {
+    pub(crate) fn new() -> Self {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        Self(NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+    }
+}
+
 // An egui id for a widget that keeps state in egui (an Area, a combo box, a scroll area): its type,
-// label and address. Widgets don't move once they're in a menu. A UiString label passes its
-// id_source (a key, not its text), so a language switch keeps the state.
+// label and number (`W`'s, built with it). A UiString label passes its id_source (a key, not its
+// text), so a language switch keeps the state.
 #[inline]
-fn widget_id<W>(widget: &W, label: &str) -> egui::Id {
-    egui::Id::unique((std::any::type_name::<W>(), label, widget as *const W as usize))
+fn widget_id<W>(uid: &WidgetUid, label: &str) -> egui::Id {
+    egui::Id::unique((std::any::type_name::<W>(), label, uid.0))
 }
 
 // ----------------------------------------------

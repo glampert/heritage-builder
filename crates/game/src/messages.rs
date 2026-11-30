@@ -187,10 +187,16 @@ struct MessageLog {
     next_id: u64,
     dismissed: u64, // The newest message's id when the player closed the HUD's log: it shows again for a newer one.
     popups: VecDeque<Message>, // Events whose popups wait to open, oldest first.
+    urgent: VecDeque<Message>, // Popups that open over any dialog, event popups on or off: a save failed.
 }
 
-static LOG: SingleThreadStatic<MessageLog> =
-    SingleThreadStatic::new(MessageLog { messages: VecDeque::new(), next_id: 1, dismissed: 0, popups: VecDeque::new() });
+static LOG: SingleThreadStatic<MessageLog> = SingleThreadStatic::new(MessageLog {
+    messages: VecDeque::new(),
+    next_id: 1,
+    dismissed: 0,
+    popups: VecDeque::new(),
+    urgent: VecDeque::new(),
+});
 
 // A new message, the newest, raised in the ordinal month `month`. Returns its id.
 pub fn post(mut message: Message, month: u32) -> u64 {
@@ -212,6 +218,21 @@ pub fn queue_popup(id: u64) {
     }
 }
 
+// Queues the popup of the message `id` (posted, with a popup) to open at once, over any dialog, and
+// whether event popups are on or not: what the player must see now (a save that failed).
+pub fn queue_urgent_popup(id: u64) {
+    let log = LOG.as_mut();
+    if let Some(message) = log.messages.iter().find(|message| message.id == id && message.popup.is_some()) {
+        let message = message.clone();
+        log.urgent.push_back(message);
+    }
+}
+
+// The oldest urgent popup waiting to open, taken from the queue.
+pub fn take_urgent_popup() -> Option<Message> {
+    LOG.as_mut().urgent.pop_front()
+}
+
 // The oldest popup waiting to open, taken from the queue.
 pub fn take_popup() -> Option<Message> {
     LOG.as_mut().popups.pop_front()
@@ -224,12 +245,13 @@ pub fn clear_popups() {
 
 // Whether a popup waits to open.
 pub fn has_popup() -> bool {
-    !LOG.as_ref().popups.is_empty()
+    !LOG.as_ref().popups.is_empty() || !LOG.as_ref().urgent.is_empty()
 }
 
-// The ids of the messages whose popups wait to open, oldest first.
+// The ids of the messages whose popups wait to open, the urgent ones first, oldest first.
 pub fn queued_popups() -> Vec<u64> {
-    LOG.as_ref().popups.iter().map(|message| message.id).collect()
+    let log = LOG.as_ref();
+    log.urgent.iter().chain(log.popups.iter()).map(|message| message.id).collect()
 }
 
 // The latest `count` messages, newest first.
@@ -265,4 +287,5 @@ pub fn clear() {
     log.messages.clear();
     log.dismissed = 0;
     log.popups.clear();
+    log.urgent.clear();
 }
