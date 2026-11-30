@@ -113,6 +113,8 @@ game_cheats! {
     freeze_labour = false,
     // Every save fails (GameSession::save_game), to see what the player is told.
     fail_saves = false,
+    // Every load of a save fails (GameSession::load_save_game), to see what the player is told.
+    fail_loads = false,
 }
 
 // ----------------------------------------------

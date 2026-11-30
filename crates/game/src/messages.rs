@@ -138,14 +138,30 @@ pub struct Message {
     pub priority: MessagePriority,
     pub text: String,
     pub target: Option<MessageTarget>,
-    pub month: u32, // The ordinal month it came in (GameCalendar::ordinal_month).
+    pub month: u32,  // The ordinal month it came in (GameCalendar::ordinal_month).
+    pub dated: bool, // Whether its popup shows the month: not a file's failure, which isn't the city's.
     pub popup: Option<Box<EventPopup>>,
 }
 
 impl Message {
     // A message of `kind` at its default priority, with no place.
     pub fn new(kind: MessageKind, text: impl Into<String>) -> Self {
-        Self { id: 0, kind, priority: kind.default_priority(), text: text.into(), target: None, month: 0, popup: None }
+        Self {
+            id: 0,
+            kind,
+            priority: kind.default_priority(),
+            text: text.into(),
+            target: None,
+            month: 0,
+            dated: true,
+            popup: None,
+        }
+    }
+
+    // Its popup shows no month: news that isn't the city's (a save or load that failed).
+    pub fn undated(mut self) -> Self {
+        self.dated = false;
+        self
     }
 
     pub fn with_priority(mut self, priority: MessagePriority) -> Self {
@@ -177,6 +193,7 @@ impl Message {
             "text": self.text,
             "target": self.target.as_ref().map(MessageTarget::to_json),
             "month": self.month,
+            "dated": self.dated,
             "popup": self.popup.as_ref().map(|popup| popup.to_json()),
         })
     }

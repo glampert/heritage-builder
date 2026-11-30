@@ -37,6 +37,7 @@ fn main() {
         test_utils::test_fn!(test_the_log_keeps_the_latest_messages),
         test_utils::test_fn!(test_each_kind_has_a_default_priority),
         test_utils::test_fn!(test_a_message_reports_its_place),
+        test_utils::test_fn!(test_save_and_load_failures_are_told),
         test_utils::test_fn!(test_a_completed_building_is_its_place),
         test_utils::test_fn!(test_a_fire_is_at_its_building_and_its_ruins_at_their_cell),
         test_utils::test_fn!(test_debt_notices_say_what_they_tell),
@@ -119,6 +120,46 @@ fn test_each_kind_has_a_default_priority() {
     assert_eq!(message.priority, MessagePriority::Event);
 }
 
+// A save or load that failed: an undated Warning with a popup (what went wrong, what to try), but
+// for the autosave failing again, which is a log line only.
+fn test_save_and_load_failures_are_told() {
+    use engine::file_sys::paths::PathRef;
+    use game::session::{LoadFailure, LoadFailureKind, SaveFailure, SaveFailureKind};
+
+    let save = |kind| {
+        let failure = SaveFailure::new(PathRef::from_str("my_city.json"), "the disk is full".to_string(), kind);
+        popups::save_failed_message(&failure)
+    };
+    let message = save(SaveFailureKind::Save);
+    assert_eq!((message.kind, message.priority, message.dated), (MessageKind::Warning, MessagePriority::Event, false));
+    assert_eq!(message.text, "The game wasn't saved as \"my_city\".");
+    let popup = message.popup.expect("a popup");
+    assert_eq!((popup.kicker.as_str(), popup.title.as_str()), ("Not saved", "The game wasn't saved"));
+    assert_eq!(popup.text, "What went wrong: the disk is full");
+    assert_eq!(popup.lines.len(), 2);
+    assert!(save(SaveFailureKind::BeforeQuit).popup.is_some());
+    assert!(save(SaveFailureKind::BeforeExit).popup.is_some());
+    let first = save(SaveFailureKind::Autosave { in_a_row: 1 });
+    assert_eq!(first.popup.expect("the autosave's first failure in a row").title, "The autosave failed");
+    let again = save(SaveFailureKind::Autosave { in_a_row: 3 });
+    assert!(again.popup.is_none(), "a log line only");
+    assert!(!again.dated);
+    assert_eq!(again.text, "The autosave failed again: 3 times running.");
+
+    let load = |kind| {
+        let failure = LoadFailure::new(PathRef::from_str("tiny_island"), "it's broken".to_string(), kind);
+        popups::load_failed_message(&failure)
+    };
+    let message = load(LoadFailureKind::Load);
+    assert_eq!((message.kind, message.dated), (MessageKind::Warning, false));
+    assert_eq!(message.text, "\"tiny_island\" couldn't be loaded.");
+    let popup = message.popup.expect("a popup");
+    assert_eq!((popup.kicker.as_str(), popup.title.as_str()), ("Not loaded", "The game wasn't loaded"));
+    assert_eq!(popup.text, "What went wrong: it's broken");
+    assert_eq!(load(LoadFailureKind::MissionMap).popup.expect("a popup").title, "The mission didn't start");
+    assert_eq!(load(LoadFailureKind::CustomGameMap).popup.expect("a popup").title, "The custom game didn't start");
+}
+
 // What messages.state reports of a message and its place.
 fn test_a_message_reports_its_place() {
     let mut env = TestEnvironment::new();
@@ -136,6 +177,7 @@ fn test_a_message_reports_its_place() {
             "text": "Fire!",
             "target": { "kind": "building", "building": "StorageYard", "cell": [20, 11] },
             "month": 0,
+            "dated": true,
             "popup": null,
         })
     );

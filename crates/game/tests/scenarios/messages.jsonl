@@ -7,7 +7,9 @@
 # turned off in Settings: the next flood goes to the log only, still an event, and its line opens
 # its popup. A save that fails (the fail_saves cheat), with event popups still off: its popup opens
 # at once over the Load / Save dialog, which is there again after Ok, and over the Game menu for a
-# Save and quit, which stays in the game. Saves screenshots to out/messages/.
+# Save and quit, which stays in the game. A load that fails (the fail_loads cheat): its popup over
+# the Load / Save dialog in game, and over Home for Campaign's mission map, the mission not started.
+# Saves screenshots to out/messages/.
 # From the repository root:
 #   cargo run -p HeritageBuilder -- --fresh-profile --script crates/game/tests/scenarios/messages.jsonl
 {"method": "time.fixed_dt", "params": {"dt": 0.016667}}
@@ -153,3 +155,40 @@
 {"method": "assert.eq", "params": {"query": "dialog.current", "path": "/current", "value": "MainGame"}}
 {"method": "ui.click", "params": {"path": "MainGame/Resume"}}
 {"method": "cheats.set", "params": {"name": "fail_saves", "value": false}}
+
+# ---- A load that fails: told at once over the Load / Save dialog, and over Home ----
+{"method": "session.save", "params": {"name": "messages_load"}}
+{"method": "cheats.set", "params": {"name": "fail_loads", "value": true}}
+{"method": "dialog.open", "params": {"name": "LoadGame"}}
+{"method": "ui.click", "params": {"path": "LoadOrSaveGame/messages_load"}}
+{"method": "ui.click", "params": {"path": "LoadOrSaveGame/Load"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "EventPopup", "timeout_frames": 10}}
+{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/kind", "value": "warning"}}
+{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/text", "value": "\"messages_load\" couldn't be loaded."}}
+{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/dated", "value": false}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "EventPopup/kicker"}, "path": "/widgets/0/value", "value": "NOT LOADED"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "EventPopup/title"}, "path": "/widgets/0/value", "value": "The game wasn't loaded"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "EventPopup/text"}, "path": "/widgets/0/value", "value": "What went wrong: Loading 'messages_load' is turned off by the fail_loads cheat."}}
+{"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
+{"method": "screenshot", "params": {"path": "out/messages/load_failed.png"}}
+{"method": "ui.click", "params": {"path": "EventPopup/Ok"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "assert.eq", "params": {"query": "dialog.current", "path": "/current", "value": "LoadOrSaveGame"}}
+{"method": "assert.eq", "params": {"query": "session.state", "path": "/menus_mode", "value": "InGame"}}
+{"method": "input.key", "params": {"key": "Escape"}}
+# In the home menu: Campaign's mission map doesn't load, so the mission doesn't start.
+{"method": "session.quit_to_menu"}
+{"method": "assert.eq", "params": {"query": "session.state", "path": "/menus_mode", "value": "Home"}}
+{"method": "ui.click", "params": {"path": "Home/Campaign"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "EventPopup", "timeout_frames": 30}}
+{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/text", "value": "The mission's map, \"tiny_island\", couldn't be loaded, so the mission didn't start."}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "EventPopup/title"}, "path": "/widgets/0/value", "value": "The mission didn't start"}}
+{"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
+{"method": "screenshot", "params": {"path": "out/messages/mission_load_failed.png"}}
+{"method": "ui.click", "params": {"path": "EventPopup/Ok"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "assert.eq", "params": {"query": "dialog.current", "path": "/current", "value": "Home"}}
+{"method": "assert.eq", "params": {"query": "session.state", "path": "/menus_mode", "value": "Home"}}
+{"method": "assert.eq", "params": {"query": "profile.state", "path": "/profile/campaigns", "value": []}}
+{"method": "cheats.set", "params": {"name": "fail_loads", "value": false}}
+{"method": "session.delete_save", "params": {"name": "messages_load"}}

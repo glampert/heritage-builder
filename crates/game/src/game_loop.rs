@@ -310,7 +310,7 @@ impl RunLoop for GameLoop {
         self.notify_trade();
         self.notify_defence();
         self.notify_failure_warnings();
-        self.notify_save_failures();
+        self.notify_file_failures();
         self.update_after_save();
         self.session_cmd_queue.execute(&mut self.session, self.engine, self.configs);
 
@@ -813,18 +813,17 @@ impl GameLoop {
         }
     }
 
-    // A Warning for each save that failed since last frame (session::SaveFailure), with a popup that
-    // opens at once over any dialog (the Load / Save dialog stays open after its Save), whether or not
-    // event popups are on: only the first of the autosave's failures in a row opens one. In the home
-    // menu, which has no log, a toast.
-    fn notify_save_failures(&mut self) {
-        for failure in self.session_cmd_queue.take_save_failures() {
-            let message = popups::save_failed_message(&failure);
+    // A Warning for each save and load that failed since last frame (session::SaveFailure,
+    // LoadFailure), with a popup that opens at once over any dialog (the Load / Save dialog stays open
+    // after its Save or a failed Load), in game or in the home menu, whether or not event popups are
+    // on: only the first of the autosave's failures in a row opens one. The developer editor, which
+    // draws no dialogs, shows a toast.
+    fn notify_file_failures(&mut self) {
+        let saves = self.session_cmd_queue.take_save_failures();
+        let loads = self.session_cmd_queue.take_load_failures();
+        let messages = saves.iter().map(popups::save_failed_message).chain(loads.iter().map(popups::load_failed_message));
+        for message in messages.collect::<Vec<_>>() {
             ui::sound::play(self.engine.sound_system_mut(), UiSoundKey::Alert);
-            if self.is_in_home_menu() {
-                self.engine.ui_system().show_toast(message.text.clone());
-                continue;
-            }
             let dev_editor = self.session.current_menus_mode() == Some(GameMenusMode::DevEditor);
             if dev_editor {
                 self.engine.ui_system().show_toast(message.text.clone());

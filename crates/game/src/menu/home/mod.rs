@@ -137,6 +137,8 @@ impl GameMenusSystem for HomeMenus {
             if !dialog::is_open(DialogMenuKind::Home) {
                 dialog::open(DialogMenuKind::Home, false, context);
             }
+            // A popup the player must see now (a load that failed: Continue, Load Game, a mission's map).
+            dialog::open_urgent_popup(context);
             dialog::draw_current(context);
         }
     }

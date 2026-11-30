@@ -210,7 +210,7 @@ impl EventPopup {
         let mut menu = panel.apply_to_menu(menu).with_content_insets(insets);
         let inner = Vec2::new(size.x - insets.left - insets.right, size.y - insets.top - insets.bottom);
 
-        let date = date_text(context, message.month);
+        let date = if message.dated { date_text(context, message.month) } else { String::new() };
         // The mockup's layout at the panel's scale, set smaller until it fits (a long paragraph).
         let mut fit = 1.0;
         let (parts, buttons) = loop {

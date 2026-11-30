@@ -451,6 +451,18 @@ pub fn open_event_popup(message: crate::messages::Message, context: &mut GameUiC
     event_popup::open_message(message, context)
 }
 
+// Opens the oldest popup the player must see now (messages::queue_urgent_popup: a save or a load
+// that failed) over the dialog on top, once no other event popup or story sequence is showing; closing
+// it shows the dialog under it again. The home and in-game menus call it each frame.
+pub fn open_urgent_popup(context: &mut GameUiContext) {
+    if !is_open(DialogMenuKind::EventPopup)
+        && !is_story_playing()
+        && let Some(message) = crate::messages::take_urgent_popup()
+    {
+        open_event_popup(message, context);
+    }
+}
+
 // The message whose popup is open.
 pub fn event_popup_shown() -> Option<crate::messages::Message> {
     event_popup::shown()

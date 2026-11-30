@@ -78,6 +78,32 @@ pub enum SaveFailureKind {
     BeforeExit,                 // Save and exit: the game stays.
 }
 
+// A load that failed, for the player to be told (GameLoop::notify_file_failures): the saves the
+// player picked (Load / Save, Continue, the developer editor), a campaign mission's map and a custom
+// game's map. A failed load leaves the game, or the home menu, as it was. Automation's
+// `session.load_save` reports its own; a failed --load-save at startup ends the run.
+#[derive(Clone, PartialEq, Debug)]
+pub struct LoadFailure {
+    pub save_file: String, // As the save's name reads, without its extension.
+    pub reason: String,
+    pub kind: LoadFailureKind,
+}
+
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum LoadFailureKind {
+    Load,          // A save the player picked: the game, or the home menu, stays as it was.
+    MissionMap,    // A campaign mission's map: the mission doesn't start.
+    CustomGameMap, // A custom game's map, a save's: the game doesn't start.
+}
+
+impl LoadFailure {
+    pub fn new(save_file: PathRef, reason: String, kind: LoadFailureKind) -> Self {
+        let name = save_file.as_str();
+        let name = name.strip_suffix(".json").unwrap_or(name);
+        Self { save_file: name.to_string(), reason, kind }
+    }
+}
+
 impl SaveFailure {
     pub fn new(save_file: PathRef, reason: String, kind: SaveFailureKind) -> Self {
         let name = save_file.as_str();
@@ -93,12 +119,18 @@ impl SaveFailure {
 pub struct GameSessionCmdQueue {
     queue: VecDeque<GameSessionCmd>,
     save_failures: Vec<SaveFailure>, // Since the GameLoop last took them.
+    load_failures: Vec<LoadFailure>, // Since the GameLoop last took them.
     autosave_failures_in_a_row: u32,
 }
 
 impl GameSessionCmdQueue {
     pub fn new() -> Self {
-        Self { queue: VecDeque::with_capacity(8), save_failures: Vec::new(), autosave_failures_in_a_row: 0 }
+        Self {
+            queue: VecDeque::with_capacity(8),
+            save_failures: Vec::new(),
+            load_failures: Vec::new(),
+            autosave_failures_in_a_row: 0,
+        }
     }
 
     pub fn push_quit_to_main_menu(&mut self) {
@@ -153,6 +185,11 @@ impl GameSessionCmdQueue {
     // The saves that failed since the last call, oldest first.
     pub fn take_save_failures(&mut self) -> Vec<SaveFailure> {
         std::mem::take(&mut self.save_failures)
+    }
+
+    // The loads that failed since the last call, oldest first.
+    pub fn take_load_failures(&mut self) -> Vec<LoadFailure> {
+        std::mem::take(&mut self.load_failures)
     }
 
     // Whether a command queued replaces the session (a quit, a reset, a load or a new game): a
@@ -266,6 +303,11 @@ impl GameSessionCmdQueue {
                 "Custom game: the map '{}' didn't load. Back to the home menu.",
                 settings.map_id
             );
+            if let LoadMapSetting::SaveGame { save_file } = settings.map.load_map_setting() {
+                let reason = session.map_load_error.take().unwrap_or_else(|| "the map didn't load.".to_string());
+                let failure = LoadFailure::new(PathRef::from_path(&save_file), reason, LoadFailureKind::CustomGameMap);
+                self.load_failures.push(failure);
+            }
             destroy(session, engine, configs);
             *session = create(engine, configs, None);
             return;
@@ -285,7 +327,13 @@ impl GameSessionCmdQueue {
         save_file: PathRef,
     ) {
         debug_assert!(!save_file.is_empty());
-        let _ = session.load_save_game(engine, configs, save_file); // Failures are logged.
+        // A campaign mission's map, when a mission start waits for this load (load_mission_map).
+        let mission = campaign::is_mission_start_pending();
+        // Failures are logged by the load, and told to the player (LoadFailure).
+        if let Err(reason) = session.load_save_game(engine, configs, save_file) {
+            let kind = if mission { LoadFailureKind::MissionMap } else { LoadFailureKind::Load };
+            self.load_failures.push(LoadFailure::new(save_file, reason, kind));
+        }
     }
 
     fn cmd_save_game(
@@ -462,6 +510,11 @@ pub struct GameSession {
     // When this city was last saved or loaded (the Game menu's "Saved N minutes ago").
     #[serde(skip)]
     last_saved: Option<LastSaved>,
+
+    // Why the save its map came from didn't load, when it was made on a save's map and that load
+    // failed (create_with_settings): a custom game on a save's map tells the player (LoadFailure).
+    #[serde(skip)]
+    map_load_error: Option<String>,
 }
 
 // When a city was last saved or loaded, in its time played (GameSession::time_played_secs), and
@@ -700,12 +753,14 @@ impl GameSession {
             menus: None,
             time_played_secs: 0.0,
             last_saved: None,
+            map_load_error: None,
         };
 
         session.menus = Some(session.create_game_menus_from_config(engine, configs, home_menu));
 
         if let LoadMapSetting::SaveGame { save_file } = load_map_setting {
-            let _ = session.load_save_game(engine, configs, PathRef::from_path(save_file)); // Failures are logged.
+            // Failures are logged, and kept for whoever made this session to tell.
+            session.map_load_error = session.load_save_game(engine, configs, PathRef::from_path(save_file)).err();
         } else if campaign::take_mission_start() {
             // A preset mission map: a save load would have started the calendar in post_load.
             session.start_mission();
@@ -1252,6 +1307,10 @@ impl GameSession {
         save_file: PathRef,
     ) -> Result<(), String> {
         log::info!(log::channel!("session"), "Loading save game '{save_file}' ...");
+
+        if cheats::get().fail_loads {
+            return Err(log_session_error(format!("Loading '{save_file}' is turned off by the fail_loads cheat.")));
+        }
 
         // Check the save version before the full load. A version mismatch means
         // the full deserialize would fail with an opaque error, so probe the

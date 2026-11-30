@@ -19,7 +19,7 @@ use crate::{
     floods::FloodNotice,
     ratings::{failure::FailureNotice, rating_name},
     realm::Realm,
-    session::{SaveFailure, SaveFailureKind},
+    session::{LoadFailure, LoadFailureKind, SaveFailure, SaveFailureKind},
     sim::{
         faith::{FaithNotice, FaithNoticeKind},
         finance::{DebtNotice, DebtNoticeKind},
@@ -348,7 +348,7 @@ pub fn save_failed_message(failure: &SaveFailure) -> Message {
         SaveFailureKind::Save => (format("save.failed", &[("name", name)]), get("event.save.title"), "event.save.room"),
         SaveFailureKind::Autosave { in_a_row } if in_a_row > 1 => {
             let text = format_count("save.autosave_failed_again", in_a_row, &[]);
-            return Message::new(MessageKind::Warning, text);
+            return Message::new(MessageKind::Warning, text).undated();
         }
         SaveFailureKind::Autosave { .. } => {
             (get("save.autosave_failed"), get("event.save.title.autosave"), "event.save.autosave")
@@ -356,10 +356,31 @@ pub fn save_failed_message(failure: &SaveFailure) -> Message {
         SaveFailureKind::BeforeQuit => (get("save.quit_failed"), get("event.save.title"), "event.save.quit"),
         SaveFailureKind::BeforeExit => (get("save.exit_failed"), get("event.save.title"), "event.save.quit"),
     };
-    let paragraph = format("event.save.text", &[("reason", &failure.reason)]);
+    let paragraph = format("event.file.text", &[("reason", &failure.reason)]);
     let popup = popup(get("event.kicker.save_failed"), title, paragraph, "warn", vec![
         line("house", get("event.save.safe")),
         line("warn", get(advice)),
     ]);
-    Message::new(MessageKind::Warning, text).with_popup(Some(popup))
+    Message::new(MessageKind::Warning, text).undated().with_popup(Some(popup))
+}
+
+// A load that failed: its Warning for the HUD's log, with a popup saying what went wrong, that
+// nothing changed, and what to try.
+pub fn load_failed_message(failure: &LoadFailure) -> Message {
+    let args = [("name", failure.save_file.as_str())];
+    let (text, title, advice) = match failure.kind {
+        LoadFailureKind::Load => (format("load.failed", &args), get("event.load.title"), "event.load.advice"),
+        LoadFailureKind::MissionMap => {
+            (format("load.mission_failed", &args), get("event.load.title.mission"), "event.load.mission")
+        }
+        LoadFailureKind::CustomGameMap => {
+            (format("load.custom_failed", &args), get("event.load.title.custom"), "event.load.custom")
+        }
+    };
+    let paragraph = format("event.file.text", &[("reason", &failure.reason)]);
+    let popup = popup(get("event.kicker.load_failed"), title, paragraph, "warn", vec![
+        line("house", get("event.load.safe")),
+        line("warn", get(advice)),
+    ]);
+    Message::new(MessageKind::Warning, text).undated().with_popup(Some(popup))
 }

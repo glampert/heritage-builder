@@ -384,6 +384,12 @@ pub fn take_mission_start() -> bool {
     std::mem::take(&mut CampaignManager::get_mut().suppress_snapshot_restore)
 }
 
+// Whether a mission start waits for the next session (take_mission_start): a save load now is the
+// mission's map.
+pub fn is_mission_start_pending() -> bool {
+    CampaignManager::get().suppress_snapshot_restore
+}
+
 // A mission start whose map failed to load: the campaign goes back to the progress it had before
 // start_mission or advance_to_next_mission, and the next load (the player's own save) restores its
 // own progress instead of starting that mission on it. No-op without a mission start pending.
