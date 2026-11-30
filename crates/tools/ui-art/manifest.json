@@ -1920,6 +1920,30 @@
       "source_hash": "423f9a8d01df99de",
       "state": "pressed"
     },
+    "assets/ui/skins/dailong/hud/glyphs/minimap/fort_idle.png": {
+      "catalog_hash": "80f6cf96d59b4ec9",
+      "id": "glyph_minimap_fort",
+      "png_hash": "33adc66fc04e552e",
+      "png_size": [
+        64,
+        64
+      ],
+      "realm": "dailong",
+      "source_hash": "0c95bc418b1d49e5",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/minimap/fort_pressed.png": {
+      "catalog_hash": "a9266186050350c2",
+      "id": "glyph_minimap_fort",
+      "png_hash": "188a7353640406dc",
+      "png_size": [
+        64,
+        64
+      ],
+      "realm": "dailong",
+      "source_hash": "8a0cc98d71108acf",
+      "state": "pressed"
+    },
     "assets/ui/skins/dailong/hud/glyphs/minimap/home_idle.png": {
       "catalog_hash": "253fbc07bbfa4fb5",
       "id": "glyph_minimap_home",
@@ -5194,6 +5218,30 @@
       ],
       "realm": "kambara",
       "source_hash": "cf2634cbb903db46",
+      "state": "pressed"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/minimap/fort_idle.png": {
+      "catalog_hash": "2c745589daafe6a3",
+      "id": "glyph_minimap_fort",
+      "png_hash": "e8296924c4bfb671",
+      "png_size": [
+        64,
+        64
+      ],
+      "realm": "kambara",
+      "source_hash": "1cbc77b229dfb41d",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/minimap/fort_pressed.png": {
+      "catalog_hash": "aeffb1953230382c",
+      "id": "glyph_minimap_fort",
+      "png_hash": "18fedeca13b0a340",
+      "png_size": [
+        64,
+        64
+      ],
+      "realm": "kambara",
+      "source_hash": "72dfb4597ef7db92",
       "state": "pressed"
     },
     "assets/ui/skins/kambara/hud/glyphs/minimap/home_idle.png": {
@@ -8506,6 +8554,30 @@
       ],
       "realm": "tampadesa",
       "source_hash": "c5e5c354ae3e0dd9",
+      "state": "pressed"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/minimap/fort_idle.png": {
+      "catalog_hash": "a9c194c02f789bbd",
+      "id": "glyph_minimap_fort",
+      "png_hash": "5e619b96f37840a7",
+      "png_size": [
+        64,
+        64
+      ],
+      "realm": "tampadesa",
+      "source_hash": "08fa876435b7e04d",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/minimap/fort_pressed.png": {
+      "catalog_hash": "214b3eeef79302a6",
+      "id": "glyph_minimap_fort",
+      "png_hash": "02f8a14e2f3f69da",
+      "png_size": [
+        64,
+        64
+      ],
+      "realm": "tampadesa",
+      "source_hash": "2bd8668dd2ae5b54",
       "state": "pressed"
     },
     "assets/ui/skins/tampadesa/hud/glyphs/minimap/home_idle.png": {

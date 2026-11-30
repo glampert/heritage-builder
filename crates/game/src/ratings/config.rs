@@ -113,6 +113,20 @@ pub enum DriverKind {
     },
     // Legitimacy: the mean favour of the realm's patrons over 100.
     Favour {},
+    // Security (docs/plans/defence.md, §6): the share of residents a defence reaches: a working
+    // garrison or fortress with militia trained, within its effect radius, or a working tower,
+    // within its range (along the grid, ignoring heights, as the coverage drivers count). Only in a
+    // game that knows raids (CityDefence::faces_raids).
+    DefenceCoverage {},
+    // Security and Legitimacy: each raid repelled (it destroyed and took nothing) adds `repelled`;
+    // each that carried off goods or gold takes away `looted`, and each that destroyed the palace
+    // `palace_lost`, fading. The buildings and lives a raid costs are the disasters'. Only in a game
+    // that knows raids.
+    Attacks {
+        repelled: f32,
+        looted: f32,
+        palace_lost: f32,
+    },
 }
 
 impl DriverKind {
@@ -135,6 +149,8 @@ impl DriverKind {
             Self::FairTaxes { .. } => "fair_taxes",
             Self::Floods { .. } => "floods",
             Self::Favour {} => "favour",
+            Self::DefenceCoverage {} => "defence_coverage",
+            Self::Attacks { .. } => "attacks",
         }
     }
 
@@ -158,6 +174,7 @@ impl DriverKind {
                 | Self::Requests {}
                 | Self::FairTaxes { .. }
                 | Self::Floods { .. }
+                | Self::Attacks { .. }
         )
     }
 
@@ -199,6 +216,13 @@ impl DriverKind {
                 for (name, value) in
                     [("held", held), ("per_breach", per_breach), ("per_building_damaged", per_building_damaged)]
                 {
+                    if !(value.is_finite() && *value >= 0.0) {
+                        problems.push(format!("its {name} must be 0 or more"));
+                    }
+                }
+            }
+            Self::Attacks { repelled, looted, palace_lost } => {
+                for (name, value) in [("repelled", repelled), ("looted", looted), ("palace_lost", palace_lost)] {
                     if !(value.is_finite() && *value >= 0.0) {
                         problems.push(format!("its {name} must be 0 or more"));
                     }

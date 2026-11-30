@@ -312,6 +312,7 @@ impl Simulation {
             faith: &self.faith,
             floods: &self.floods,
             trade: &self.trade,
+            defence: &self.defence,
             ratings: &self.ratings,
         }
     }

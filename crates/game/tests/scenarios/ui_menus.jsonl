@@ -640,7 +640,7 @@
 {"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/goal", "value": "Population"}}
 {"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/1/def", "value": {"Rating": {"rating": "prosperity", "min": 40}}}}
 {"method": "assert.eq", "params": {"query": "ratings.state", "path": "/ratings/prosperity/goal", "value": 40}}
-{"method": "assert.eq", "params": {"query": "ratings.state", "path": "/fails_on", "value": {"debt": true, "legitimacy": true}}}
+{"method": "assert.eq", "params": {"query": "ratings.state", "path": "/fails_on", "value": {"debt": true, "legitimacy": true, "city_falls": false}}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TopBar/Goals", "kind": "icon_button"}, "path": "/widgets/0/value/badge", "value": "0/2"}}
 # A save keeps the custom game in its header, and a load goes on with it: its realm and options.
 {"method": "session.save", "params": {"name": "ui_menus_custom"}}
@@ -704,7 +704,7 @@
 {"method": "assert.eq", "params": {"query": "session.state", "path": "/custom_game/realm", "value": "tampadesa"}}
 {"method": "assert.eq", "params": {"query": "session.state", "path": "/custom_game/goal_set", "value": "thriving_town"}}
 {"method": "assert.eq", "params": {"query": "session.state", "path": "/custom_game/construction_time_scale", "value": 0.25}}
-{"method": "assert.eq", "params": {"query": "ratings.state", "path": "/fails_on", "value": {"debt": true, "legitimacy": true}}}
+{"method": "assert.eq", "params": {"query": "ratings.state", "path": "/fails_on", "value": {"debt": true, "legitimacy": true, "city_falls": false}}}
 {"method": "assert.eq", "params": {"query": "risks.state", "path": "/enabled", "value": false}}
 {"method": "session.quit_to_menu"}
 {"method": "session.delete_save", "params": {"name": "ui_menus_custom"}}

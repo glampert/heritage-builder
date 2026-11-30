@@ -300,6 +300,42 @@
           }
         }
       ]
+    },
+    {
+      "id": "test_defence",
+      "name": "Test: Defence",
+      "realm": "dailong",
+      "stele_title": "stele.dragon_legacy.title",
+      "stele_closing": "stele.dragon_legacy.closing",
+      "hidden": true,
+      "world_map": "dragon_legacy",
+      "eras": [
+        { "name": "Long Thái", "start_year": 1 }
+      ],
+      "missions": [
+        {
+          "name": "Test: The Walled City",
+          "description": "A hidden test mission for the defence's goals and the city falling (docs/plans/defence.md, Phase 5): only automation reaches this campaign.",
+          "stele_line": "mission.test_defence.1.stele",
+          "lead_in": "mission.test_defence.1.lead_in",
+          "briefing": "mission.test_defence.1.briefing",
+          "briefing_threats": "mission.test_defence.1.threats",
+          "map": { "SaveGame": { "save_file": "test_map_64x64" } },
+          "city": { "id": "phu_sa", "name": "city.phu_sa", "position": [690, 120], "label": "above" },
+          "defence": {
+            "raids": [
+              { "id": "pirates", "month": 4, "from": "north", "kind": "raiders", "size": 3, "warning_months": 2 }
+            ]
+          },
+          "failure": { "city_falls": true },
+          "requirements": {
+            "goals": [
+              { "SurviveAttacks": { "min": 1 } },
+              { "RaidsRepelled": { "min": 1 } }
+            ]
+          }
+        }
+      ]
     }
   ]
 }

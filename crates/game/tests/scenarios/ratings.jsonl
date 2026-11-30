@@ -182,7 +182,7 @@
 # Never in debt earned, Culture 80 missed; the ratings' bars as set.
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/distinctions", "kind": "table"}, "path": "/widgets/0/value/status", "value": ["done", "failed"]}}
 {"method": "assert.eq", "params": {"query": "goals.state", "path": "/distinctions/1/state", "value": "missed"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/ratings", "kind": "canvas"}, "path": "/widgets/0/value/values", "value": [15, 65, 30, 30]}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/ratings", "kind": "canvas"}, "path": "/widgets/0/value/values", "value": [15, 65, 25, 30]}}
 {"method": "input.move", "params": {"park": true}}
 {"method": "screenshot", "params": {"path": "out/ratings/debrief-goals.png"}}
 {"method": "ui.click", "params": {"path": "MissionComplete/panel/Keep playing"}}

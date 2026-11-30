@@ -344,6 +344,8 @@ pub(crate) fn goal_text(goal: &MissionGoal, realm: realm::Realm) -> String {
         MissionGoal::FloodsSurvived { .. } => get("debrief.goal.floods_survived"),
         MissionGoal::TradeIncome { .. } => get("debrief.goal.trade_income"),
         MissionGoal::RequestsFulfilled { .. } => get("debrief.goal.requests"),
+        MissionGoal::SurviveAttacks { .. } => get("debrief.goal.survive_attacks"),
+        MissionGoal::RaidsRepelled { .. } => get("debrief.goal.raids_repelled"),
         MissionGoal::Rating { rating, .. } => crate::ratings::rating_name(realm, *rating),
         MissionGoal::HousesAtLevel { level, .. } => {
             ui::text::format(UiTextCategory::Menu, "debrief.goal.houses_at_level", &[("level", &level.to_string())])

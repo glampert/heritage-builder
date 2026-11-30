@@ -266,7 +266,7 @@ fn test_events_fade() {
 
 fn test_ratings_round_trip_through_a_save() {
     let mut ratings = CityRatings::new();
-    ratings.start(FailureSwitches { debt: true, legitimacy: false });
+    ratings.start(FailureSwitches { debt: true, legitimacy: false, city_falls: false });
     ratings.set(
         RatingKind::Culture,
         Rating::from_drivers(vec![DriverValue { id: "temples".into(), value: 11 }, DriverValue {
@@ -288,18 +288,18 @@ fn test_ratings_round_trip_through_a_save() {
     let loaded: CityRatings = serde_json::from_value(saved).unwrap();
     assert_eq!(loaded.value(RatingKind::Culture), 9);
     assert_eq!(loaded.rated_month(), Some(25));
-    assert_eq!(loaded.fails_on(), FailureSwitches { debt: true, legitimacy: false });
+    assert_eq!(loaded.fails_on(), FailureSwitches { debt: true, legitimacy: false, city_falls: false });
     assert_eq!(loaded.legitimacy_low_months(), 4);
     assert!(loaded.is_spoiled("never_breached"));
 
-    // A save from before ratings (v16, migrated) is unrated.
+    // A save from before ratings (v16, migrated through v23) is unrated.
     let migrated = serde_json::json!({
         "ratings": {
             "prosperity": {"value": 0, "drivers": []}, "culture": {"value": 0, "drivers": []},
             "security": {"value": 0, "drivers": []}, "legitimacy": {"value": 0, "drivers": []}
         },
         "rated_month": null,
-        "fails_on": {"debt": true, "legitimacy": true},
+        "fails_on": {"debt": true, "legitimacy": true, "city_falls": false},
         "legitimacy_low_months": 0,
         "failure": null,
         "spoiled": []
@@ -408,7 +408,7 @@ fn test_coverage_counts_the_residents_in_reach() {
     test_utils::spawn_building(&mut env, Cell::new(15, 20), "police_station");
     recompute(&mut env);
     assert_eq!(driver(&env, RatingKind::Culture, "theatre"), Some(25));
-    assert_eq!(driver(&env, RatingKind::Security, "police"), Some(35));
+    assert_eq!(driver(&env, RatingKind::Security, "police"), Some(30));
     assert_eq!(driver(&env, RatingKind::Culture, "schools"), Some(0));
 }
 
@@ -661,7 +661,7 @@ fn test_debt_loses_the_mission() {
     env.sim.finance_mut().set_months_in_debt(limit);
     assert_eq!(check(&mut env, None), None, "outside a mission");
     assert_eq!(check(&mut env, Some(MissionTerms { completed: true, ..terms(None) })), None, "finished");
-    env.sim.ratings_mut().set_fails_on(FailureSwitches { debt: false, legitimacy: true });
+    env.sim.ratings_mut().set_fails_on(FailureSwitches { debt: false, legitimacy: true, city_falls: false });
     assert_eq!(check(&mut env, Some(terms(None))), None, "debt's failure off");
     assert_eq!(env.sim.ratings().failure(), None);
 
@@ -706,7 +706,7 @@ fn test_a_year_of_low_legitimacy_recalls_the_governor() {
     assert_eq!(low_months(&env), months);
 
     // Without Legitimacy's failure the clock doesn't run.
-    env.sim.ratings_mut().start(FailureSwitches { debt: true, legitimacy: false });
+    env.sim.ratings_mut().start(FailureSwitches { debt: true, legitimacy: false, city_falls: false });
     for _ in 0..months + 1 {
         assert_eq!(check(&mut env, Some(terms(None))), None);
     }

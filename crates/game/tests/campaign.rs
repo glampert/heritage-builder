@@ -428,7 +428,7 @@ fn test_a_lost_mission_cant_be_won() {
     assert!(campaign::take_finished_missions().is_empty());
 
     let block: MissionFailureDef = serde_json::from_str(r#"{"legitimacy": false}"#).unwrap();
-    assert_eq!(block.switches(), FailureSwitches { debt: true, legitimacy: false });
+    assert_eq!(block.switches(), FailureSwitches { debt: true, legitimacy: false, city_falls: false });
     assert!(serde_json::from_str::<MissionFailureDef>(r#"{"time": false}"#).is_err(), "unknown field");
     campaign::reset();
     assert_eq!(campaign::active_mission_failure(), None, "outside a campaign");

@@ -602,8 +602,11 @@ fn test_turning_floods_off_takes_the_water_away() {
 }
 
 fn test_the_flood_lens() {
-    assert!(!MinimapLens::offered(false).contains(&MinimapLens::Flood), "not while the river doesn't flood");
-    assert!(MinimapLens::offered(true).contains(&MinimapLens::Flood));
+    assert!(
+        !MinimapLens::offered(lens::LensOffer::default()).contains(&MinimapLens::Flood),
+        "not while the river doesn't flood"
+    );
+    assert!(MinimapLens::offered(lens::LensOffer { floods: true, defence: false }).contains(&MinimapLens::Flood));
 
     // Floods of 2 to 6 cells; this one reaches 2.
     let mut env = river_map();
@@ -1085,8 +1088,11 @@ fn test_no_silt_where_the_water_doesnt_reach_the_gate() {
 
 fn test_the_fertility_lens() {
     let (mut env, _, gate) = gated_farm(3);
-    assert!(!MinimapLens::offered(false).contains(&MinimapLens::Fertility), "not while the river doesn't flood");
-    assert!(MinimapLens::offered(true).contains(&MinimapLens::Fertility));
+    assert!(
+        !MinimapLens::offered(lens::LensOffer::default()).contains(&MinimapLens::Fertility),
+        "not while the river doesn't flood"
+    );
+    assert!(MinimapLens::offered(lens::LensOffer { floods: true, defence: false }).contains(&MinimapLens::Fertility));
 
     // A field the gate doesn't water, sown and growing, and a canal joined to nothing.
     months(&mut env, 5, 6);

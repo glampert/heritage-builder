@@ -18,6 +18,7 @@ use crate::{
     sim::resources::{RESOURCE_KIND_COUNT, per_kind_map},
     tile::minimap::MinimapTrack,
     unit::UnitId,
+    world::stats::WorldStats,
 };
 
 // ----------------------------------------------
@@ -215,6 +216,12 @@ impl RaidRecord {
     #[inline]
     pub fn repelled(&self) -> bool {
         self.losses.is_none() && !self.palace_lost
+    }
+
+    // Whether its raiders carried off goods or gold (Security's and the Mandate's `attacks`).
+    #[inline]
+    pub fn looted(&self) -> bool {
+        self.losses.gold_taken > 0 || self.losses.goods_taken.iter().any(|count| *count > 0)
     }
 }
 
@@ -844,6 +851,34 @@ impl CityDefence {
 
     pub fn repelled(&self) -> u32 {
         self.log.iter().filter(|raid| raid.repelled()).count() as u32
+    }
+
+    // Whether the game knows raids: random ones, or raids to come, under way or over. The defence
+    // drivers count only then (crate::ratings), as the floods' do only while the river floods.
+    #[inline]
+    pub fn faces_raids(&self) -> bool {
+        self.has_raids() || !self.log.is_empty()
+    }
+
+    // Whether raiders destroyed the palace (or citadel) in a raid under way or over (decision Q10).
+    pub fn palace_lost(&self) -> bool {
+        self.under_way.iter().any(|raid| raid.palace_lost) || self.log.iter().any(|raid| raid.palace_lost)
+    }
+
+    // The palace destroyed while raids are under way: each counts it (crate::building::destruction).
+    // Whether one was under way.
+    pub fn record_palace_lost(&mut self) -> bool {
+        for raid in &mut self.under_way {
+            raid.palace_lost = true;
+        }
+        !self.under_way.is_empty()
+    }
+
+    // What the world stats count of it: the raids over, survived and repelled.
+    pub fn tally(&self, stats: &mut WorldStats) {
+        stats.defence.raids = self.log.len() as u32;
+        stats.defence.survived = self.survived();
+        stats.defence.repelled = self.repelled();
     }
 }
 

@@ -326,14 +326,17 @@ pub fn has_working_watchtower(context: &SimContext) -> bool {
 }
 
 // Every frame while a raid is under way: the raiders' tracks for the minimap while a watchtower
-// works (each raider where it stands and its way ahead); none otherwise.
+// works (each raider where it stands and its way ahead), or where they stand while the minimap's
+// Defence lens is open (Phase 5); none otherwise. Runtime only: no RNG, nothing saved.
 pub fn track_approach(context: &SimContextMut) {
-    let tracks = if !context.defence().under_way().is_empty() && has_working_watchtower(context) {
+    let watched = has_working_watchtower(context);
+    let lens_open = context.tile_map().minimap().lens() == crate::tile::minimap::MinimapLens::Defence;
+    let tracks = if !context.defence().under_way().is_empty() && (watched || lens_open) {
         let mut tracks = Vec::new();
         for raid in context.defence().under_way() {
             for &id in &raid.raiders {
                 if let Some(raider) = context.find_unit(id).filter(|unit| unit.health() > 0) {
-                    tracks.push(track_of(context, raider));
+                    tracks.push(track_of(context, raider, watched));
                 }
             }
         }
@@ -346,11 +349,11 @@ pub fn track_approach(context: &SimContextMut) {
     }
 }
 
-fn track_of(context: &SimContext, raider: &Unit) -> MinimapTrack {
+fn track_of(context: &SimContext, raider: &Unit, with_way: bool) -> MinimapTrack {
     let at = raider.position(context);
     let navigation = raider.navigation();
     let mut way = Vec::new();
-    if navigation.is_following_path() {
+    if with_way && navigation.is_following_path() {
         way.push((at.0.x, at.0.y));
         for node in navigation.path().iter().skip(navigation.path_index() + 1) {
             way.push((node.cell.x as f32, node.cell.y as f32));

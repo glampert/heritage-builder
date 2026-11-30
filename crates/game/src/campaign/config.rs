@@ -433,18 +433,25 @@ pub struct MissionRisksDef {
 }
 
 // Which failures can end a mission (docs/plans/ratings.md, §4): its debt running out its months
-// (`debt`) and Legitimacy staying near zero for a year (`legitimacy`), each on unless set false. Its
-// time limit, if it has one (MissionRequirements::time_limit_months), always can.
+// (`debt`) and Legitimacy staying near zero for a year (`legitimacy`), each on unless set false, and
+// raiders destroying its palace or citadel (`city_falls`, docs/plans/defence.md §6: off unless set
+// true, decision Q10). Its time limit, if it has one (MissionRequirements::time_limit_months), always
+// can.
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MissionFailureDef {
     pub debt: Option<bool>,
     pub legitimacy: Option<bool>,
+    pub city_falls: Option<bool>,
 }
 
 impl MissionFailureDef {
     pub fn switches(&self) -> FailureSwitches {
-        FailureSwitches { debt: self.debt.unwrap_or(true), legitimacy: self.legitimacy.unwrap_or(true) }
+        FailureSwitches {
+            debt: self.debt.unwrap_or(true),
+            legitimacy: self.legitimacy.unwrap_or(true),
+            city_falls: self.city_falls.unwrap_or(false),
+        }
     }
 }
 
@@ -682,6 +689,11 @@ pub enum MissionGoal {
     // Requests met since the mission's start (docs/plans/trade.md, §6): I-5's "fulfil 3 court
     // requests".
     RequestsFulfilled { min: u32 },
+    // Raids since the mission's start that ended without the palace lost (docs/plans/defence.md, §6):
+    // I-6's "survive 2 raids".
+    SurviveAttacks { min: u32 },
+    // Raids since the mission's start that destroyed and took nothing (RaidRecord::repelled).
+    RaidsRepelled { min: u32 },
     // A rating at `min` or above (docs/plans/ratings.md, §3): I-3's "Culture 25", I-5's "Mandate 30".
     // The fourth is `legitimacy`, whatever its realm calls it.
     Rating { rating: RatingKind, min: u32 },
@@ -705,6 +717,8 @@ impl MissionGoal {
             | Self::FestivalsHeld { min }
             | Self::FloodsSurvived { min }
             | Self::RequestsFulfilled { min }
+            | Self::SurviveAttacks { min }
+            | Self::RaidsRepelled { min }
             | Self::Rating { min, .. } => i64::from(*min),
             Self::Employment { min_employed } => i64::from(*min_employed),
             Self::Treasury { min_gold } => i64::from(*min_gold),
@@ -738,6 +752,8 @@ impl MissionGoal {
             Self::FloodsSurvived { .. } => i64::from(stats.floods.survived),
             Self::TradeIncome { .. } => i64::from(stats.trade.income),
             Self::RequestsFulfilled { .. } => i64::from(stats.trade.requests_met),
+            Self::SurviveAttacks { .. } => i64::from(stats.defence.survived),
+            Self::RaidsRepelled { .. } => i64::from(stats.defence.repelled),
             Self::Rating { rating, .. } => i64::from(stats.ratings.value(*rating)),
             Self::HousesAtLevel { level, .. } => i64::from(stats.houses.at_or_above(*level)),
         }

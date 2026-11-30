@@ -2,8 +2,8 @@
 // drawn as a small smoothly filtered texture) and colours for the buildings it cares about.
 //
 // Each lens comes from a provider, a game system that owns its data: City (the plain map), Sectors,
-// Water, Risks (M6), Faith (M8), and Flood and Fertility (M7, offered only while the game's river
-// floods).
+// Water, Risks (M6), Faith (M8), Defence (docs/plans/defence.md, §6), and Flood and Fertility (M7,
+// offered only while the game's river floods).
 
 use std::collections::BTreeMap;
 
@@ -38,6 +38,7 @@ pub enum MinimapLens {
     Faith,
     Flood,
     Fertility,
+    Defence,
 }
 
 impl MinimapLens {
@@ -52,6 +53,7 @@ impl MinimapLens {
             Self::Faith => get(UiTextCategory::Menu, "minimap.lens.faith"),
             Self::Flood => get(UiTextCategory::Menu, "minimap.lens.flood"),
             Self::Fertility => get(UiTextCategory::Menu, "minimap.lens.fertility"),
+            Self::Defence => get(UiTextCategory::Menu, "minimap.lens.defence"),
         }
     }
 
@@ -65,21 +67,45 @@ impl MinimapLens {
             Self::Faith => "lens_faith",
             Self::Flood => "lens_flood",
             Self::Fertility => "lens_fertility",
+            Self::Defence => "lens_defence",
         }
     }
 
     // Lenses with a provider, in the lens bar's order. City has none: it's the plain map.
     pub const WITH_PROVIDERS: &'static [MinimapLens] =
-        &[Self::City, Self::Sectors, Self::Water, Self::Risk, Self::Faith, Self::Flood, Self::Fertility];
+        &[Self::City, Self::Sectors, Self::Water, Self::Risk, Self::Faith, Self::Defence, Self::Flood, Self::Fertility];
 
-    // Whether the game offers it now: the Flood and Fertility lenses only while its river floods.
-    pub fn is_offered(self, floods_enabled: bool) -> bool {
-        Self::WITH_PROVIDERS.contains(&self) && (!matches!(self, Self::Flood | Self::Fertility) || floods_enabled)
+    // Whether the game offers it now: the Flood and Fertility lenses only while its river floods,
+    // the Defence lens only in a game with raids or walls.
+    pub fn is_offered(self, offer: LensOffer) -> bool {
+        Self::WITH_PROVIDERS.contains(&self)
+            && match self {
+                Self::Flood | Self::Fertility => offer.floods,
+                Self::Defence => offer.defence,
+                _ => true,
+            }
     }
 
     // The lenses the game offers now, in the lens bar's order.
-    pub fn offered(floods_enabled: bool) -> Vec<MinimapLens> {
-        Self::WITH_PROVIDERS.iter().copied().filter(|lens| lens.is_offered(floods_enabled)).collect()
+    pub fn offered(offer: LensOffer) -> Vec<MinimapLens> {
+        Self::WITH_PROVIDERS.iter().copied().filter(|lens| lens.is_offered(offer)).collect()
+    }
+}
+
+// What decides the lenses a game offers (MinimapLens::is_offered).
+#[derive(Copy, Clone, Default, PartialEq, Eq, Debug)]
+pub struct LensOffer {
+    pub floods: bool,  // The river floods (M7).
+    pub defence: bool, // The game knows raids, or has walls (docs/plans/defence.md, §6).
+}
+
+impl LensOffer {
+    pub fn new(floods: &crate::sim::CityFloods, defence: &crate::sim::CityDefence) -> Self {
+        Self { floods: floods.is_enabled(), defence: defence.faces_raids() || !defence.walls().is_empty() }
+    }
+
+    pub fn of(sim: &SimContext) -> Self {
+        Self::new(sim.floods(), sim.defence())
     }
 }
 
@@ -167,6 +193,7 @@ pub fn provider(lens: MinimapLens) -> Option<&'static dyn LensProvider> {
         MinimapLens::Faith => Some(&FaithLens),
         MinimapLens::Flood => Some(&FloodLens),
         MinimapLens::Fertility => Some(&FertilityLens),
+        MinimapLens::Defence => Some(&DefenceLens),
         _ => None,
     }
 }
@@ -616,6 +643,142 @@ impl LensProvider for FertilityLens {
             (fallow, "Fallow"),
             (irrigated, "Irrigated"),
             (dry, "Dry canal"),
+        ]);
+        out.legend_max_columns = 3;
+    }
+}
+
+// ----------------------------------------------
+// Defence
+// ----------------------------------------------
+
+// The city's defences (docs/plans/defence.md, §6): the heat field is the reach of the working
+// towers (their range) and of the working garrisons and fortresses with militia trained (their
+// effect radius), fading out as the wells' does; towers, garrisons, fortresses, watchtowers and
+// gatehouses take defence_post while they work, else defence_idle; houses a defence reaches take
+// defence_covered, the others defence_exposed (as Security's `defence` driver counts them); each
+// wall piece and gatehouse is marked from wall_sound to wall_breaking by its condition, and the
+// edge of each side a working watchtower watches is marked watched_side. The raiders on the map
+// are the minimap's tracks, drawn every frame while this lens is open (crate::defence::towers).
+// Offered in a game with raids or walls (MinimapLens::is_offered).
+pub struct DefenceLens;
+
+impl LensProvider for DefenceLens {
+    fn lens(&self) -> MinimapLens {
+        MinimapLens::Defence
+    }
+
+    fn compute(&self, context: &LensContext, out: &mut LensData) {
+        use crate::defence::{militia::GARRISON_BUILDINGS, towers};
+
+        let style = &context.style.lenses;
+        let (width, height) = (context.map_size.width.max(0), context.map_size.height.max(0));
+        out.values = vec![0; (width * height) as usize];
+        out.ramp = [style.defence_ramp[0].color(), style.defence_ramp[1].color()];
+        let (post, idle) = (style.defence_post.color(), style.defence_idle.color());
+        let (covered, exposed) = (style.defence_covered.color(), style.defence_exposed.color());
+
+        let sim = context.sim;
+        let world = sim.world();
+        let defence = sim.defence();
+        let rules = &crate::config::GameConfigs::get().sim.defence;
+        let tower_range = rules.tower_range_cells.round() as i32;
+        let posts = GARRISON_BUILDINGS | BuildingKind::Tower | BuildingKind::Watchtower | BuildingKind::Gatehouse;
+
+        // The defences, and the reach of those at work.
+        let mut reach: Vec<(CellRange, i32)> = Vec::new();
+        world.for_each_building(posts, |building| {
+            // A garrison works with no weapons in stock: its militia are trained (militia::is_ready).
+            let working = if building.is(GARRISON_BUILDINGS) {
+                crate::defence::militia::is_ready(building)
+            } else {
+                building.is_operational()
+            };
+            let radius = if !working {
+                None
+            } else if building.is(BuildingKind::Tower) {
+                Some(tower_range)
+            } else if building.is(GARRISON_BUILDINGS) {
+                defence
+                    .garrison_at(building.base_cell())
+                    .filter(|garrison| garrison.total() > 0)
+                    .map(|_| BuildingConfigs::get().find_service_config(building.kind()).effect_radius)
+            } else {
+                None
+            };
+            // A gatehouse has no workers: it's at work while it stands, a garrison while it has militia.
+            let at_work = working && (radius.is_some() || building.is(BuildingKind::Watchtower | BuildingKind::Gatehouse));
+            let base = building.base_cell();
+            out.building_colors.insert((base.y, base.x), if at_work { post } else { idle });
+            let Some(radius) = radius.filter(|radius| *radius > 0) else {
+                return true;
+            };
+            let range = building.cell_range();
+            reach.push((range, radius));
+            let (cx, cy) = ((range.start.x + range.end.x) as f32 * 0.5, (range.start.y + range.end.y) as f32 * 0.5);
+            let span = radius as f32 + 0.5;
+            for y in ((cy - span).floor() as i32).max(0)..=((cy + span).ceil() as i32).min(height - 1) {
+                for x in ((cx - span).floor() as i32).max(0)..=((cx + span).ceil() as i32).min(width - 1) {
+                    let distance = ((x as f32 - cx).powi(2) + (y as f32 - cy).powi(2)).sqrt();
+                    if distance > span {
+                        continue;
+                    }
+                    let value = (0.45 + 0.55 * (1.0 - distance / span)) * 255.0;
+                    let cell = &mut out.values[(x + y * width) as usize];
+                    *cell = (*cell).max(value.round() as u8);
+                }
+            }
+            true
+        });
+
+        // Houses: reached by a defence or not.
+        world.for_each_building(BuildingKind::House, |house| {
+            let reached =
+                reach.iter().any(|(footprint, radius)| footprints_within_reach(*footprint, house.cell_range(), *radius));
+            let base = house.base_cell();
+            out.building_colors.insert((base.y, base.x), if reached { covered } else { exposed });
+            true
+        });
+
+        // The walls, by their condition.
+        let (sound, breaking) = (style.wall_sound.color(), style.wall_breaking.color());
+        for wall in defence.walls() {
+            let share = (wall.condition / wall.strength(rules).max(1.0)).clamp(0.0, 1.0);
+            out.cell_colors.push((wall.cell, if share >= 1.0 { sound } else { mix(breaking, sound, share) }));
+        }
+
+        // The edge of each side a watchtower watches: the playable cells there beside the edge.
+        let sides = towers::watched_sides(sim);
+        let watched = style.watched_side.color();
+        if !sides.is_empty() {
+            let tile_map = sim.tile_map();
+            let playable = |cell: Cell| tile_map.is_cell_within_playable_area(cell);
+            for y in 0..height {
+                for x in 0..width {
+                    let cell = Cell::new(x, y);
+                    if !playable(cell) || !sides.contains(&towers::side_of(tile_map, cell)) {
+                        continue;
+                    }
+                    let on_edge =
+                        [(1, 0), (-1, 0), (0, 1), (0, -1)].into_iter().any(|(dx, dy)| !playable(Cell::new(x + dx, y + dy)));
+                    if on_edge {
+                        out.cell_colors.push((cell, watched));
+                    }
+                }
+            }
+        }
+
+        let palette = &context.style.palette;
+        out.legend = legend(&[
+            (out.ramp[1], "In reach"),
+            (post, "At work"),
+            (idle, "Idle"),
+            (covered, "Defended"),
+            (exposed, "Exposed"),
+            (palette.raider.color(), "Raiders"),
+            (sound, "Wall sound"),
+            (breaking, "Wall breaking"),
+            (watched, "Watched side"),
         ]);
         out.legend_max_columns = 3;
     }

@@ -24,7 +24,7 @@ use common::coords::{Cell, CellRange};
 use engine::log;
 
 use crate::{
-    building::{BuildingKind, BuildingKindAndId, config::BuildingConfigs},
+    building::{Building, BuildingKind, BuildingKindAndId, config::BuildingConfigs},
     config::{DefenceRules, GameConfigs},
     sim::{
         SimContextMut,
@@ -76,6 +76,16 @@ pub fn unit_config_key(kind: MilitiaKind) -> UnitConfigKey {
 
 // Whether the unit is a militiaman (a spearman or an archer).
 #[inline]
+// Whether a garrison or fortress can train and send out its militia: finished, staffed, not paused
+// and not burning. Unlike Building::is_operational it needs no weapons in stock: the militia it has
+// trained defend without them (Security's `defence`, the Defence lens).
+pub fn is_ready(building: &Building) -> bool {
+    !building.is_under_construction()
+        && !building.is_burning()
+        && !building.is_paused()
+        && building.has_min_required_workers()
+}
+
 pub fn is_militia_key(key: UnitConfigKey) -> bool {
     matches!(key, UnitConfigKey::Militia | UnitConfigKey::Archer)
 }
@@ -93,10 +103,7 @@ pub fn step(context: &SimContextMut, delta_time_secs: f32) {
             cell: building.base_cell(),
             area: building.cell_range(),
             reach: config.effect_radius,
-            ready: !building.is_under_construction()
-                && !building.is_burning()
-                && !building.is_paused()
-                && building.has_min_required_workers(),
+            ready: is_ready(building),
             home: building.road_link(),
             spearmen_cap,
             archers_cap,

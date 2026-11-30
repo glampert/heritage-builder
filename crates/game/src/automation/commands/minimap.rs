@@ -18,7 +18,7 @@ use crate::{
         MINIMAP_ICON_DEFAULT_LIFETIME,
         MinimapIcon,
         MinimapLens,
-        lens::LensData,
+        lens::{LensData, LensOffer},
         model::{LandmarkKind, MinimapWall},
         style,
     },
@@ -119,7 +119,7 @@ fn minimap_state(context: &CommandContext) -> Value {
     let center = crate::tile::minimap::widget::world_to_cell(view.center);
     let size = minimap.size_in_cells();
     let texture = minimap.texture_size();
-    let floods_enabled = context.session.sim().floods().is_enabled();
+    let offer = LensOffer::new(context.session.sim().floods(), context.session.sim().defence());
 
     let landmarks: Vec<Value> = LandmarkKind::iter()
         .flat_map(|kind| {
@@ -148,7 +148,7 @@ fn minimap_state(context: &CommandContext) -> Value {
         "pointer_blocked": minimap.is_pointer_blocked(),
         "lens": minimap.lens().to_string(),
         "show_landmarks": minimap.shows_landmarks(),
-        "lenses": MinimapLens::offered(floods_enabled).iter().map(|lens| lens.to_string()).collect::<Vec<_>>(),
+        "lenses": MinimapLens::offered(offer).iter().map(|lens| lens.to_string()).collect::<Vec<_>>(),
         "lens_data": lens_data_json(minimap.lens_data()),
         "zoom": view.zoom,
         "auto_zoom": view.auto_zoom,
@@ -198,10 +198,10 @@ fn cmd_set(context: &mut CommandContext, params: Value) -> CommandResult {
 
     let lens = match &params.lens {
         Some(name) => {
-            let floods_enabled = context.session.sim().floods().is_enabled();
-            let lens = MinimapLens::from_str(name).ok().filter(|lens| lens.is_offered(floods_enabled));
+            let offer = LensOffer::new(context.session.sim().floods(), context.session.sim().defence());
+            let lens = MinimapLens::from_str(name).ok().filter(|lens| lens.is_offered(offer));
             Some(lens.ok_or_else(|| {
-                let names: Vec<String> = MinimapLens::offered(floods_enabled).iter().map(|lens| lens.to_string()).collect();
+                let names: Vec<String> = MinimapLens::offered(offer).iter().map(|lens| lens.to_string()).collect();
                 CommandError::invalid_params(format!(
                     "Unknown lens '{name}', or one this game doesn't offer. Lenses: {}.",
                     names.join(", ")

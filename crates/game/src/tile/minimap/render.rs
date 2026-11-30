@@ -117,6 +117,7 @@ impl MinimapButton {
             "lens_faith" => "religion",
             "lens_flood" => "flood",
             "lens_fertility" => "fertility",
+            "lens_defence" => "fort",
             "landmarks_on" | "landmarks_off" => "pin",
             "zoom_in" => "plus",
             "zoom_out" => "minus",
@@ -453,9 +454,10 @@ impl BaseMinimapRenderer {
         // The top row, right-aligned against the tool column. From right to left: the lenses (City
         // first), the building icons toggle, then the debug toggle in the developer UI. The buttons
         // close up when they wouldn't fit the row at their usual spacing (the Flood and Fertility
-        // lenses, offered while the river floods), never closer than touching.
-        let floods_enabled = context.sim.floods().is_enabled();
-        let slots = buttons.lenses.iter().filter(|(lens, _)| lens.is_offered(floods_enabled)).count()
+        // lenses, offered while the river floods, and the Defence lens, in a game with raids or
+        // walls), never closer than touching.
+        let offer = super::lens::LensOffer::new(context.sim.floods(), context.sim.defence());
+        let slots = buttons.lenses.iter().filter(|(lens, _)| lens.is_offered(offer)).count()
             + 1
             + usize::from(buttons.debug.is_some());
         let row_width = layout.lens_row.width();
@@ -471,7 +473,7 @@ impl BaseMinimapRenderer {
 
         let mut slot = 0;
         for (lens, button) in &mut buttons.lenses {
-            if !lens.is_offered(floods_enabled) {
+            if !lens.is_offered(offer) {
                 continue;
             }
             ui::place_at(ui_sys, right_slot(slot), true, GAP, |_| button.draw(context));

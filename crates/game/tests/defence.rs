@@ -130,6 +130,15 @@ fn main() {
         test_utils::test_fn!(test_fallen_militiaman_is_trained_again),
         test_utils::test_fn!(test_militia_and_towers_repel_a_raid),
         test_utils::test_fn!(test_militia_survive_a_save),
+        // Phase 5: ratings, goals, failure and the UI.
+        test_utils::test_fn!(test_goals_count_raids_survived_and_repelled),
+        test_utils::test_fn!(test_defence_drivers_count_only_with_raids),
+        test_utils::test_fn!(test_attacks_drivers_read_the_log),
+        test_utils::test_fn!(test_the_palace_lost_in_a_raid),
+        test_utils::test_fn!(test_the_city_falls_where_the_mission_says),
+        test_utils::test_fn!(test_the_defence_lens),
+        test_utils::test_fn!(test_raider_and_gatehouse_panels),
+        test_utils::test_fn!(test_the_shipped_defence_mission),
     ]);
 }
 
@@ -1903,4 +1912,394 @@ fn test_militia_survive_a_save() {
     assert_eq!(loaded.arrows(), env.sim.defence().arrows());
     assert_eq!(loaded.garrison_at(base).unwrap().out.len(), 4);
     clear_units(&mut env);
+}
+
+// ----------------------------------------------
+// Phase 5: ratings, goals, failure and the UI
+// ----------------------------------------------
+
+fn record(
+    id: &str,
+    losses: game::sim::defence::RaidLosses,
+    palace_lost: bool,
+    ended: u32,
+) -> game::sim::defence::RaidRecord {
+    game::sim::defence::RaidRecord {
+        id: id.into(),
+        kind: RaidKind::Raiders,
+        size: 3,
+        arrived: ended,
+        ended,
+        fallen: 0,
+        losses,
+        palace_lost,
+    }
+}
+
+fn looted() -> game::sim::defence::RaidLosses {
+    game::sim::defence::RaidLosses { gold_taken: 20, ..Default::default() }
+}
+
+fn rating_driver(env: &TestEnvironment, kind: game::ratings::RatingKind, id: &str) -> Option<i32> {
+    env.sim.ratings().get(kind).drivers.iter().find(|driver| driver.id == id).map(|driver| driver.value)
+}
+
+fn recompute_ratings(env: &mut TestEnvironment) {
+    env.world.refresh_stats(env.sim.stats_sources());
+    game::ratings::recompute(&env.new_sim_context(0.0));
+}
+
+// A mission's raid to come, so the game knows raids (CityDefence::faces_raids).
+fn schedule_a_raid(env: &mut TestEnvironment) {
+    let now = env.sim.calendar().ordinal_month();
+    let mission = def(json!({ "raids": [{ "id": "later", "month": 12, "from": "north", "size": 3 }] }));
+    let context = env.new_sim_context(0.0);
+    context.defence_mut().start(Some(&mission), false, now, &GameConfigs::get().sim.defence, &mut rng());
+}
+
+// SurviveAttacks counts the raids that ended without the palace lost, RaidsRepelled those that
+// destroyed and took nothing, through the world stats.
+fn test_goals_count_raids_survived_and_repelled() {
+    use game::{campaign::config::MissionGoal, sim::defence::RaidLosses};
+    let mut env = grass_map();
+    let razed = RaidLosses { buildings_destroyed: 1, ..Default::default() };
+    {
+        let log = env.sim.defence_mut().log_mut();
+        log.push(record("repelled", RaidLosses::default(), false, 0));
+        log.push(record("looted", looted(), false, 0));
+        log.push(record("sacked", razed, true, 0));
+    }
+    let log = env.sim.defence().log();
+    assert!(log[0].repelled() && !log[0].looted());
+    assert!(!log[1].repelled() && log[1].looted());
+    assert!(!log[2].repelled() && !log[2].looted() && log[2].palace_lost);
+    assert!(env.sim.defence().palace_lost());
+
+    env.world.refresh_stats(env.sim.stats_sources());
+    let stats = env.world.stats();
+    assert_eq!((stats.defence.raids, stats.defence.survived, stats.defence.repelled), (3, 2, 1));
+    let survive = |min| MissionGoal::SurviveAttacks { min };
+    let repel = |min| MissionGoal::RaidsRepelled { min };
+    assert_eq!((survive(2).target(), survive(2).achieved(stats)), (2, 2));
+    assert!(survive(2).is_met(stats) && !survive(3).is_met(stats));
+    assert!(repel(1).is_met(stats) && !repel(2).is_met(stats));
+    assert_eq!(repel(1).achieved(stats), 1);
+    assert!(survive(1).problem().is_none());
+}
+
+// Security's `defence` reads the residents a working garrison with militia trained reaches (a tower
+// in range counts too), and both defence drivers count only in a game that knows raids.
+fn test_defence_drivers_count_only_with_raids() {
+    use game::ratings::RatingKind;
+    let mut env = grass_map();
+    let (_, base) = garrison_at(&mut env, at(10, 10), "garrison", 2, 0);
+    house_with(&mut env, at(14, 8), "house2", 6); // In its reach.
+    house_with(&mut env, at(29, 29), "house2", 6); // Beyond it.
+
+    recompute_ratings(&mut env);
+    assert_eq!(rating_driver(&env, RatingKind::Security, "defence"), None, "no raids: not offered");
+    assert_eq!(rating_driver(&env, RatingKind::Security, "attacks"), None);
+    assert_eq!(rating_driver(&env, RatingKind::Legitimacy, "attacks"), None);
+
+    schedule_a_raid(&mut env);
+    recompute_ratings(&mut env);
+    let cap = 12.0_f32;
+    assert_eq!(
+        rating_driver(&env, RatingKind::Security, "defence"),
+        Some((cap * 6.0 / 12.0).round() as i32),
+        "half reached"
+    );
+    assert_eq!(rating_driver(&env, RatingKind::Security, "attacks"), Some(0), "no raid over yet");
+    assert_eq!(rating_driver(&env, RatingKind::Legitimacy, "attacks"), Some(0));
+
+    // A garrison without militia defends no one.
+    env.sim.defence_mut().garrison_mut(base).spearmen = 0;
+    recompute_ratings(&mut env);
+    assert_eq!(rating_driver(&env, RatingKind::Security, "defence"), Some(0));
+}
+
+// Security's `attacks`: a raid repelled lifts it, one that carried something off lowers it; the
+// Mandate's: a raid that looted or took the palace lowers it; each fading over the months.
+fn test_attacks_drivers_read_the_log() {
+    use game::{ratings::RatingKind, sim::defence::RaidLosses};
+    let mut env = grass_map();
+    house_with(&mut env, at(14, 8), "house2", 6);
+    schedule_a_raid(&mut env);
+    let now = env.sim.calendar().ordinal_month();
+    let fade = GameConfigs::get().sim.ratings.fade_months;
+
+    env.sim.defence_mut().log_mut().push(record("repelled", RaidLosses::default(), false, now));
+    recompute_ratings(&mut env);
+    assert_eq!(rating_driver(&env, RatingKind::Security, "attacks"), Some(4));
+    assert_eq!(rating_driver(&env, RatingKind::Legitimacy, "attacks"), Some(0));
+
+    env.sim.defence_mut().log_mut().push(record("looted", looted(), false, now));
+    recompute_ratings(&mut env);
+    assert_eq!(rating_driver(&env, RatingKind::Security, "attacks"), Some(4 - 5));
+    assert_eq!(rating_driver(&env, RatingKind::Legitimacy, "attacks"), Some(-6));
+
+    env.sim.defence_mut().log_mut().push(record("sacked", RaidLosses::default(), true, now));
+    recompute_ratings(&mut env);
+    assert_eq!(rating_driver(&env, RatingKind::Legitimacy, "attacks"), Some(-25), "held to its floor");
+
+    // Half forgotten after half the fading months, gone after all of them.
+    let log = env.sim.defence_mut().log_mut();
+    log.retain(|raid| raid.id == "looted");
+    log[0].ended = now - fade / 2;
+    recompute_ratings(&mut env);
+    assert_eq!(rating_driver(&env, RatingKind::Legitimacy, "attacks"), Some(-3));
+    env.sim.defence_mut().log_mut()[0].ended = now - fade;
+    recompute_ratings(&mut env);
+    assert_eq!(rating_driver(&env, RatingKind::Security, "attacks"), Some(0));
+    assert_eq!(rating_driver(&env, RatingKind::Legitimacy, "attacks"), Some(0));
+}
+
+// The palace (or citadel) brought down while raiders are in the city, whatever brought it down,
+// counts as lost for each raid under way and in its record; brought down with no raid, it doesn't.
+fn test_the_palace_lost_in_a_raid() {
+    use game::building::destruction::{self, Destruction};
+    let mut env = grass_map();
+    let palace = test_utils::spawn_building(&mut env, at(14, 14), "governor_palace");
+    assert!(destruction::destroy_building(&env.new_sim_context(0.0), palace, Destruction::Collapsed));
+    assert!(!env.sim.defence().palace_lost(), "no raid under way");
+
+    let palace = test_utils::spawn_building(&mut env, at(20, 20), "governor_palace");
+    raid_now(&mut env, RaidFrom::Cell([at(4, 4).x, at(4, 4).y]), 1, RaidKind::WarParty);
+    test_utils::find_building_mut(&mut env, palace).risks_mut().start_burning(1.0);
+    assert!(destruction::destroy_building(&env.new_sim_context(0.0), palace, Destruction::BurntDown));
+    assert!(env.sim.defence().under_way()[0].palace_lost, "burnt down while raiders were in the city");
+    defence::raids::end_raids_now(&env.new_sim_context(0.0), None, 0);
+    let record = env.sim.defence().log().last().unwrap();
+    assert!(record.palace_lost && !record.repelled());
+    env.world.refresh_stats(env.sim.stats_sources());
+    assert_eq!(env.world.stats().defence.survived, 0);
+    clear_units(&mut env);
+}
+
+// With its failure block's `city_falls`, the palace lost in a raid loses the game at once (and the
+// month's check, should it be missed); without it, or once the goals are met, it doesn't.
+fn test_the_city_falls_where_the_mission_says() {
+    use game::{
+        building::destruction::{self, Destruction},
+        campaign::{self, CampaignPrompt},
+        custom_game::{self, ActiveCustomGame, ChosenMap, CustomGameSettings, Difficulty, MapConfigs},
+        ratings::{FailureReason, FailureSwitches, failure},
+        realm::Realm,
+    };
+    if !MapConfigs::is_initialized() {
+        MapConfigs::load();
+    }
+    campaign::initialize();
+    campaign::reset();
+    let settings = CustomGameSettings {
+        realm: Realm::DaiLong,
+        map_id: "blank".into(),
+        map: ChosenMap::Blank { width: 64, height: 64, terrain: game::tile::sets::PresetTiles::Grass },
+        calendar: custom_game::starting_dates(Realm::DaiLong).into_iter().next().unwrap(),
+        starting_gold: 2500,
+        difficulty: Difficulty::Normal,
+        fires_and_collapses: false,
+        fast_construction: false,
+        seasons_and_floods: false,
+        raids: true,
+        goal_set: None,
+        failure: true,
+    };
+    custom_game::set_active(Some(ActiveCustomGame::from_settings(&settings)));
+
+    let fall = |env: &mut TestEnvironment, switches: FailureSwitches| -> Option<FailureReason> {
+        env.sim.ratings_mut().start(switches);
+        let palace = test_utils::spawn_building(env, at(14, 14), "governor_palace");
+        raid_now(env, RaidFrom::Cell([at(4, 4).x, at(4, 4).y]), 1, RaidKind::WarParty);
+        assert!(destruction::destroy_building(&env.new_sim_context(0.0), palace, Destruction::Collapsed));
+        defence::raids::end_raids_now(&env.new_sim_context(0.0), None, 0);
+        clear_units(env);
+        env.sim.ratings().failure()
+    };
+
+    // A custom game's Failure switch doesn't let the city fall (decision Q10).
+    let mut env = grass_map();
+    assert_eq!(fall(&mut env, FailureSwitches::ON), None);
+    assert_eq!(campaign::take_pending_prompt(), None);
+
+    let falls = FailureSwitches { city_falls: true, ..FailureSwitches::ON };
+    let mut env = grass_map();
+    assert_eq!(fall(&mut env, falls), Some(FailureReason::CityFallen), "lost at once");
+    assert_eq!(campaign::take_pending_prompt(), Some(CampaignPrompt::MissionFailed));
+
+    // The month's check finds a fallen city the moment missed (a save made just then).
+    let mut env = grass_map();
+    env.sim.ratings_mut().start(falls);
+    env.sim.ratings_mut().set_value(game::ratings::RatingKind::Legitimacy, 50);
+    env.sim.defence_mut().log_mut().push(record("sacked", Default::default(), true, 0));
+    let terms = failure::MissionTerms { completed: false, time_limit_months: None, goals_met: false };
+    assert_eq!(failure::check_failure(&env.new_sim_context(0.0), Some(&terms)), Some(FailureReason::CityFallen));
+    let mut env = grass_map();
+    env.sim.ratings_mut().start(falls);
+    env.sim.ratings_mut().set_value(game::ratings::RatingKind::Legitimacy, 50);
+    env.sim.defence_mut().log_mut().push(record("sacked", Default::default(), true, 0));
+    let done = failure::MissionTerms { completed: true, ..terms };
+    assert_eq!(failure::check_failure(&env.new_sim_context(0.0), Some(&done)), None, "finished: it can't be lost");
+
+    custom_game::set_active(None);
+    campaign::reset();
+}
+
+// The Defence lens: offered in a game with raids or walls; the towers' and garrisons' reach, the
+// defences at work, the houses they reach or not, the walls by their condition and the watched
+// side's edge.
+fn test_the_defence_lens() {
+    use game::tile::minimap::{
+        MinimapLens,
+        lens::{self, LensContext, LensData, LensOffer},
+        style::MinimapStyle,
+    };
+    let mut env = grass_map();
+    let offer = |env: &TestEnvironment| LensOffer::new(env.sim.floods(), env.sim.defence());
+    assert!(!MinimapLens::offered(offer(&env)).contains(&MinimapLens::Defence), "no raids, no walls");
+    draw(&mut env, at(4, 2), at(4, 6), RoadKind::Palisade);
+    assert!(MinimapLens::offered(offer(&env)).contains(&MinimapLens::Defence), "a wall");
+
+    let (garrison, _) = garrison_at(&mut env, at(10, 10), "garrison", 2, 0);
+    let idle = test_utils::spawn_building(&mut env, at(20, 4), "garrison"); // No militia.
+    let near = house_with(&mut env, at(14, 8), "house2", 6);
+    let far = house_with(&mut env, at(29, 29), "house2", 6);
+    let watchtower = test_utils::spawn_building(&mut env, at(29, 14), "watchtower");
+    let rules = &GameConfigs::get().sim.defence;
+    let cracked = at(4, 3);
+    assert!(env.sim.defence_mut().set_wall_condition(cracked, 1.0, rules));
+
+    let style = MinimapStyle::default();
+    let mut data = LensData::default();
+    let context = env.new_sim_context(0.0);
+    let map_size = context.tile_map().size_in_cells();
+    let lens_context =
+        LensContext { sim: &context, features: context.tile_map().minimap().features(), map_size, style: &style };
+    lens::provider(MinimapLens::Defence).expect("a provider").compute(&lens_context, &mut data);
+
+    let colors = &style.lenses;
+    let color_of = |handle: BuildingKindAndId| {
+        let base = context.find_building(handle.kind, handle.id).unwrap().base_cell();
+        *data.building_colors.get(&(base.y, base.x)).expect("a colour")
+    };
+    assert_eq!(color_of(garrison), colors.defence_post.color(), "at work");
+    assert_eq!(color_of(idle), colors.defence_idle.color(), "no militia");
+    assert_eq!(color_of(near), colors.defence_covered.color());
+    assert_eq!(color_of(far), colors.defence_exposed.color());
+    assert!(context.find_building(watchtower.kind, watchtower.id).unwrap().is_operational(), "staffed");
+    assert_eq!(color_of(watchtower), colors.defence_post.color());
+
+    // The garrison's reach in the heat field, nothing far from it.
+    let index = |cell: Cell| (cell.y * map_size.width + cell.x) as usize;
+    assert!(data.values[index(at(12, 12))] > 0 && data.values[index(at(29, 29))] == 0);
+
+    // The walls by condition: the cracked piece near breaking, the others sound.
+    let mark = |cell: Cell| data.cell_colors.iter().find(|(at, _)| *at == cell).map(|(_, color)| *color);
+    assert_eq!(mark(at(4, 5)), Some(colors.wall_sound.color()));
+    assert!(mark(cracked).is_some_and(|color| color != colors.wall_sound.color()));
+    // The watchtower nearest the north side (+x) watches its edge: marks along the playable area's
+    // edge there, none on the south's.
+    let watched: Vec<Cell> =
+        data.cell_colors.iter().filter(|(_, color)| *color == colors.watched_side.color()).map(|(cell, _)| *cell).collect();
+    assert!(!watched.is_empty(), "the watched edge");
+    let middle = map_size.width / 2;
+    assert!(watched.iter().all(|cell| cell.x > middle), "{watched:?}");
+    assert!(data.legend.iter().any(|(_, label)| label == "Raiders"));
+}
+
+// A raider's panel says what it's doing and how hurt it is, its tone bad; a gatehouse's says
+// whether it's shut and its condition.
+fn test_raider_and_gatehouse_panels() {
+    use game::inspect::{InspectTarget, Section, Tone, inspect_target};
+    let mut env = grass_map();
+    let yard = test_utils::spawn_building(&mut env, at(14, 14), "storage_yard");
+    test_utils::find_building_mut(&mut env, yard).receive_resources(ResourceKind::Rice, 20);
+    raid_now(&mut env, RaidFrom::Cell([at(4, 4).x, at(4, 4).y]), 1, RaidKind::Raiders);
+    steps(&mut env, 2);
+    let raider = raiders(&env)[0];
+    env.world.find_unit_mut(raider).expect("the raider").set_health(40);
+    let cell = test_utils::find_unit(&env, raider).cell();
+    let report =
+        inspect_target(&env.new_sim_context(0.0), &InspectTarget::Unit { id: raider, cell }, game::realm::Realm::DaiLong)
+            .expect("a report");
+    assert!(report.subtitle.starts_with("Raider"), "{}", report.subtitle);
+    let status = report.status.expect("a status");
+    assert!(status.tone == Tone::Bad, "{}", status.word);
+    assert!(["Raiding", "Breaking through", "Fighting", "Making off"].contains(&status.word.as_str()), "{}", status.word);
+    let rows: Vec<(String, String)> = report
+        .sections
+        .iter()
+        .flat_map(|section| match section {
+            Section::Values { rows, .. } => rows.iter().map(|row| (row.label.clone(), row.value.clone())).collect(),
+            _ => Vec::new(),
+        })
+        .collect();
+    assert!(rows.contains(&("Health".to_string(), "40 of 100".to_string())), "{rows:?}");
+
+    // Making off with its load (kept in its task): the panel says what it carries.
+    test_utils::tick_until(&mut env, 200, STEP, |env| raid_task(env, raider).is_some_and(|task| task.retreating));
+    let cell = test_utils::find_unit(&env, raider).cell();
+    let report =
+        inspect_target(&env.new_sim_context(0.0), &InspectTarget::Unit { id: raider, cell }, game::realm::Realm::DaiLong)
+            .expect("a report");
+    assert_eq!(report.status.map(|status| status.word).as_deref(), Some("Making off"));
+    let load = GameConfigs::get().sim.defence.raider_load;
+    let carrying: Vec<String> = report
+        .sections
+        .iter()
+        .flat_map(|section| match section {
+            Section::Values { rows, .. } => {
+                rows.iter().filter(|row| row.label == "Carrying").map(|row| row.value.clone()).collect()
+            }
+            _ => Vec::new(),
+        })
+        .collect();
+    assert_eq!(carrying, [format!("{load} rice")]);
+    clear_units(&mut env);
+
+    // A gatehouse in a palisade: open, its condition.
+    let mut env = grass_map();
+    draw(&mut env, at(10, 6), at(10, 12), RoadKind::Palisade);
+    assert!(matches!(place_gatehouse(&mut env, at(10, 9), false), PlaceOrClearResult::PlacedTile(_)));
+    let gate = env
+        .world
+        .find_building_for_cell(at(10, 9), &env.tile_map)
+        .map(|building| BuildingKindAndId { kind: building.kind(), id: building.id() });
+    let gate = gate.expect("a gatehouse");
+    let report = inspect_target(
+        &env.new_sim_context(0.0),
+        &InspectTarget::Building { building: gate.kind, handle: gate, cell: at(10, 9) },
+        game::realm::Realm::DaiLong,
+    )
+    .expect("a report");
+    let gate_rows: Vec<String> = report
+        .sections
+        .iter()
+        .flat_map(|section| match section {
+            Section::Values { title, rows, .. } if title == "The gate" => {
+                rows.iter().map(|row| format!("{}: {}", row.label, row.value)).collect()
+            }
+            _ => Vec::new(),
+        })
+        .collect();
+    assert_eq!(gate_rows.first().map(String::as_str), Some("Gate: Open"), "{gate_rows:?}");
+    assert!(gate_rows.iter().any(|row| row.starts_with("Condition:")), "{gate_rows:?}");
+}
+
+// The hidden test campaign's defence mission: its raid, its goals and its city that can fall.
+fn test_the_shipped_defence_mission() {
+    use game::campaign::config::{CampaignConfigs, MissionGoal};
+    if !CampaignConfigs::is_initialized() {
+        CampaignConfigs::load();
+    }
+    let configs = CampaignConfigs::get();
+    let index = configs.find_by_id("test_defence").expect("the test_defence campaign");
+    let campaign = configs.campaign(index).unwrap();
+    assert!(campaign.hidden);
+    let mission = &campaign.missions[0];
+    let defence = mission.defence.as_ref().expect("its raids");
+    assert_eq!(defence.raids.len(), 1);
+    assert!(defence.problems().is_empty(), "{:?}", defence.problems());
+    assert!(mission.failure.as_ref().unwrap().switches().city_falls);
+    assert_eq!(mission.requirements.goals, [MissionGoal::SurviveAttacks { min: 1 }, MissionGoal::RaidsRepelled { min: 1 }]);
 }

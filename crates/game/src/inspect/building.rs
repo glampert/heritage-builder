@@ -554,6 +554,8 @@ fn read_service(
             tf("summary.garrison", &[("cells", &config.effect_radius.to_string())])
         } else if building.is(BuildingKind::Tower) {
             t("summary.tower")
+        } else if building.is(BuildingKind::Gatehouse) {
+            if gate_is_shut(context, building) { t("summary.gate_shut") } else { t("summary.gate_open") }
         } else if building.is(BuildingKind::Watchtower) {
             let side = crate::defence::towers::side_of(context.tile_map(), building.base_cell());
             tf("summary.watchtower", &[("side", &t(&format!("watchtower.side.{}", side.name())).to_lowercase())])
@@ -632,6 +634,9 @@ fn read_service(
     }
     if building.is(BuildingKind::Watchtower) {
         report.sections.push(watchtower_section(context, building));
+    }
+    if building.is(BuildingKind::Gatehouse) {
+        report.sections.push(gate_section(context, building));
     }
     if let Some(berth) = crate::trade::ships::berth_of(building) {
         report.sections.push(dock_section(context, berth));
@@ -800,6 +805,42 @@ fn militia_section(context: &SimContext, building: &Building, reach: i32) -> Sec
     rows.push(ValueRow { label: t("militia.kills"), value: kills.to_string(), warn: false });
     rows.push(ValueRow { label: t("militia.fallen"), value: fallen.to_string(), warn: fallen != 0 });
     Section::Values { title: t("militia.title"), note: Some(tf("militia.note", &[("cells", &reach.to_string())])), rows }
+}
+
+// Whether raiders near a gatehouse have it shut (crate::defence::raids, decision Q5).
+fn gate_is_shut(context: &SimContext, building: &Building) -> bool {
+    context
+        .tile_map()
+        .try_tile_from_layer(building.base_cell(), crate::tile::TileMapLayerKind::Objects)
+        .is_some_and(|tile| tile.has_flags(crate::tile::TileFlags::GateClosed))
+}
+
+// A gatehouse (docs/plans/defence.md, Phase 5): open or shut, its condition, kept with the wall's
+// pieces (raiders break a shut one as a piece), and when builders last mended it.
+fn gate_section(context: &SimContext, building: &Building) -> Section {
+    let rules = &crate::config::GameConfigs::get().sim.defence;
+    let shut = gate_is_shut(context, building);
+    let mut rows =
+        vec![ValueRow { label: t("gate.state"), value: t(if shut { "gate.shut" } else { "gate.open" }), warn: shut }];
+    if let Some(wall) = context.defence().wall_at(building.base_cell()) {
+        rows.push(ValueRow {
+            label: t("wall.condition"),
+            value: tf("wall.condition_value", &[
+                ("condition", &(wall.condition.round() as i64).to_string()),
+                ("strength", &(wall.strength(rules).round() as i64).to_string()),
+            ]),
+            warn: wall.is_damaged(rules),
+        });
+        let mended = match wall.repaired {
+            Some(month) => {
+                let ago = crate::farms::current_month(context).saturating_sub(month);
+                if ago == 0 { t("wall.mended_this_month") } else { tc("wall.mended_ago", i64::from(ago), &[]) }
+            }
+            None => t("wall.never_mended"),
+        };
+        rows.push(ValueRow { label: t("wall.builders"), value: mended, warn: false });
+    }
+    Section::Values { title: t("gate.title"), note: Some(t("gate.note")), rows }
 }
 
 // A watchtower's watch (crate::defence::towers): the side of the map it watches, how much earlier

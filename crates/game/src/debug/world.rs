@@ -324,7 +324,15 @@ fn draw_ratings_debug_ui(city_ratings: &CityRatings, realm: crate::realm::Realm,
     }
     ui::separator(ui_sys);
     let fails_on = city_ratings.fails_on();
-    ui::text(ui_sys, format_small!("Can fail: debt {}, legitimacy {}", fails_on.debt, fails_on.legitimacy));
+    ui::text(
+        ui_sys,
+        format_small!(
+            "Can fail: debt {}, legitimacy {}, city falls {}",
+            fails_on.debt,
+            fails_on.legitimacy,
+            fails_on.city_falls
+        ),
+    );
     ui::text(ui_sys, format_small!("Legitimacy low for {} month-ends", city_ratings.legitimacy_low_months()));
     match city_ratings.failure() {
         Some(reason) => ui::text(ui_sys, format_small!("Lost: {reason}")),

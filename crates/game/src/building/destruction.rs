@@ -50,6 +50,9 @@ pub fn destroy_building(context: &SimContextMut, kind_and_id: BuildingKindAndId,
         return false;
     }
 
+    // The palace (or citadel) brought down while raiders are in the city, by their strikes or a
+    // fire, counts for each raid under way, and may lose the game (docs/plans/defence.md, §6, Q10).
+    let palace_lost = building.is(crate::unit::task::PALACE_BUILDINGS) && context.defence_mut().record_palace_lost();
     let name = building.notice_name();
     let is_house = building.is(BuildingKind::House);
     let footprint = building.cell_range();
@@ -87,6 +90,9 @@ pub fn destroy_building(context: &SimContextMut, kind_and_id: BuildingKindAndId,
         Destruction::Collapsed => RiskNoticeKind::Collapsed,
     };
     risks::notify(kind, destruction_notice(name, what, &lost), MessageTarget::Cell(base_cell));
+    if palace_lost {
+        crate::ratings::failure::on_palace_lost(context);
+    }
     true
 }
 

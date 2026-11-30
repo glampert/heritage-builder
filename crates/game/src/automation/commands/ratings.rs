@@ -68,7 +68,12 @@ pub(super) const COMMANDS: &[CommandDef] = &[
                with the game (a save of it loads lost), the simulation pauses and the failure screen \
                (MissionFailed) opens. Fails in any other game, and for one whose goals were met or that's lost \
                already. Reports goals.state.",
-        params: &[ParamDef { name: "reason", kind: "string", required: true, help: "debt, legitimacy or time." }],
+        params: &[ParamDef {
+            name: "reason",
+            kind: "string",
+            required: true,
+            help: "debt, legitimacy, time or city_fallen.",
+        }],
         run: cmd_campaign_fail,
     },
 ];
@@ -112,7 +117,10 @@ fn cmd_campaign_fail(context: &mut CommandContext, params: Value) -> CommandResu
     let params: Params = parse_params(params)?;
     context.require_map()?;
     let reason = FailureReason::from_str(&params.reason).map_err(|_| {
-        CommandError::invalid_params(format!("Unknown reason '{}': use debt, legitimacy or time.", params.reason))
+        CommandError::invalid_params(format!(
+            "Unknown reason '{}': use debt, legitimacy, time or city_fallen.",
+            params.reason
+        ))
     })?;
     let completed = match (campaign::active_mission(), custom_game::active()) {
         (Some(active), _) => active.completed,
@@ -239,7 +247,7 @@ fn state_json(context: &CommandContext) -> Value {
         "realm": realm.to_string(),
         "rated_month": state.rated_month(),
         "ratings": ratings_json,
-        "fails_on": { "debt": fails_on.debt, "legitimacy": fails_on.legitimacy },
+        "fails_on": { "debt": fails_on.debt, "legitimacy": fails_on.legitimacy, "city_falls": fails_on.city_falls },
         "legitimacy_low_months": state.legitimacy_low_months(),
         "failure": state.failure().map(|reason| reason.to_string()),
         "spoiled": state.spoiled().iter().collect::<Vec<_>>(),

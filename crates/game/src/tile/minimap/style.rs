@@ -283,6 +283,14 @@ pub struct LensStyle {
     pub fertility_fallow: HexColor,    // ...one lying fallow.
     pub fertility_irrigated: HexColor, // A field or a canal water reaches, and a gate sending it.
     pub fertility_canal_dry: HexColor, // A canal no water reaches, and a gate that sends none.
+    pub defence_ramp: [HexColor; 2],   // The Defence lens's heat field: the towers' and garrisons' reach.
+    pub defence_post: HexColor,        // A tower, garrison, fortress, watchtower or gatehouse at work...
+    pub defence_idle: HexColor,        // ...or not (a site, unstaffed, a garrison without militia).
+    pub defence_covered: HexColor,     // A house a defence reaches...
+    pub defence_exposed: HexColor,     // ...and one none does.
+    pub wall_sound: HexColor,          // A wall piece or gatehouse whole...
+    pub wall_breaking: HexColor,       // ...to one about to breach.
+    pub watched_side: HexColor,        // The map's edge a working watchtower watches.
     pub refresh_secs: f32,
 }
 
@@ -452,6 +460,14 @@ impl Default for LensStyle {
             fertility_fallow: HexColor::rgb(0x8a6a44),
             fertility_irrigated: HexColor::rgb(0x2f8fc8),
             fertility_canal_dry: HexColor::rgb(0x9c9488),
+            defence_ramp: [HexColor::rgba(0x4a5c9a00), HexColor::rgba(0x4a5c9ab0)],
+            defence_post: HexColor::rgb(0x27346a),
+            defence_idle: HexColor::rgb(0x9a9284),
+            defence_covered: HexColor::rgb(0x5c86c8),
+            defence_exposed: HexColor::rgb(0xe0893a),
+            wall_sound: HexColor::rgb(0x3f8a3a),
+            wall_breaking: HexColor::rgb(0xc8321f),
+            watched_side: HexColor::rgb(0xe8b62e),
             refresh_secs: 1.0,
         }
     }

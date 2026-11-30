@@ -200,7 +200,7 @@
       "each": ["pause", "play", "fast", "faster", "goals", "menu", "save", "gear", "book", "briefing", "close"],
       "states": {"idle": {"args": {"state": "idle"}, "css": ""}, "pressed": {"args": {"state": "pressed"}, "css": ""}} },
     {"id": "glyph_minimap_{each}", "group": "hud", "call": "hud_tile", "args": {"part": "glyph", "glyph": "hud:{each}", "small": true}, "size": [30, 30], "out": "skins/{realm}/hud/glyphs/minimap/{each}_{state}.png", "bleed": [1, 1, 1, 1],
-      "each": ["pin", "fire", "water", "sectors", "city", "plus", "minus", "alert", "home", "world", "collapse", "religion", "flood", "fertility"],
+      "each": ["pin", "fire", "water", "sectors", "city", "plus", "minus", "alert", "home", "world", "collapse", "religion", "flood", "fertility", "fort"],
       "states": {"idle": {"args": {"state": "idle"}, "css": ""}, "pressed": {"args": {"state": "pressed"}, "css": ""}} },
     {"id": "panel_hud_bar", "group": "hud", "call": "hud_panel", "args": {"t": 11}, "size": [400, 58], "out": "skins/{realm}/hud/{id}.png",
       "realms": {"dailong": {"bleed": [14.5, 13.5, 17.5, 18.5], "slice": [81, 67, 87, 77]}, "kambara": {"bleed": [14.5, 8.0, 14.0, 12.0], "slice": [81, 56, 80, 64]}, "tampadesa": {"bleed": [13.0, 12.0, 16.0, 17.0], "slice": [78, 64, 84, 74]}} },

@@ -64,7 +64,6 @@ use crate::{
         config::UnitConfigKey,
         task::{
             LOOTED_STORES,
-            PALACE_BUILDINGS,
             RAIDER_NODE_KINDS,
             TREASURY_BUILDINGS,
             UnitTaskDefend,
@@ -582,21 +581,20 @@ fn set_alight(context: &SimContextMut, building: &mut Building) {
     }
 }
 
-// Raiders bring a building down: its losses go to the raid (a house's residents, the palace), then
-// M6 destroys it (rubble, its notice, the disasters).
+// Raiders bring a building down: its losses go to the raid (a house's residents), then M6 destroys
+// it (rubble, its notice, the disasters, and the palace: destruction::destroy_building).
 fn destroy(context: &SimContextMut, building: &mut Building, raid_index: usize) {
     let kind_and_id = building.kind_and_id();
     let is_house = building.is(BuildingKind::House);
     let residents = if is_house { building.population().map_or(0, |population| population.count()) } else { 0 };
-    let palace = building.is(PALACE_BUILDINGS);
     {
+        // The palace's loss is destruction's to count, whatever brought it down.
         let raid = &mut context.defence_mut().under_way_mut()[raid_index];
         raid.losses.buildings_destroyed += 1;
         if is_house {
             raid.losses.houses_destroyed += 1;
             raid.losses.residents_lost += residents;
         }
-        raid.palace_lost |= palace;
     }
     if residents != 0 {
         let month = context.calendar().ordinal_month();

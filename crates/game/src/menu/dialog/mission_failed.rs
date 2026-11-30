@@ -193,6 +193,7 @@ impl Failure {
                     .unwrap_or_default();
                 ui::text::format(UiTextCategory::Menu, "failed.why.time", &[("months", &months(limit))])
             }
+            FailureReason::CityFallen => ui::text::get(UiTextCategory::Menu, "failed.why.city_fallen").to_string(),
         };
         let reason_text = ui::text::get(UiTextCategory::Realm, &format!("failure.{realm}.{reason}")).to_string();
 

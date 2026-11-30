@@ -32,9 +32,12 @@ use crate::{
         navigation::UnitNavGoal,
         task::{
             Emergency,
+            RaidGoal,
             UnitTaskArchetype,
             UnitTaskDefendState,
             UnitTaskFetchState,
+            UnitTaskRaid,
+            UnitTaskRaidState,
             UnitTaskRespondState,
             UnitTaskShip,
             UnitTaskShipState,
@@ -50,7 +53,17 @@ pub(super) fn read(context: &SimContext, unit: &Unit, realm: Realm) -> Option<In
     let name = spaced_name(unit.name());
     let caravan = unit.current_task_as::<UnitTaskTrade>(context.task_manager());
     let ship = unit.current_task_as::<UnitTaskShip>(context.task_manager());
+    let raider = unit.current_task_as::<UnitTaskRaid>(context.task_manager());
     let subtitle = match (caravan, ship, doing.as_ref().and_then(|doing| doing.origin.clone())) {
+        _ if raider.is_some() => {
+            let raid = raider.and_then(|task| context.defence().under_way().iter().find(|raid| raid.id == task.raid));
+            let enemy = raid.map_or_else(
+                || crate::defence::enemy_name(&None, crate::sim::defence::RaidKind::Raiders),
+                |raid| crate::defence::enemy_name(&raid.enemy, raid.kind),
+            );
+            tf("kind.raider", &[("enemy", &enemy)])
+        }
+        _ if unit.health() == 0 => t("kind.fallen"),
         (Some(caravan), _, _) => {
             tf("kind.caravan_from", &[("partner", &crate::trade::partner_name(context.trade(), &caravan.partner))])
         }
@@ -74,10 +87,23 @@ pub(super) fn read(context: &SimContext, unit: &Unit, realm: Realm) -> Option<In
         } else {
             String::new()
         };
-        Status { word: doing.word.clone(), tone: Tone::Good, summary }
+        Status { word: doing.word.clone(), tone: doing.tone, summary }
     });
 
     let mut rows = Vec::new();
+    // Health: a raider's and a militiaman's always, another walker's once he's hurt (a fallen one's
+    // is gone).
+    let fighter = raider.is_some() || crate::defence::militia::is_militia_key(unit.config().key());
+    if unit.health() > 0 && (fighter || unit.health() < unit.max_health()) {
+        rows.push(ValueRow {
+            label: t("errand.health"),
+            value: tf("errand.health_value", &[
+                ("health", &unit.health().to_string()),
+                ("max", &unit.max_health().to_string()),
+            ]),
+            warn: u32::from(unit.health()) * 3 < u32::from(unit.max_health()),
+        });
+    }
     if let Some(item) = unit.peek_inventory()
         && item.count > 0
     {
@@ -89,6 +115,10 @@ pub(super) fn read(context: &SimContext, unit: &Unit, realm: Realm) -> Option<In
             )]),
             warn: false,
         });
+    }
+    // What a raider carries off: its load, kept in its task, or gold.
+    if let Some(load) = raider.and_then(raider_load) {
+        rows.push(ValueRow { label: t("errand.carrying"), value: load, warn: true });
     }
     // A caravan's or a ship's cargo: the partner's goods it still carries, and what it bought and sold.
     let cargo = caravan
@@ -189,6 +219,7 @@ pub(super) fn capitalized(text: &str) -> String {
 // What a walker is doing, read from its task.
 struct Doing {
     word: String, // The status line: "Delivering".
+    tone: Tone,   // Good, or Bad for a raider or the fallen.
     line: String, // The errand line a building's panel shows.
     icon: ErrandIcon,
     origin: Option<String>,      // Its building, in a sentence ("the pottery kiln").
@@ -318,12 +349,70 @@ impl Doing {
                 };
                 (word, tf(key, &[("partner", &partner)]), ErrandIcon::Cart, None)
             }
+            UnitTaskArchetype::UnitTaskRaid(task) => {
+                let (word, line) = raider_doing(context, task, &who, &name_at);
+                (word, line, ErrandIcon::Walker, None)
+            }
+            UnitTaskArchetype::UnitTaskFallen(_) => {
+                ("status.fallen", tf("errand.fallen", &[("who", &who)]), ErrandIcon::Walker, None)
+            }
             _ => ("status.walking", tf("errand.walking", &[("who", &who)]), ErrandIcon::Walker, None),
+        };
+        let tone = if matches!(task, UnitTaskArchetype::UnitTaskRaid(_) | UnitTaskArchetype::UnitTaskFallen(_)) {
+            Tone::Bad
+        } else {
+            Tone::Good
         };
         // Its home only while it stands.
         let origin = origin_cell.and_then(name_at);
         let home = origin_cell.filter(|_| origin.is_some());
-        Some(Self { word: t(word_key), line, icon, origin, destination, home })
+        Some(Self { word: t(word_key), tone, line, icon, origin, destination, home })
+    }
+}
+
+// What a raider is doing (docs/plans/defence.md, Phase 5): making off (with its load), fighting one
+// of the city's walkers, breaking a wall, raiding a building, or going for one.
+fn raider_doing(
+    context: &SimContext,
+    task: &UnitTaskRaid,
+    who: &str,
+    name_at: &dyn Fn(common::coords::Cell) -> Option<String>,
+) -> (&'static str, String) {
+    if task.retreating {
+        return match raider_load(task) {
+            Some(goods) => ("status.fleeing", tf("errand.raider_fleeing_with", &[("who", who), ("goods", &goods)])),
+            None => ("status.fleeing", tf("errand.raider_fleeing", &[("who", who)])),
+        };
+    }
+    let building = |kind_and_id: &crate::building::BuildingKindAndId| {
+        context.find_building(kind_and_id.kind, kind_and_id.id).and_then(|building| name_at(building.base_cell()))
+    };
+    match task.state {
+        UnitTaskRaidState::Fighting => ("status.fighting", tf("errand.raider_fighting", &[("who", who)])),
+        UnitTaskRaidState::AtWall => ("status.breaking_through", tf("errand.raider_breaking", &[("who", who)])),
+        UnitTaskRaidState::AtTarget => match task.target.as_ref().and_then(building) {
+            Some(target) => ("status.raiding", tf("errand.raider_at", &[("who", who), ("building", &target)])),
+            None => ("status.raiding", tf("errand.raider_prowling", &[("who", who)])),
+        },
+        UnitTaskRaidState::Walking | UnitTaskRaidState::FindingWay => match &task.goal {
+            Some(RaidGoal::Building(target)) => match building(target) {
+                Some(target) => ("status.raiding", tf("errand.raider_going_for", &[("who", who), ("building", &target)])),
+                None => ("status.raiding", tf("errand.raider_prowling", &[("who", who)])),
+            },
+            Some(RaidGoal::Wall(_)) => ("status.breaking_through", tf("errand.raider_to_wall", &[("who", who)])),
+            _ => ("status.raiding", tf("errand.raider_prowling", &[("who", who)])),
+        },
+    }
+}
+
+// What a raider carries off, kept in its task (crate::defence::raids): a load of goods, or gold.
+fn raider_load(task: &UnitTaskRaid) -> Option<String> {
+    match (task.load_kind, task.gold) {
+        (Some(kind), _) if task.load > 0 => {
+            Some(tc("production.units", i64::from(task.load), &[("good", &building::good_name(kind).to_lowercase())]))
+        }
+        (_, gold) if gold > 0 => Some(tc("errand.gold", i64::from(gold), &[])),
+        _ => None,
     }
 }
 

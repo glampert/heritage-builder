@@ -40,6 +40,7 @@
       { "name": "lens_faith", "glyph": "religion" },
       { "name": "lens_flood", "glyph": "flood" },
       { "name": "lens_fertility", "glyph": "fertility" },
+      { "name": "lens_defence", "glyph": "fort" },
       { "name": "zoom_in", "glyph": "plus" },
       { "name": "zoom_out", "glyph": "minus" },
       { "name": "alerts", "glyph": "alert", "ink": "alert" },

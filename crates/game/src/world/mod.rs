@@ -19,7 +19,7 @@ use crate::{
     debug::DebugUiMode,
     prop::{Prop, PropId, config::PropConfigs},
     save_context::*,
-    sim::{CityFaith, CityFloods, CityRatings, CityTrade, Finance, SimCmds, SimContext, SimContextMut},
+    sim::{CityDefence, CityFaith, CityFloods, CityRatings, CityTrade, Finance, SimCmds, SimContext, SimContextMut},
     tile::{
         Tile,
         TileGameObjectHandle,
@@ -46,13 +46,15 @@ pub mod stats;
 // ----------------------------------------------
 
 // What the world stats count besides the world's own objects: the simulation's state (the
-// treasury, the festivals held, the floods survived, the requests met, the ratings).
+// treasury, the festivals held, the floods survived, the requests met, the raids survived, the
+// ratings).
 #[derive(Copy, Clone)]
 pub struct StatsSources<'a> {
     pub finance: &'a Finance,
     pub faith: &'a CityFaith,
     pub floods: &'a CityFloods,
     pub trade: &'a CityTrade,
+    pub defence: &'a CityDefence,
     pub ratings: &'a CityRatings,
 }
 
@@ -62,6 +64,7 @@ impl StatsSources<'_> {
         self.faith.tally(stats);
         self.floods.tally(stats);
         self.trade.tally(stats);
+        self.defence.tally(stats);
         self.ratings.tally(stats);
     }
 }

@@ -13,15 +13,18 @@
     {"id": "festivals", "driver": {"kind": "festival_culture", "none_penalty": 2}, "max": 25, "min": -2}
   ],
   "security": [
-    {"id": "police", "driver": {"kind": "service_coverage", "service": "PoliceStation"}, "max": 35},
-    {"id": "safety", "driver": {"kind": "risk_safety"}, "max": 30},
-    {"id": "calm_streets", "driver": {"kind": "calm_streets", "high_taxes": 5}, "max": 35, "min": -10},
+    {"id": "police", "driver": {"kind": "service_coverage", "service": "PoliceStation"}, "max": 30},
+    {"id": "safety", "driver": {"kind": "risk_safety"}, "max": 25},
+    {"id": "calm_streets", "driver": {"kind": "calm_streets", "high_taxes": 5}, "max": 25, "min": -10},
+    {"id": "defence", "driver": {"kind": "defence_coverage"}, "max": 12},
+    {"id": "attacks", "driver": {"kind": "attacks", "repelled": 4, "looted": 5, "palace_lost": 0}, "max": 8, "min": -20},
     {"id": "disasters", "driver": {"kind": "disasters", "per_building": 4, "per_house": 6, "per_death": 1}, "max": 0, "min": -30}
   ],
   "legitimacy": [
     {"id": "requests", "driver": {"kind": "requests"}, "max": 20, "min": -20},
     {"id": "fair_taxes", "driver": {"kind": "fair_taxes", "by_level": [14, 14, 10, -6, -18]}, "max": 14, "min": -18},
     {"id": "festivals", "driver": {"kind": "festival_legitimacy"}, "max": 20},
-    {"id": "favour", "driver": {"kind": "favour"}, "max": 46}
+    {"id": "favour", "driver": {"kind": "favour"}, "max": 46},
+    {"id": "attacks", "driver": {"kind": "attacks", "repelled": 0, "looted": 6, "palace_lost": 25}, "max": 0, "min": -25}
   ]
 }

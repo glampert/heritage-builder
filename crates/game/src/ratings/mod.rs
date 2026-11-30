@@ -360,6 +360,28 @@ fn read_driver(context: &SimContext, facts: &CityFacts, driver: &DriverDef, rule
                 })
                 .sum()
         }
+        DriverKind::DefenceCoverage {} => {
+            if !context.defence().faces_raids() {
+                return None;
+            }
+            max * facts.share_of_people(defence_reached(context, facts))
+        }
+        DriverKind::Attacks { repelled, looted, palace_lost } => {
+            let defence = context.defence();
+            if !defence.faces_raids() {
+                return None;
+            }
+            defence
+                .log()
+                .iter()
+                .map(|record| {
+                    let answered = if record.repelled() { *repelled } else { 0.0 };
+                    let cost =
+                        if record.looted() { *looted } else { 0.0 } + if record.palace_lost { *palace_lost } else { 0.0 };
+                    (answered - cost) * fade(facts.now.saturating_sub(record.ended), rules.fade_months)
+                })
+                .sum()
+        }
         DriverKind::Favour {} => {
             let patrons = context.faith().patrons();
             if patrons.is_empty() {
@@ -373,6 +395,35 @@ fn read_driver(context: &SimContext, facts: &CityFacts, driver: &DriverDef, rule
 }
 
 const MONTHS_A_YEAR: u32 = crate::sim::calendar::MONTHS_PER_YEAR;
+
+// The residents a defence reaches (DriverKind::DefenceCoverage): a working garrison or fortress with
+// militia trained, within its effect radius, or a working tower, within its range.
+fn defence_reached(context: &SimContext, facts: &CityFacts) -> u32 {
+    let configs = BuildingConfigs::get();
+    let tower_range = GameConfigs::get().sim.defence.tower_range_cells.round() as i32;
+    let defence = context.defence();
+    let mut reach: Vec<(CellRange, i32)> = Vec::new();
+    context.world().for_each_building(crate::defence::militia::GARRISON_BUILDINGS | BuildingKind::Tower, |building| {
+        if building.is(BuildingKind::Tower) {
+            if building.is_operational() {
+                reach.push((building.cell_range(), tower_range));
+            }
+        } else if crate::defence::militia::is_ready(building)
+            && defence.garrison_at(building.base_cell()).is_some_and(|garrison| garrison.total() > 0)
+        {
+            reach.push((building.cell_range(), configs.find_service_config(building.kind()).effect_radius));
+        }
+        true
+    });
+    facts
+        .houses
+        .iter()
+        .filter(|house| {
+            reach.iter().any(|(footprint, radius)| footprints_within_reach(*footprint, house.footprint, *radius))
+        })
+        .map(|house| house.residents)
+        .sum()
+}
 
 // ----------------------------------------------
 // What the screens show

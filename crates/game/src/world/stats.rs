@@ -90,6 +90,14 @@ pub struct TradeStats {
     pub requests_met: u32, // Since the game's start: the RequestsFulfilled goal.
 }
 
+// What the city's defence adds to the stats (sim::CityDefence::tally).
+#[derive(Default)]
+pub struct DefenceStats {
+    pub raids: u32,    // Raids ended since the game's start.
+    pub survived: u32, // Of those, the raids that ended without the palace lost: SurviveAttacks.
+    pub repelled: u32, // And those that destroyed and took nothing: RaidsRepelled.
+}
+
 pub struct HousingStats {
     pub total: u32,
     pub lowest_level: HouseLevel,
@@ -152,6 +160,7 @@ pub struct WorldStats {
     pub faith: FaithStats,
     pub floods: FloodStats,
     pub trade: TradeStats,
+    pub defence: DefenceStats,
     pub ratings: RatingStats,
 
     // Housing stats:
@@ -170,6 +179,7 @@ impl Default for WorldStats {
             faith: FaithStats::default(),
             floods: FloodStats::default(),
             trade: TradeStats::default(),
+            defence: DefenceStats::default(),
             ratings: RatingStats::default(),
             houses: HousingStats {
                 total: 0,

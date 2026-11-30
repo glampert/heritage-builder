@@ -522,7 +522,7 @@ fn test_favour_holds_while_off_or_with_no_one() {
 
 // The Faith lens colours shrines and temples by patron and houses by how many patrons reach them.
 fn test_the_faith_lens() {
-    assert!(MinimapLens::offered(false).contains(&MinimapLens::Faith), "in the lens bar");
+    assert!(MinimapLens::offered(lens::LensOffer::default()).contains(&MinimapLens::Faith), "in the lens bar");
     let mut env = TestEnvironment::new();
     city_with_shrine_and_temple(&mut env);
 

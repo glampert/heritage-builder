@@ -232,7 +232,7 @@ fn format_count(key: &str, count: u32, args: &[(&str, &str)]) -> String {
 }
 
 // The enemy in a raid's messages: its Realm key's words, else its kind's ("Raiders", "A war party").
-fn enemy_name(enemy: &Option<String>, kind: RaidKind) -> String {
+pub fn enemy_name(enemy: &Option<String>, kind: RaidKind) -> String {
     match enemy {
         Some(key) => text::get(UiTextCategory::Realm, key).to_string(),
         None => match kind {

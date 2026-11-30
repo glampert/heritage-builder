@@ -65,7 +65,8 @@ impl Rating {
 // ----------------------------------------------
 
 // Why a game was lost (GDD 7): its debt ran out its months, Legitimacy stayed near zero for a year
-// (the court recalls the governor), or its time limit ran out.
+// (the court recalls the governor), its time limit ran out, or raiders destroyed its palace
+// (docs/plans/defence.md, §6, decision Q10).
 #[derive(Copy, Clone, PartialEq, Eq, Debug, Serialize, Deserialize, Display, EnumIter, EnumString)]
 #[serde(rename_all = "snake_case")]
 #[strum(serialize_all = "snake_case")]
@@ -73,20 +74,25 @@ pub enum FailureReason {
     Debt,
     Legitimacy,
     Time,
+    CityFallen,
 }
 
-// Which failures can end this game. A campaign mission's `failure` block sets them (both on unless
-// it says not to), and so does a custom game's Failure switch; any other game (a preset or new map)
+// Which failures can end this game. A campaign mission's `failure` block sets them (debt and
+// Legitimacy on unless it says not to, the city falling only where it says so: decision Q10), and so
+// does a custom game's Failure switch (debt and Legitimacy); any other game (a preset or new map)
 // can't be lost.
 #[derive(Copy, Clone, Default, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct FailureSwitches {
     pub debt: bool,
     pub legitimacy: bool,
+    // The palace (or citadel) destroyed during a raid loses the game (FailureReason::CityFallen).
+    pub city_falls: bool,
 }
 
 impl FailureSwitches {
-    pub const OFF: Self = Self { debt: false, legitimacy: false };
-    pub const ON: Self = Self { debt: true, legitimacy: true };
+    pub const OFF: Self = Self { debt: false, legitimacy: false, city_falls: false };
+    // A custom game's Failure switch: its debt and Legitimacy, not its palace (Q10).
+    pub const ON: Self = Self { debt: true, legitimacy: true, city_falls: false };
 }
 
 // ----------------------------------------------

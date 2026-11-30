@@ -140,6 +140,7 @@ pub const MINIMAP_GLYPHS: &[&str] = &[
     "religion",
     "flood",
     "fertility",
+    "fort",
 ];
 pub const HUD_ICONS: &[&str] = &["population", "coin", "food", "request", "trade", "warn", "monument", "temple", "water"];
 

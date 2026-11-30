@@ -14,8 +14,13 @@
 # the militia (Phase 4): the Industry grid's weapons workshop making weapons from metal and wood,
 # the Defence grid's garrison and a fortress by command, their panels, a spearman
 # trained with each weapon, and a third raid from the west, met by the garrison's spearmen and the
-# fortress's archers, kept by a save while they're out, its end and the militia back in.
-# Screenshots go to out/defence/. From the repository root:
+# fortress's archers, kept by a save while they're out, its end and the militia back in; then Phase 5:
+# Security's and the Mandate's defence drivers, the Defence lens from its button (out/defence/lens.png)
+# and the gatehouse's panel; the hidden test campaign's defence mission (test_defence, on a sample map:
+# it needs the sample saves extracted): its goals, its raid to come, a war party in the city as the
+# palace comes down (the city fallen, its failure screen), Try again, and a raid repelled that meets
+# both goals (the debrief); and a custom game with Raids on (random raids to come, the drivers and the
+# lens without a wall). Screenshots go to out/defence/. From the repository root:
 #   cargo run -p HeritageBuilder -- --script crates/game/tests/scenarios/defence.jsonl --default-configs --fresh-profile
 {"method": "time.fixed_dt", "params": {"dt": 0.016667}}
 {"method": "config.set", "params": {"path": "/display/event_popups", "value": false}}
@@ -288,3 +293,92 @@
 {"method": "wait.until", "params": {"query": "defence.state", "path": "/garrisons/1/out", "op": "eq", "value": [], "timeout_frames": 12000}}
 {"method": "sim.speed", "params": {"speed": 1}}
 {"method": "assert.ge", "params": {"query": "defence.state", "path": "/garrisons/0/kills", "value": 1}}
+# ---- Phase 5: the ratings' defence drivers, the Defence lens and the gatehouse's panel ----
+# The game knows raids (three over), so Security's defence coverage and raids and the Mandate's raids count.
+{"method": "ratings.recompute"}
+{"method": "assert.exists", "params": {"query": "ratings.state", "path": "/ratings/security/driver_values/defence"}}
+{"method": "assert.exists", "params": {"query": "ratings.state", "path": "/ratings/security/driver_values/attacks"}}
+{"method": "assert.exists", "params": {"query": "ratings.state", "path": "/ratings/legitimacy/driver_values/attacks"}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/log/2/palace_lost", "value": false}}
+# The Defence lens, offered with the walls, from its button: the defences' reach, the houses they cover,
+# the walls by their condition.
+{"method": "assert.eq", "params": {"query": "minimap.state", "path": "/lenses/5", "value": "defence"}}
+{"method": "ui.click", "params": {"path": "Minimap/lens_defence"}}
+{"method": "wait.frames", "params": {"frames": 3}}
+{"method": "assert.eq", "params": {"query": "minimap.state", "path": "/lens_data/lens", "value": "defence"}}
+{"method": "assert.gt", "params": {"query": "minimap.state", "path": "/lens_data/heat_cells", "value": 0}}
+{"method": "assert.gt", "params": {"query": "minimap.state", "path": "/lens_data/marks", "value": 0}}
+{"method": "assert.eq", "params": {"query": "minimap.state", "path": "/lens_data/legend/0", "value": "In reach"}}
+{"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/defence/lens.png"}}
+{"method": "ui.click", "params": {"path": "Minimap/lens_city"}}
+# The gatehouse's panel: open, its condition and its repairs.
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [20, 20]}, "path": "/status/summary", "value": "Lets the city's walkers through the wall"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [20, 20]}, "path": "/sections/0/title", "value": "The gate"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [20, 20]}, "path": "/sections/0/rows/0", "value": {"label": "Gate", "value": "Open", "warn": false}}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [20, 20]}, "path": "/sections/0/rows/1/label", "value": "Condition"}}
+
+# ---- Phase 5: the hidden test campaign's defence mission (test_defence, on the 64 x 64 sample map:
+# it needs the sample saves extracted): its goals, its raid to come, the city falling, and its goals met ----
+{"method": "session.start_mission", "params": {"campaign": "test_defence"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionBriefing", "timeout_frames": 60}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/goals", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["Raids survived", "1"], ["Raids repelled", "1"]]}}
+{"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
+{"method": "sim.pause"}
+{"method": "input.move", "params": {"park": true}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/def", "value": {"SurviveAttacks": {"min": 1}}}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/1/goal", "value": "Raids repelled"}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/1/met", "value": false}}
+{"method": "assert.eq", "params": {"query": "ratings.state", "path": "/fails_on/city_falls", "value": true}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/scheduled/0/id", "value": "pirates"}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/scheduled/0/months_left", "value": 4}}
+{"method": "assert.eq", "params": {"query": "minimap.state", "path": "/lenses/5", "value": "defence"}}
+# A war party in the city as raiders bring the palace down: the city has fallen, the failure screen opens.
+{"method": "cheats.set", "params": {"name": "ignore_tile_cost", "value": true}}
+{"method": "cheats.set", "params": {"name": "instant_construction", "value": true}}
+{"method": "world.place", "params": {"tile": "governor_palace", "cell": [26, 50]}}
+{"method": "defence.raid_now", "params": {"from": "north", "size": 2, "kind": "war_party"}}
+{"method": "risks.collapse", "params": {"cell": [26, 50]}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionFailed", "timeout_frames": 60}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/failure", "value": "city_fallen"}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/under_way/0/palace_lost", "value": true}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionFailed/panel/reason"}, "path": "/widgets/0/value", "value": "The citadel has fallen"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionFailed/panel/why"}, "path": "/widgets/0/value", "value": "Raiders destroyed the city's palace."}}
+{"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/defence/city_fallen.png"}}
+# Try again: the mission afresh. A raid ended before it took or destroyed anything is survived and
+# repelled: both goals met, the debrief opens.
+{"method": "ui.click", "params": {"path": "MissionFailed/panel/Try again"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionBriefing", "timeout_frames": 300}}
+{"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
+{"method": "sim.pause"}
+{"method": "assert.ne", "params": {"query": "goals.state", "path": "/failure", "value": "city_fallen"}}
+{"method": "defence.raid_now", "params": {"from": "north", "size": 2}}
+{"method": "defence.end_raid"}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/survived", "value": 1}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/repelled", "value": 1}}
+{"method": "sim.resume"}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionComplete", "timeout_frames": 600}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/goals", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["Raids survived", "1", "1"], ["Raids repelled", "1", "1"]]}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/defence/mission_complete.png"}}
+{"method": "ui.click", "params": {"path": "MissionComplete/panel/Keep playing"}}
+
+# ---- Phase 5: a custom game with its Raids switch on: random raids to come, the defence drivers and the
+# Defence lens without a wall ----
+{"method": "session.quit_to_menu"}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "Home", "timeout_frames": 300}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "dialog.open", "params": {"name": "CustomGame"}}
+{"method": "wait.until", "params": {"query": "ui.tree", "args": {"filter": "CustomGame/Raids and invasions", "kind": "toggle"}, "path": "/widgets/0/enabled", "op": "eq", "value": true, "timeout_frames": 60}}
+{"method": "ui.set", "params": {"path": "CustomGame/Raids and invasions", "value": true}}
+{"method": "ui.click", "params": {"path": "CustomGame/Start"}}
+{"method": "wait.until", "params": {"query": "session.state", "path": "/custom_game/raids", "op": "eq", "value": true, "timeout_frames": 600}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/random_raids", "value": true}}
+{"method": "assert.gt", "params": {"query": "defence.state", "path": "/months_to_next_random_raid", "value": 0}}
+{"method": "assert.eq", "params": {"query": "minimap.state", "path": "/lenses/5", "value": "defence"}}
+{"method": "ratings.recompute"}
+{"method": "assert.eq", "params": {"query": "ratings.state", "path": "/ratings/security/driver_values/defence", "value": 0}}
+{"method": "assert.eq", "params": {"query": "ratings.state", "path": "/fails_on/city_falls", "value": false}}

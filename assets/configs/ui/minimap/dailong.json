@@ -82,6 +82,14 @@
     "fertility_fallow": "#8a6a44",
     "fertility_irrigated": "#2f8fc8",
     "fertility_canal_dry": "#9c9488",
+    "defence_ramp": ["#4a5c9a00", "#4a5c9ab0"],
+    "defence_post": "#27346a",
+    "defence_idle": "#9a9284",
+    "defence_covered": "#5c86c8",
+    "defence_exposed": "#e0893a",
+    "wall_sound": "#3f8a3a",
+    "wall_breaking": "#c8321f",
+    "watched_side": "#e8b62e",
     "refresh_secs": 1.0
   }
 }

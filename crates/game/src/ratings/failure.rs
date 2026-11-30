@@ -1,8 +1,9 @@
 // How a mission is lost (docs/plans/ratings.md, §4; GDD 7): its debt runs out its months
 // (Finance::is_debt_overdue), Legitimacy stays near zero for a year (the court recalls the
-// governor: RatingRules::recall_below for recall_months month-ends in a row), or its time limit
-// (MissionRequirements::time_limit_months) runs out with the goals unmet. A mission's `failure`
-// block turns the first two off (CityRatings::fails_on); a mission already finished can't be lost.
+// governor: RatingRules::recall_below for recall_months month-ends in a row), its time limit
+// (MissionRequirements::time_limit_months) runs out with the goals unmet, or raiders destroy its
+// palace (docs/plans/defence.md, §6: at once, on_palace_lost). A mission's `failure` block turns the
+// first two off and the last on (CityRatings::fails_on); a mission already finished can't be lost.
 // A custom game with its Failure switch on (docs/plans/ratings.md, §7) is lost the same ways, its
 // goal set's time limit included, until its goals are met; with it off, it can't be lost.
 //
@@ -14,9 +15,12 @@
 // Finance's.
 
 use common::mem::SingleThreadStatic;
-use engine::ui::{
-    sound::UiSoundKey,
-    text::{self, UiTextCategory},
+use engine::{
+    log,
+    ui::{
+        sound::UiSoundKey,
+        text::{self, UiTextCategory},
+    },
 };
 
 use super::{FailureReason, RatingKind, rating_name};
@@ -90,7 +94,9 @@ pub fn check_failure(context: &SimContextMut, terms: Option<&MissionTerms>) -> O
 
     let months_elapsed = context.calendar().months_elapsed();
     let time_left = terms.time_limit_months.map(|limit| limit.saturating_sub(months_elapsed));
-    let reason = if fails_on.debt && context.finance().is_debt_overdue(&configs.sim.finance) {
+    let reason = if fails_on.city_falls && context.defence().palace_lost() {
+        Some(FailureReason::CityFallen)
+    } else if fails_on.debt && context.finance().is_debt_overdue(&configs.sim.finance) {
         Some(FailureReason::Debt)
     } else if fails_on.legitimacy && low_months >= rules.recall_months {
         Some(FailureReason::Legitimacy)
@@ -120,6 +126,23 @@ pub fn check_failure(context: &SimContextMut, terms: Option<&MissionTerms>) -> O
         notify(FailureNotice::TimeLeft { months_left: left });
     }
     None
+}
+
+// Raiders destroyed the palace or citadel (crate::building::destruction): the game is lost at once
+// where its terms let the city fall (FailureSwitches::city_falls), as a month's start would lose it,
+// and the failure screen opens. Whether it was lost.
+pub fn on_palace_lost(context: &SimContextMut) -> bool {
+    let Some(terms) = mission_terms(context) else {
+        return false;
+    };
+    let ratings = context.ratings();
+    if terms.completed || ratings.failure().is_some() || !ratings.fails_on().city_falls {
+        return false;
+    }
+    context.ratings_mut().set_failure(Some(FailureReason::CityFallen));
+    log::info!(log::channel!("ratings"), "The mission is lost: city_fallen.");
+    campaign::request_failure_screen();
+    true
 }
 
 // ----------------------------------------------

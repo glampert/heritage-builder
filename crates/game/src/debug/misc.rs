@@ -258,6 +258,8 @@ impl CampaignConfigs {
                     MissionGoal::RequestsFulfilled { min } => {
                         ui::bullet_text(ui_sys, format_small!("Requests fulfilled >= {min}"))
                     }
+                    MissionGoal::SurviveAttacks { min } => ui::bullet_text(ui_sys, format_small!("Raids survived >= {min}")),
+                    MissionGoal::RaidsRepelled { min } => ui::bullet_text(ui_sys, format_small!("Raids repelled >= {min}")),
                     MissionGoal::Rating { rating, min } => {
                         ui::bullet_text(ui_sys, format_small!("Rating {rating} >= {min}"))
                     }
