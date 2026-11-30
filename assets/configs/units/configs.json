@@ -113,6 +113,13 @@
       "strike_secs": 1.0
     },
     {
+      "name": "RaiderBoat",
+      "tile_def_name": "raider_boat",
+      "traversable_node_kinds": "Water",
+      "movement_speed": 1.0,
+      "max_health": 100
+    },
+    {
       "name": "Fallen",
       "tile_def_name": "fallen",
       "traversable_node_kinds": "EmptyLand | Road | VacantLot | SettlersSpawnPoint",

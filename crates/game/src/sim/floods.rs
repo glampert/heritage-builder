@@ -497,14 +497,16 @@ impl CityFloods {
 // The water and its reach
 // ----------------------------------------------
 
+// Water, or a bridge over it (tile::bridge): a river bridge is part of its river, a canal's of its
+// canal.
 #[inline]
 fn is_water(tile_map: &TileMap, cell: Cell) -> bool {
-    tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).is_some_and(|tile| tile.path_kind().is_water())
+    water::is_water_or_bridge(tile_map, cell)
 }
 
 #[inline]
 fn is_land(tile_map: &TileMap, cell: Cell) -> bool {
-    tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).is_some_and(|tile| !tile.path_kind().is_water())
+    tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).is_some() && !water::is_water_or_bridge(tile_map, cell)
 }
 
 // What the flood passes over: land, and a canal not joined to the water it comes from (a gate's

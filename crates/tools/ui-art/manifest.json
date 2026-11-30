@@ -480,6 +480,30 @@
       "source_hash": "ed0b1bdaea19d8a0",
       "state": "pressed"
     },
+    "assets/ui/skins/dailong/hud/glyphs/building/bridge_idle.png": {
+      "catalog_hash": "233b057bb113fda0",
+      "id": "glyph_building_bridge",
+      "png_hash": "73afc66334ce86ea",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "b50d1f1c4730cf13",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/bridge_pressed.png": {
+      "catalog_hash": "d9197f82695fc93e",
+      "id": "glyph_building_bridge",
+      "png_hash": "7f1aa9ee8543292c",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "2e560f3695cbbc93",
+      "state": "pressed"
+    },
     "assets/ui/skins/dailong/hud/glyphs/building/builders_guild_idle.png": {
       "catalog_hash": "724cf5e3b60bbda3",
       "id": "glyph_building_builders_guild",
@@ -1056,6 +1080,30 @@
       "source_hash": "fdc6d332585661ff",
       "state": "pressed"
     },
+    "assets/ui/skins/dailong/hud/glyphs/building/moat_idle.png": {
+      "catalog_hash": "64d0184ae8421919",
+      "id": "glyph_building_moat",
+      "png_hash": "30231d26b7357ebb",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "b5a9eaed11b3961d",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/moat_pressed.png": {
+      "catalog_hash": "67ad415117c1ffcd",
+      "id": "glyph_building_moat",
+      "png_hash": "ced467235529d6bf",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "9226624210e6347d",
+      "state": "pressed"
+    },
     "assets/ui/skins/dailong/hud/glyphs/building/palisade_idle.png": {
       "catalog_hash": "d7bbb3f9b5d320b4",
       "id": "glyph_building_palisade",
@@ -1174,6 +1222,30 @@
       ],
       "realm": "dailong",
       "source_hash": "2f70dd0e1ed8f7c4",
+      "state": "pressed"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/river_stakes_idle.png": {
+      "catalog_hash": "94322406064675a2",
+      "id": "glyph_building_river_stakes",
+      "png_hash": "c8ffe8b4045a909e",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "7a3b0562c099c2ff",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/river_stakes_pressed.png": {
+      "catalog_hash": "ec7b39dadb0e31e8",
+      "id": "glyph_building_river_stakes",
+      "png_hash": "fcbcb4cef93207a9",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "98e0f8b0f8afb908",
       "state": "pressed"
     },
     "assets/ui/skins/dailong/hud/glyphs/building/road_idle.png": {
@@ -3780,6 +3852,30 @@
       "source_hash": "f6f62ee3cd38f359",
       "state": "pressed"
     },
+    "assets/ui/skins/kambara/hud/glyphs/building/bridge_idle.png": {
+      "catalog_hash": "b2bf7c1e20efc031",
+      "id": "glyph_building_bridge",
+      "png_hash": "670339ecae78011d",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "be8553c42cd00209",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/bridge_pressed.png": {
+      "catalog_hash": "169e1745632e66ca",
+      "id": "glyph_building_bridge",
+      "png_hash": "9431be82f149d0a8",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "d1db6e680ed52c7d",
+      "state": "pressed"
+    },
     "assets/ui/skins/kambara/hud/glyphs/building/builders_guild_idle.png": {
       "catalog_hash": "db03717d011fba5e",
       "id": "glyph_building_builders_guild",
@@ -4356,6 +4452,30 @@
       "source_hash": "2a44ac240e9ee774",
       "state": "pressed"
     },
+    "assets/ui/skins/kambara/hud/glyphs/building/moat_idle.png": {
+      "catalog_hash": "3671732699c5a61f",
+      "id": "glyph_building_moat",
+      "png_hash": "7e3bdf6de4ec7183",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "927452d0ff17c539",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/moat_pressed.png": {
+      "catalog_hash": "5dc1a7cb9c11bac3",
+      "id": "glyph_building_moat",
+      "png_hash": "784e64ab9d7c2281",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "a240cff1d0211928",
+      "state": "pressed"
+    },
     "assets/ui/skins/kambara/hud/glyphs/building/palisade_idle.png": {
       "catalog_hash": "aa9ac865a7e3ff01",
       "id": "glyph_building_palisade",
@@ -4474,6 +4594,30 @@
       ],
       "realm": "kambara",
       "source_hash": "d39562f301b5511d",
+      "state": "pressed"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/river_stakes_idle.png": {
+      "catalog_hash": "4a83e4095fe94294",
+      "id": "glyph_building_river_stakes",
+      "png_hash": "8fec68c1cd7f755f",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "dc60fa190f2f121c",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/river_stakes_pressed.png": {
+      "catalog_hash": "ff53ddfd10441183",
+      "id": "glyph_building_river_stakes",
+      "png_hash": "a07d01c661295404",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "ac7fd7b29ac8cb46",
       "state": "pressed"
     },
     "assets/ui/skins/kambara/hud/glyphs/building/road_idle.png": {
@@ -7116,6 +7260,30 @@
       "source_hash": "13513500862f1eb6",
       "state": "pressed"
     },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/bridge_idle.png": {
+      "catalog_hash": "de460aae8a30b84e",
+      "id": "glyph_building_bridge",
+      "png_hash": "beea8a84137f011c",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "fe737bbbf1d3b48e",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/bridge_pressed.png": {
+      "catalog_hash": "8aea8abffd9c29e5",
+      "id": "glyph_building_bridge",
+      "png_hash": "3a3d99bed6346eb9",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "ee91ce6f0b453c24",
+      "state": "pressed"
+    },
     "assets/ui/skins/tampadesa/hud/glyphs/building/builders_guild_idle.png": {
       "catalog_hash": "d8d86cd83e778afa",
       "id": "glyph_building_builders_guild",
@@ -7692,6 +7860,30 @@
       "source_hash": "ed72785fbe595889",
       "state": "pressed"
     },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/moat_idle.png": {
+      "catalog_hash": "a693f779e616331d",
+      "id": "glyph_building_moat",
+      "png_hash": "c6cbe2832d42bbdd",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "e0e02f090718287c",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/moat_pressed.png": {
+      "catalog_hash": "592e96d19a079b21",
+      "id": "glyph_building_moat",
+      "png_hash": "3576d9fa6675fbb5",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "3d0ac20000b32913",
+      "state": "pressed"
+    },
     "assets/ui/skins/tampadesa/hud/glyphs/building/palisade_idle.png": {
       "catalog_hash": "721628f2871f4d72",
       "id": "glyph_building_palisade",
@@ -7810,6 +8002,30 @@
       ],
       "realm": "tampadesa",
       "source_hash": "9a767af316ab7f1a",
+      "state": "pressed"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/river_stakes_idle.png": {
+      "catalog_hash": "4256612ab6caa34c",
+      "id": "glyph_building_river_stakes",
+      "png_hash": "c3908fe7017a0c66",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "a7e5ca4713e18df0",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/river_stakes_pressed.png": {
+      "catalog_hash": "a4af9e6c46e110ee",
+      "id": "glyph_building_river_stakes",
+      "png_hash": "f70d76875a0983e1",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "30db0164450c21ea",
       "state": "pressed"
     },
     "assets/ui/skins/tampadesa/hud/glyphs/building/road_idle.png": {

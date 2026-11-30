@@ -7,7 +7,7 @@ hashes the recipe's module file, so editing one module re-renders only the tiles
 whose recipes live in it.
 """
 
-from . import defence, disease, faith, farms, floods, fortress, heights, militia, overlays, raids, risks, services, test, towers, trade, walkers, workshop
+from . import bridges, defence, disease, faith, farms, floods, fortress, heights, militia, naval, overlays, raids, risks, services, test, towers, trade, walkers, workshop
 
 RECIPES = {
     "fortress": fortress.build_fortress,
@@ -26,6 +26,7 @@ RECIPES = {
     "farmstead": farms.build_farmstead,
     "rice_field": farms.build_rice_field,
     "dyke": floods.build_dyke,
+    "bridge": bridges.build_bridge,
     "sluice_gate": floods.build_sluice_gate,
     "dock": trade.build_dock,
     "trade_ship": trade.build_trade_ship,
@@ -52,6 +53,8 @@ RECIPES = {
     "weapons_workshop": militia.build_weapons_workshop,
     "militia": militia.build_militia,
     "archer": militia.build_archer,
+    "river_stakes": naval.build_river_stakes,
+    "raider_boat": naval.build_raider_boat,
 }
 
 # The fortress studies predate the engine camera and keep the original one (--cells, 6 px pad).

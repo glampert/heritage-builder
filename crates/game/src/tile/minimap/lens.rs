@@ -683,7 +683,11 @@ impl LensProvider for DefenceLens {
         let defence = sim.defence();
         let rules = &crate::config::GameConfigs::get().sim.defence;
         let tower_range = rules.tower_range_cells.round() as i32;
-        let posts = GARRISON_BUILDINGS | BuildingKind::Tower | BuildingKind::Watchtower | BuildingKind::Gatehouse;
+        let posts = GARRISON_BUILDINGS
+            | BuildingKind::Tower
+            | BuildingKind::Watchtower
+            | BuildingKind::Gatehouse
+            | BuildingKind::RiverStakes;
 
         // The defences, and the reach of those at work.
         let mut reach: Vec<(CellRange, i32)> = Vec::new();
@@ -706,8 +710,11 @@ impl LensProvider for DefenceLens {
             } else {
                 None
             };
-            // A gatehouse has no workers: it's at work while it stands, a garrison while it has militia.
-            let at_work = working && (radius.is_some() || building.is(BuildingKind::Watchtower | BuildingKind::Gatehouse));
+            // A gatehouse and river stakes have no workers: they're at work while they stand, a garrison
+            // while it has militia.
+            let at_work = working
+                && (radius.is_some()
+                    || building.is(BuildingKind::Watchtower | BuildingKind::Gatehouse | BuildingKind::RiverStakes));
             let base = building.base_cell();
             out.building_colors.insert((base.y, base.x), if at_work { post } else { idle });
             let Some(radius) = radius.filter(|radius| *radius > 0) else {

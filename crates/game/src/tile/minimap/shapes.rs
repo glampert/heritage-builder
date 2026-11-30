@@ -344,9 +344,11 @@ pub fn build_meshes(cache: &ShapeCache, params: &MeshParams) -> MinimapMeshes {
             road(style.road_casing_cells.max(road_width), &|_| casing);
         }
         let (dirt, paved, dyke) = (style.palette.road.color(), style.palette.paved_road.color(), style.palette.dyke.color());
+        let bridge = style.palette.bridge.color();
         road(road_width, &|run| match run.kind {
             MinimapRoad::Paved => paved,
             MinimapRoad::Dyke => dyke,
+            MinimapRoad::Bridge => bridge,
             _ => dirt,
         });
 

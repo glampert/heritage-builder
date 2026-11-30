@@ -20,6 +20,7 @@ use engine::{
 };
 
 pub mod militia;
+pub mod naval;
 pub mod raids;
 pub mod towers;
 
@@ -263,18 +264,23 @@ pub fn notice_message(notice: &DefenceNotice) -> (Message, UiSoundKey) {
             Message::new(MessageKind::Warning, get("defence.gate_broken")).with_target(Some(MessageTarget::Cell(*cell))),
             UiSoundKey::Alert,
         ),
-        DefenceNotice::RaidWarning { enemy, kind, side, size, months_left, entry, watched, .. } => {
+        DefenceNotice::RaidWarning { enemy, kind, by_water, side, size, months_left, entry, watched, .. } => {
             let enemy = enemy_name(enemy, *kind);
             let months = format_count("failure.months", *months_left, &[]);
             let size = size.to_string();
+            let water = if *by_water { ".water" } else { "" };
             let text = match side {
-                Some(side) => format("defence.warning", &[
+                Some(side) => format(&format!("defence.warning{water}"), &[
                     ("enemy", &enemy),
                     ("side", &side_name(*side)),
                     ("size", &size),
                     ("months", &months),
                 ]),
-                None => format("defence.warning.cell", &[("enemy", &enemy), ("size", &size), ("months", &months)]),
+                None => format(&format!("defence.warning.cell{water}"), &[
+                    ("enemy", &enemy),
+                    ("size", &size),
+                    ("months", &months),
+                ]),
             };
             let popup = EventPopup {
                 kicker: get("defence.kicker"),
@@ -300,12 +306,24 @@ pub fn notice_message(notice: &DefenceNotice) -> (Message, UiSoundKey) {
                 Message::new(MessageKind::Warning, text).with_target(entry.map(MessageTarget::Cell)).with_popup(Some(popup));
             (message, UiSoundKey::Alert)
         }
-        DefenceNotice::RaidArrived { side, size, entry, .. } => {
+        DefenceNotice::RaidArrived { by_water, side, size, entry, .. } => {
+            let water = if *by_water { ".water" } else { "" };
             let text = match side {
-                Some(side) => format_count("defence.arrived", *size, &[("side", &side_name(*side))]),
-                None => format_count("defence.arrived.cell", *size, &[]),
+                Some(side) => format_count(&format!("defence.arrived{water}"), *size, &[("side", &side_name(*side))]),
+                None => format_count(&format!("defence.arrived.cell{water}"), *size, &[]),
             };
             (Message::new(MessageKind::Warning, text).with_target(Some(MessageTarget::Cell(*entry))), UiSoundKey::Alert)
+        }
+        DefenceNotice::BoatSunk { cell, drowned, .. } => {
+            let text = if *drowned == 0 {
+                get("defence.boat_sunk.empty")
+            } else {
+                format_count("defence.boat_sunk", *drowned, &[])
+            };
+            (
+                Message::new(MessageKind::Construction, text).with_target(Some(MessageTarget::Cell(*cell))),
+                UiSoundKey::Notification,
+            )
         }
         DefenceNotice::Killing { cell, .. } => (
             Message::new(MessageKind::Warning, get("defence.killing")).with_target(Some(MessageTarget::Cell(*cell))),

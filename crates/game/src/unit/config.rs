@@ -36,6 +36,7 @@ pub enum UnitConfigKey {
     Fallen = hash::fnv1a_from_str("fallen"),        // One who fell to a raider, lying where he fell (§3a).
     Militia = hash::fnv1a_from_str("militia"),      // A garrison's spearman (docs/plans/defence.md, §5).
     Archer = hash::fnv1a_from_str("archer"),        // A fortress's militia archer (§5).
+    RaiderBoat = hash::fnv1a_from_str("raider_boat"), // A naval raid's boat (docs/plans/defence.md, §7).
 }
 
 // ----------------------------------------------

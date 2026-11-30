@@ -45,7 +45,8 @@ SECTORS = [
      ["shrine", "temple", "festival_square", "theater", "university"]),
     ("trade", "Trade and economy", "Docks for the river and sea routes", ["dock"]),
     ("defence", "Defence", "Walls, towers and garrisons",
-     ["palisade", "rampart", "city_wall", "gatehouse", "tower", "watchtower", "garrison", "fortress"]),
+     ["palisade", "rampart", "city_wall", "gatehouse", "tower", "watchtower", "garrison", "fortress", "moat",
+      "river_stakes"]),
     ("beauty", "Beautification", "Gardens and plazas", ["garden"]),
     None,
     ("undo", "Undo", "", []),
@@ -78,6 +79,7 @@ COSTS = {
     "garrison": (40, {"Wood": 8, "Bricks": 6}, "2×2"),
     "fortress": (90, {"Wood": 10, "Bricks": 16, "Roof Tiles": 4}, "3×3"),
     "weapons_workshop": (15, {"Wood": 4, "Bricks": 4}, "2×2"),
+    "bridge": (30, {}, "1×1"), "moat": (4, {}, "1×1"), "river_stakes": (12, {"Wood": 4}, "1×1"),
 }
 STOCK = {"Wood": 140, "Bricks": 2, "Roof Tiles": 42, "Metal": 0}
 

@@ -37,6 +37,8 @@ use crate::{
             UnitTaskDefendState,
             UnitTaskFetchState,
             UnitTaskRaid,
+            UnitTaskRaidBoat,
+            UnitTaskRaidBoatState,
             UnitTaskRaidState,
             UnitTaskRespondState,
             UnitTaskShip,
@@ -54,15 +56,18 @@ pub(super) fn read(context: &SimContext, unit: &Unit, realm: Realm) -> Option<In
     let caravan = unit.current_task_as::<UnitTaskTrade>(context.task_manager());
     let ship = unit.current_task_as::<UnitTaskShip>(context.task_manager());
     let raider = unit.current_task_as::<UnitTaskRaid>(context.task_manager());
+    let boat = unit.current_task_as::<UnitTaskRaidBoat>(context.task_manager());
+    let raid_of = |id: &str| context.defence().under_way().iter().find(|raid| raid.id == id);
+    let raid = raider.and_then(|task| raid_of(&task.raid)).or_else(|| boat.and_then(|task| raid_of(&task.raid)));
+    let enemy = || {
+        raid.map_or_else(
+            || crate::defence::enemy_name(&None, crate::sim::defence::RaidKind::Raiders),
+            |raid| crate::defence::enemy_name(&raid.enemy, raid.kind),
+        )
+    };
     let subtitle = match (caravan, ship, doing.as_ref().and_then(|doing| doing.origin.clone())) {
-        _ if raider.is_some() => {
-            let raid = raider.and_then(|task| context.defence().under_way().iter().find(|raid| raid.id == task.raid));
-            let enemy = raid.map_or_else(
-                || crate::defence::enemy_name(&None, crate::sim::defence::RaidKind::Raiders),
-                |raid| crate::defence::enemy_name(&raid.enemy, raid.kind),
-            );
-            tf("kind.raider", &[("enemy", &enemy)])
-        }
+        _ if raider.is_some() => tf("kind.raider", &[("enemy", &enemy())]),
+        _ if boat.is_some() => tf("kind.raider_boat", &[("enemy", &enemy())]),
         _ if unit.health() == 0 => t("kind.fallen"),
         (Some(caravan), _, _) => {
             tf("kind.caravan_from", &[("partner", &crate::trade::partner_name(context.trade(), &caravan.partner))])
@@ -93,7 +98,7 @@ pub(super) fn read(context: &SimContext, unit: &Unit, realm: Realm) -> Option<In
     let mut rows = Vec::new();
     // Health: a raider's and a militiaman's always, another walker's once he's hurt (a fallen one's
     // is gone).
-    let fighter = raider.is_some() || crate::defence::militia::is_militia_key(unit.config().key());
+    let fighter = raider.is_some() || boat.is_some() || crate::defence::militia::is_militia_key(unit.config().key());
     if unit.health() > 0 && (fighter || unit.health() < unit.max_health()) {
         rows.push(ValueRow {
             label: t("errand.health"),
@@ -119,6 +124,16 @@ pub(super) fn read(context: &SimContext, unit: &Unit, realm: Realm) -> Option<In
     // What a raider carries off: its load, kept in its task, or gold.
     if let Some(load) = raider.and_then(raider_load) {
         rows.push(ValueRow { label: t("errand.carrying"), value: load, warn: true });
+    }
+    // The raiders still aboard a boat (crate::defence::naval).
+    if boat.is_some()
+        && let Some(entry) = raid.and_then(|raid| raid.boats.iter().find(|entry| entry.unit == unit.id()))
+    {
+        rows.push(ValueRow {
+            label: t("errand.aboard"),
+            value: tc("errand.aboard_value", i64::from(entry.aboard), &[]),
+            warn: entry.aboard > 0,
+        });
     }
     // A caravan's or a ship's cargo: the partner's goods it still carries, and what it bought and sold.
     let cargo = caravan
@@ -356,9 +371,24 @@ impl Doing {
             UnitTaskArchetype::UnitTaskFallen(_) => {
                 ("status.fallen", tf("errand.fallen", &[("who", &who)]), ErrandIcon::Walker, None)
             }
+            UnitTaskArchetype::UnitTaskRaidBoat(task) => {
+                let (word, key) = match task.state {
+                    UnitTaskRaidBoatState::FindingLanding | UnitTaskRaidBoatState::Sailing => {
+                        ("status.raiding", "errand.boat_sailing")
+                    }
+                    UnitTaskRaidBoatState::Landed => ("status.moored", "errand.boat_landed"),
+                    UnitTaskRaidBoatState::Leaving => ("status.fleeing", "errand.boat_leaving"),
+                };
+                (word, t(key), ErrandIcon::Cart, None)
+            }
             _ => ("status.walking", tf("errand.walking", &[("who", &who)]), ErrandIcon::Walker, None),
         };
-        let tone = if matches!(task, UnitTaskArchetype::UnitTaskRaid(_) | UnitTaskArchetype::UnitTaskFallen(_)) {
+        let tone = if matches!(
+            task,
+            UnitTaskArchetype::UnitTaskRaid(_)
+                | UnitTaskArchetype::UnitTaskFallen(_)
+                | UnitTaskArchetype::UnitTaskRaidBoat(_)
+        ) {
             Tone::Bad
         } else {
             Tone::Good

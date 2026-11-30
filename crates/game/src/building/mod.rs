@@ -136,6 +136,7 @@ bitflags_with_display! {
         const Watchtower     = 1 << 29; // Warns of raids earlier and shows their approach.
         const Garrison       = 1 << 30; // Trains militia who fight attackers within its radius.
         const Fortress       = 1 << 31; // A larger garrison, with archers.
+        const RiverStakes    = 1 << 32; // On the river: no ship passes them, and enemy boats beside them are holed.
     }
 }
 
@@ -207,7 +208,8 @@ impl BuildingKind {
                 | Self::Tower.bits()
                 | Self::Watchtower.bits()
                 | Self::Garrison.bits()
-                | Self::Fortress.bits(),
+                | Self::Fortress.bits()
+                | Self::RiverStakes.bits(),
         )
     }
 
@@ -219,7 +221,8 @@ impl BuildingKind {
                 | Self::Tower.bits()
                 | Self::Watchtower.bits()
                 | Self::Garrison.bits()
-                | Self::Fortress.bits(),
+                | Self::Fortress.bits()
+                | Self::RiverStakes.bits(),
         )
     }
 

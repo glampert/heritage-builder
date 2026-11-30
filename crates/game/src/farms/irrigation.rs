@@ -28,7 +28,7 @@ use common::{
 use super::{GATE_SIDES, SluiceGate, sluice_gates};
 use crate::{
     sim::SimContextMut,
-    tile::{TileFlags, TileKind, TileMap, TileMapLayerKind, water},
+    tile::{TileFlags, TileKind, TileMap, TileMapLayerKind, bridge, water},
     world::World,
 };
 
@@ -153,11 +153,13 @@ pub fn fields_reached_by(tile_map: &TileMap, supply: &GateSupply) -> Vec<Cell> {
     fields
 }
 
-// Every canal cell on the map, in row order.
+// Every canal cell on the map (a moat's, and those under a bridge, included), in row order.
 pub fn canal_cells(tile_map: &TileMap) -> Vec<Cell> {
     let mut cells = Vec::new();
     tile_map.for_each_tile(TileKind::Terrain, |_, tile| {
-        if water::is_canal_def(tile.tile_def()) {
+        if water::is_canal_def(tile.tile_def())
+            || matches!(bridge::Under::of_bridge(tile.tile_def()), Some(bridge::Under::Canal | bridge::Under::Moat))
+        {
             cells.push(tile.base_cell());
         }
     });

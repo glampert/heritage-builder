@@ -825,6 +825,178 @@
               ]
             }
           ]
+        },
+        {
+          "name": "bridge",
+          "cost": 30,
+          "sector": "Roads",
+          "path_kind": "Road",
+          "logical_size": {
+            "width": 64,
+            "height": 32
+          },
+          "draw_size": {
+            "width": 64,
+            "height": 38
+          },
+          "variations": [
+            {
+              "name": "ns_north",
+              "iso_offset": {
+                "x": 0,
+                "y": -6
+              },
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "bridge"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "ns_south",
+              "iso_offset": {
+                "x": 0,
+                "y": -6
+              },
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "bridge"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "ns_middle",
+              "iso_offset": {
+                "x": 0,
+                "y": -6
+              },
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "bridge"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "ns_single",
+              "iso_offset": {
+                "x": 0,
+                "y": -6
+              },
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "bridge"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "ew_east",
+              "iso_offset": {
+                "x": 0,
+                "y": -6
+              },
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "bridge"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "ew_west",
+              "iso_offset": {
+                "x": 0,
+                "y": -6
+              },
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "bridge"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "ew_middle",
+              "iso_offset": {
+                "x": 0,
+                "y": -6
+              },
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "bridge"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "ew_single",
+              "iso_offset": {
+                "x": 0,
+                "y": -6
+              },
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "bridge"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "canal_bridge",
+          "cost": 30,
+          "path_kind": "Road",
+          "logical_size": {
+            "width": 64,
+            "height": 32
+          },
+          "draw_size": {
+            "width": 64,
+            "height": 38
+          },
+          "variations_of": "bridge"
+        },
+        {
+          "name": "moat_bridge",
+          "cost": 30,
+          "path_kind": "Road",
+          "logical_size": {
+            "width": 64,
+            "height": 32
+          },
+          "draw_size": {
+            "width": 64,
+            "height": 38
+          },
+          "variations_of": "bridge"
         }
       ]
     },
@@ -1553,6 +1725,17 @@
           "name": "canal",
           "cost": 3,
           "sector": "FoodAndFarming",
+          "path_kind": "Water",
+          "draw_size": {
+            "width": 65,
+            "height": 36
+          },
+          "variations_of": "water"
+        },
+        {
+          "name": "moat",
+          "cost": 4,
+          "sector": "Defence",
           "path_kind": "Water",
           "draw_size": {
             "width": 65,

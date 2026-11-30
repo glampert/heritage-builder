@@ -30,6 +30,7 @@ use crate::{
     save_context::*,
 };
 
+pub mod bridge;
 pub mod elevation;
 pub mod height_pieces;
 pub mod minimap;
@@ -195,6 +196,10 @@ bitflags_with_display! {
         // A gatehouse shut while raiders are near (crate::defence, decision Q5): its passage is no
         // road then, so nothing walks through it and raiders must break it.
         const GateClosed         = 1 << 27;
+
+        // A bridge's and a moat's segment previews (tile::road, tile::bridge), as the roads' above.
+        const BridgePlacement    = 1 << 28;
+        const MoatPlacement      = 1 << 29;
     }
 }
 

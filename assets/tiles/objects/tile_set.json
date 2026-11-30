@@ -1582,6 +1582,61 @@
               ]
             }
           ]
+        },
+        {
+          "name": "river_stakes",
+          "cost": 12,
+          "materials": { "Wood": 4 },
+          "construction": "Basic",
+          "sector": "Defence",
+          "on_water": true,
+          "minimap": { "class": "Decor" },
+          "logical_size": {
+            "width": 64,
+            "height": 32
+          },
+          "draw_size": {
+            "width": 64,
+            "height": 41
+          },
+          "variations": [
+            {
+              "name": "var0",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "river_stakes"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "var1",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "river_stakes"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "var2",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "river_stakes"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -4312,6 +4367,150 @@
                   "looping": false,
                   "frames_source": {
                     "Files": 4
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "raider_boat",
+          "occludes_terrain": false,
+          "sails": true,
+          "draw_size": {
+            "width": 128,
+            "height": 66
+          },
+          "variations": [
+            {
+              "iso_offset": {
+                "x": 0,
+                "y": 32
+              },
+              "anim_sets": [
+                {
+                  "name": "idle",
+                  "duration": 1.2,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_se"
+                  }
+                },
+                {
+                  "name": "idle_ne",
+                  "duration": 1.2,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_nw",
+                  "duration": 1.2,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_ne"
+                  }
+                },
+                {
+                  "name": "idle_se",
+                  "duration": 1.2,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_sw",
+                  "duration": 1.2,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_se"
+                  }
+                },
+                {
+                  "name": "idle_n",
+                  "duration": 1.2,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_s",
+                  "duration": 1.2,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_e",
+                  "duration": 1.2,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_w",
+                  "duration": 1.2,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_e"
+                  }
+                },
+                {
+                  "name": "walk_ne",
+                  "duration": 1.2,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_ne"
+                  }
+                },
+                {
+                  "name": "walk_nw",
+                  "duration": 1.2,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_ne"
+                  }
+                },
+                {
+                  "name": "walk_se",
+                  "duration": 1.2,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_se"
+                  }
+                },
+                {
+                  "name": "walk_sw",
+                  "duration": 1.2,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_se"
+                  }
+                },
+                {
+                  "name": "walk_n",
+                  "duration": 1.2,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_n"
+                  }
+                },
+                {
+                  "name": "walk_s",
+                  "duration": 1.2,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_s"
+                  }
+                },
+                {
+                  "name": "walk_e",
+                  "duration": 1.2,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_e"
+                  }
+                },
+                {
+                  "name": "walk_w",
+                  "duration": 1.2,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_e"
                   }
                 }
               ]

@@ -505,8 +505,9 @@ fn on_docker_loaded(context: &SimContextMut, dock: &mut Building, docker: &mut U
 // Sailing: the water's paths
 // ----------------------------------------------
 
-// Whether a ship can sail on `cell`: open water (not a canal), with no building over it.
-fn is_sailable(context: &SimContext, cell: Cell) -> bool {
+// Whether a ship can sail on `cell`: open water (not a canal), with no building over it (a dock, river
+// stakes) nor a bridge.
+pub(crate) fn is_sailable(context: &SimContext, cell: Cell) -> bool {
     context.tile_map().is_cell_within_bounds(cell)
         && context.graph().node_kind(Node::new(cell)).is_some_and(|kind| kind.intersects(PathNodeKind::Water))
         && water::is_open_water(context.tile_map(), cell)
@@ -556,7 +557,18 @@ const UNVISITED: u32 = u32::MAX;
 const ROOT: u32 = u32::MAX - 1;
 
 impl WaterSearch {
-    fn run(context: &SimContext, starts: &[Cell], mut visit: impl FnMut(Cell) -> bool) -> Option<Path> {
+    fn run(context: &SimContext, starts: &[Cell], visit: impl FnMut(Cell) -> bool) -> Option<Path> {
+        Self::run_with(context, starts, &|_| 0, visit)
+    }
+
+    // run, with `extra` added to the cost of entering each cell (a raiders' boat keeping clear of the
+    // river stakes: crate::defence::naval).
+    fn run_with(
+        context: &SimContext,
+        starts: &[Cell],
+        extra: &dyn Fn(Cell) -> u64,
+        mut visit: impl FnMut(Cell) -> bool,
+    ) -> Option<Path> {
         let size = context.map_size_in_cells();
         let count = (size.width * size.height).max(0) as usize;
         let mut search = Self {
@@ -602,7 +614,7 @@ impl WaterSearch {
                 {
                     continue;
                 }
-                let next_cost = cost + step_cost(from_step, step, is_shore(context, next));
+                let next_cost = cost + step_cost(from_step, step, is_shore(context, next)) + extra(next);
                 if next_cost < search.costs[next_index] {
                     search.costs[next_index] = next_cost;
                     search.parents[next_index] = index as u32;
@@ -648,6 +660,16 @@ impl WaterSearch {
 // The path over open water from `start` to the nearest cell `is_goal` accepts.
 pub fn find_water_path(context: &SimContext, start: Cell, is_goal: impl FnMut(Cell) -> bool) -> Option<Path> {
     WaterSearch::run(context, &[start], is_goal)
+}
+
+// find_water_path, with `extra` added to the cost of entering each cell.
+pub fn find_water_path_with(
+    context: &SimContext,
+    start: Cell,
+    extra: &dyn Fn(Cell) -> u64,
+    is_goal: impl FnMut(Cell) -> bool,
+) -> Option<Path> {
+    WaterSearch::run_with(context, &[start], extra, is_goal)
 }
 
 // The dock beside `cell` (four neighbours), if any.
@@ -707,7 +729,7 @@ pub fn find_berth(context: &SimContext, start: Cell, me: UnitId) -> BerthSearch 
 }
 
 // Whether `cell` is open water at the map's edge (a side beyond the playable area).
-fn is_edge(context: &SimContext, cell: Cell) -> bool {
+pub(crate) fn is_edge(context: &SimContext, cell: Cell) -> bool {
     neighbours(cell).any(|next| !context.tile_map().is_cell_within_playable_area(next))
 }
 
@@ -743,6 +765,54 @@ pub fn ship_entry(context: &SimContext, city: &str) -> Option<Cell> {
     }
     let path = WaterSearch::run(context, &berths, |cell| is_edge(context, cell))?;
     path.last().map(|node| node.cell)
+}
+
+// Whether blocking `cells` (a bridge or river stakes being placed: docs/plans/defence.md, Q13) would cut
+// every dock off from the map's edge, where ships come in: none of their berths reached from the edge
+// over open water any more, where one was. Docks being built count, as they'll want their ships. A city
+// without a dock, or whose docks no ship reaches already, loses nothing.
+pub fn docks_cut_off(context: &SimContext, cells: &[Cell]) -> bool {
+    let mut berths = Vec::new();
+    context.world().for_each_building(BuildingKind::Dock, |dock| {
+        crate::pathfind::for_each_surrounding_cell(dock.cell_range(), |cell| {
+            if is_sailable(context, cell) {
+                berths.push(cell);
+            }
+            true
+        });
+        true
+    });
+    !berths.is_empty() && berths_reach_edge(context, &berths, &[]) && !berths_reach_edge(context, &berths, cells)
+}
+
+// Whether open water joins any of `berths` to the map's edge, four neighbours at a time (a ship's
+// diagonal needs both cells beside it open: it never joins what four neighbours don't), with `blocked`
+// taken out.
+fn berths_reach_edge(context: &SimContext, berths: &[Cell], blocked: &[Cell]) -> bool {
+    let size = context.map_size_in_cells();
+    let width = size.width.max(0);
+    let index = |cell: Cell| (cell.y * width + cell.x) as usize;
+    let mut seen = vec![false; (width * size.height.max(0)) as usize];
+    let open = |cell: Cell| is_sailable(context, cell) && !blocked.contains(&cell);
+    let mut queue: std::collections::VecDeque<Cell> = std::collections::VecDeque::new();
+    for &berth in berths {
+        if open(berth) && !seen[index(berth)] {
+            seen[index(berth)] = true;
+            queue.push_back(berth);
+        }
+    }
+    while let Some(cell) = queue.pop_front() {
+        if is_edge(context, cell) {
+            return true;
+        }
+        for next in neighbours(cell) {
+            if context.tile_map().is_cell_within_bounds(next) && !seen[index(next)] && open(next) {
+                seen[index(next)] = true;
+                queue.push_back(next);
+            }
+        }
+    }
+    false
 }
 
 // Whether a working dock's berth is in reach of `start` over open water.

@@ -7,7 +7,7 @@ use game::{
     debug::game_object_debug::GameObjectDebugVarRef,
     defence,
     labour,
-    menu::{PlaceOrClearResult, TilePlacement},
+    menu::{PlaceOrClearResult, RoadSegmentError, TilePlacement},
     pathfind::{Graph, Node, NodeKind, SearchResult},
     sim::{
         RandomGenerator,
@@ -32,6 +32,7 @@ use game::{
         TileGameObjectHandle,
         TileKind,
         TileMapLayerKind,
+        bridge::{self, BridgeRefusal},
         road::{self, RoadKind},
         rubble,
         wall,
@@ -40,7 +41,7 @@ use game::{
     unit::{
         UnitId,
         config::{DEFAULT_MAX_HEALTH, UnitConfigKey},
-        task::{UnitTaskDefend, UnitTaskDefendState, UnitTaskFallen, UnitTaskRaid, UnitTaskRaidState},
+        task::{UnitTaskDefend, UnitTaskDefendState, UnitTaskFallen, UnitTaskRaid, UnitTaskRaidBoat, UnitTaskRaidState},
     },
     world::object::{GameObject, Spawner},
 };
@@ -111,6 +112,7 @@ fn main() {
         test_utils::test_fn!(test_tower_takes_its_walls_look),
         test_utils::test_fn!(test_tower_shoots_the_nearest_raider_in_range),
         test_utils::test_fn!(test_tower_reaches_further_from_high_ground),
+        test_utils::test_fn!(test_raiders_climb_by_the_ramp),
         test_utils::test_fn!(test_unstaffed_tower_doesnt_shoot),
         test_utils::test_fn!(test_arrow_misses_a_raider_that_moved),
         test_utils::test_fn!(test_arrow_leads_a_walking_raider),
@@ -139,6 +141,19 @@ fn main() {
         test_utils::test_fn!(test_the_defence_lens),
         test_utils::test_fn!(test_raider_and_gatehouse_panels),
         test_utils::test_fn!(test_the_shipped_defence_mission),
+        // Phase 6: water defences and bridges.
+        test_utils::test_fn!(test_bridge_spans_the_river),
+        test_utils::test_fn!(test_bridge_refusals),
+        test_utils::test_fn!(test_bridge_over_a_canal_keeps_its_water),
+        test_utils::test_fn!(test_clearing_and_undoing_a_bridge),
+        test_utils::test_fn!(test_bridge_that_cuts_off_the_docks_is_refused),
+        test_utils::test_fn!(test_bridges_carry_walkers_over_water),
+        test_utils::test_fn!(test_moat_is_a_canal_from_the_defence_grid),
+        test_utils::test_fn!(test_raiders_wade_a_canal_but_not_a_moat),
+        test_utils::test_fn!(test_river_stakes_stand_on_open_water),
+        test_utils::test_fn!(test_raid_by_water_lands_raids_and_leaves),
+        test_utils::test_fn!(test_stakes_hole_and_sink_a_boat),
+        test_utils::test_fn!(test_a_line_of_stakes_lands_them_short),
     ]);
 }
 
@@ -351,12 +366,13 @@ fn test_units_spawn_with_full_health() {
 // The defence's buildings are services, past the 27 kinds before them (BuildingKind is a u64 now).
 fn test_defence_building_kinds() {
     let defences = BuildingKind::defences();
-    assert_eq!(defences.bits().count_ones(), 5);
+    assert_eq!(defences.bits().count_ones(), 6);
     for kind in defences.iter() {
         assert!(BuildingKind::services().contains(kind), "{kind} is a service");
     }
     assert_eq!(BuildingKind::Fortress.bits(), 1 << 31);
-    assert!(!BuildingKind::all().intersects(BuildingKind::from_bits_retain(1 << 32)), "room left for more");
+    assert_eq!(BuildingKind::RiverStakes.bits(), 1 << 32, "past a u32's bits (Phase 6)");
+    assert!(!BuildingKind::all().intersects(BuildingKind::from_bits_retain(1 << 33)), "room left for more");
 }
 
 // A tile's handle holds a building's kind in a u64, any bit of it; a handle saved before (a u32's
@@ -854,8 +870,17 @@ const STEP: f32 = 0.5;
 // A raid of `size` raiders brought onto the map now, coming in at `from`.
 fn raid_now(env: &mut TestEnvironment, from: RaidFrom, size: u32, kind: RaidKind) {
     let now = env.sim.calendar().ordinal_month();
-    let raid =
-        ScheduledRaid { id: "test".into(), kind, from, size, enemy: None, arrives: now, warn_from: now, warnings_sent: 0 };
+    let raid = ScheduledRaid {
+        id: "test".into(),
+        kind,
+        from,
+        by_water: false,
+        size,
+        enemy: None,
+        arrives: now,
+        warn_from: now,
+        warnings_sent: 0,
+    };
     defence::raids::arrive(&env.new_sim_context(0.0), &raid, now);
     assert_eq!(env.sim.defence().under_way().len(), 1, "the raid came in");
 }
@@ -1245,6 +1270,8 @@ fn test_raid_end_message() {
         fallen,
         losses,
         palace_lost: false,
+        by_water: false,
+        boats_sunk: 0,
     };
     let text = |record: RaidRecord| {
         defence::notice_message(&DefenceNotice::RaidEnded { record, enemy: None, entry: Cell::new(0, 0) }).0.text
@@ -1445,6 +1472,47 @@ fn test_tower_reaches_further_from_high_ground() {
     assert_eq!(env.sim.defence().arrows().len(), 1, "shot from the high ground");
     assert_eq!(env.sim.defence().arrows()[0].target, below);
     assert!(env.sim.defence().arrows()[0].start_px > env.sim.defence().arrows()[0].end_px, "loosed from above");
+    clear_units(&mut env);
+}
+
+// A store on a plateau ringed by cliffs: the raider walks round to its one ramp and up it, never up a
+// cliff (docs/plans/terrain-height.md, Stage 6's defence hook), and loots it.
+fn test_raiders_climb_by_the_ramp() {
+    use game::tile::elevation::{Dir, Half, Shape};
+    let mut env = grass_map();
+    for x in 2..=28 {
+        for y in 14..=28 {
+            env.tile_map.set_elevation(at(x, y), 1, Shape::Flat);
+        }
+    }
+    // Its ramp at its west end, climbing from y 12 onto the plateau at y 14.
+    env.tile_map.set_elevation(at(4, 12), 0, Shape::Ramp(Dir::W, Half::Low));
+    env.tile_map.set_elevation(at(4, 13), 0, Shape::Ramp(Dir::W, Half::High));
+    assert!(env.tile_map.elevation().problems().is_empty());
+    let yard = test_utils::spawn_building(&mut env, at(18, 22), "storage_yard");
+    test_utils::find_building_mut(&mut env, yard).receive_resources(ResourceKind::Rice, 20);
+
+    raid_now(&mut env, RaidFrom::Cell([at(18, 2).x, at(18, 2).y]), 1, RaidKind::Raiders);
+    let mut cells: Vec<Cell> = Vec::new();
+    test_utils::tick_until(&mut env, 600, STEP, |env| {
+        if let Some(raider) = raiders(env).first()
+            && let Some(unit) = env.world.find_unit(*raider)
+            && cells.last() != Some(&unit.cell())
+        {
+            cells.push(unit.cell());
+        }
+        env.sim.defence().under_way().first().is_some_and(|raid| raid.losses.goods_taken[ResourceKind::Rice.index()] != 0)
+    });
+    assert!(
+        env.sim.defence().under_way()[0].losses.goods_taken[ResourceKind::Rice.index()] != 0,
+        "it reached the store: {cells:?}"
+    );
+    assert!(cells.contains(&at(4, 13)), "by the ramp: {cells:?}");
+    let graph = env.tile_map.graph();
+    for step in cells.windows(2) {
+        let (from, to) = (game::pathfind::Node::new(step[0]), game::pathfind::Node::new(step[1]));
+        assert!(graph.steps(from, to), "{} to {} crosses a cliff", step[0], step[1]);
+    }
     clear_units(&mut env);
 }
 
@@ -1933,6 +2001,8 @@ fn record(
         fallen: 0,
         losses,
         palace_lost,
+        by_water: false,
+        boats_sunk: 0,
     }
 }
 
@@ -2302,4 +2372,434 @@ fn test_the_shipped_defence_mission() {
     assert!(defence.problems().is_empty(), "{:?}", defence.problems());
     assert!(mission.failure.as_ref().unwrap().switches().city_falls);
     assert_eq!(mission.requirements.goals, [MissionGoal::SurviveAttacks { min: 1 }, MissionGoal::RaidsRepelled { min: 1 }]);
+}
+
+// ----------------------------------------------
+// Phase 6: water defences and bridges
+// ----------------------------------------------
+
+// The first y the river's column at `x` holds in the playable area: its cell there is on the map's
+// edge, where ships come in.
+fn edge_y(env: &TestEnvironment, x: i32) -> i32 {
+    (0..env.tile_map.size_in_cells().height)
+        .find(|&y| env.tile_map.is_cell_within_playable_area(Cell::new(x, y)))
+        .expect("a playable cell")
+}
+
+// A river three cells wide along y, at x at(10) to at(12), from the map's edge at its low y up to
+// at(.., to_y) (None: on to the far edge), its shores drawn.
+fn river(env: &mut TestEnvironment, to_y: impl Into<Option<i32>>) -> Vec<Cell> {
+    let water = test_utils::find_water_def();
+    let from = (10..=12).map(|x| edge_y(env, at(x, 0).x)).max().unwrap();
+    let to = match to_y.into() {
+        Some(to_y) => at(0, to_y).y,
+        None => (from..env.tile_map.size_in_cells().height)
+            .take_while(|&y| (10..=12).all(|x| env.tile_map.is_cell_within_playable_area(Cell::new(at(x, 0).x, y))))
+            .last()
+            .unwrap(),
+    };
+    let mut cells = Vec::new();
+    for y in from..=to {
+        for x in 10..=12 {
+            let cell = Cell::new(at(x, 0).x, y);
+            test_utils::place_terrain_by_def(env, cell, water);
+            cells.push(cell);
+        }
+    }
+    for &cell in &cells {
+        game::tile::water::update_transitions(&mut env.tile_map, cell);
+    }
+    cells
+}
+
+fn terrain_at(env: &TestEnvironment, cell: Cell) -> (&'static str, &'static str) {
+    let tile = env.tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).expect("a terrain tile");
+    (tile.name(), tile.variation_name())
+}
+
+fn bridge_refusal(env: &mut TestEnvironment, from: Cell, to: Cell) -> Option<BridgeRefusal> {
+    let segment = road::build_segment(&env.tile_map, from, to, RoadKind::Bridge);
+    match TilePlacement::place_road_segment(&env.new_sim_context(0.0), &segment, true) {
+        Ok(()) => None,
+        Err(RoadSegmentError::Bridge(refusal)) => Some(refusal),
+        Err(other) => panic!("a bridge from {from} to {to}: {other}"),
+    }
+}
+
+fn clear_at(env: &mut TestEnvironment, cell: Cell, layer: TileMapLayerKind, undo_redo: bool) -> PlaceOrClearResult {
+    let tile = env.tile_map.try_tile_from_layer(cell, layer).expect("a tile to clear");
+    let tile: *const game::tile::Tile = tile;
+    // SAFETY: the tile lives in the map until clear despawns it; nothing else touches the map meanwhile.
+    TilePlacement::clear(&env.new_sim_context(0.0), unsafe { &*tile }, false, undo_redo)
+}
+
+// A bridge drawn across the river from bank to bank: a piece on each water cell, its ends and middle by
+// its axis (along x, the drag's), a road over the water that the roads on both banks join, and the
+// water under it still the river's (its shores, the flood's water), though no ship passes it.
+fn test_bridge_spans_the_river() {
+    let mut env = grass_map();
+    river(&mut env, 30);
+    let beside_before = terrain_at(&env, at(11, 19));
+
+    draw(&mut env, at(4, 20), at(9, 20), RoadKind::Dirt);
+    draw(&mut env, at(13, 20), at(18, 20), RoadKind::Dirt);
+    let segment = road::build_segment(&env.tile_map, at(9, 20), at(13, 20), RoadKind::Bridge);
+    assert_eq!(segment.path, vec![at(10, 20), at(11, 20), at(12, 20)], "the land at the drag's ends left off");
+    assert_eq!(segment.axis, Some(bridge::Axis::NorthSouth));
+    assert_eq!(segment.cost(), 90);
+    TilePlacement::place_road_segment(&env.new_sim_context(0.0), &segment, true).expect("the bridge");
+
+    assert_eq!(terrain_at(&env, at(10, 20)), ("bridge", "ns_south"));
+    assert_eq!(terrain_at(&env, at(11, 20)), ("bridge", "ns_middle"));
+    assert_eq!(terrain_at(&env, at(12, 20)), ("bridge", "ns_north"));
+    assert_eq!(bridge::span_at(&env.tile_map, at(11, 20)), vec![at(10, 20), at(11, 20), at(12, 20)]);
+    for x in 10..=12 {
+        let node = env.tile_map.graph().node_kind(Node::new(at(x, 20))).expect("a node");
+        assert!(node.is_road() && !node.is_water(), "{node}");
+        assert!(game::tile::water::is_open_water(&env.tile_map, at(x, 20)), "the river under it");
+        assert!(!game::tile::water::is_land(&env.tile_map, at(x, 20)), "water for the shores");
+    }
+    assert_eq!(terrain_at(&env, at(11, 19)), beside_before, "the water beside it draws no shore against it");
+    assert_eq!(road_at(&env, at(9, 20)).1, N | S, "the road on the south bank joins it");
+    assert_eq!(road_at(&env, at(13, 20)).1, N | S, "and on the north bank");
+    assert!(path_exists(&mut env, NodeKind::Road, at(4, 20), at(18, 20)), "a road across");
+
+    // The flood starts from the river's shores and never covers the bridge.
+    let flood = game::sim::floods::reach_fill(&env.tile_map, &[at(11, 25)], 3, 0, |_| false);
+    assert!(flood.contains(&at(9, 25)) && flood.contains(&at(13, 25)), "both banks");
+    assert!(!flood.iter().any(|cell| bridge::is_bridge(&env.tile_map, *cell)), "{flood:?}");
+
+    // A ship's water stops at it.
+    let context = env.new_sim_context(0.0);
+    let cut = game::trade::ships::find_water_path(&context, at(11, 15), |cell| cell == at(11, 25));
+    assert!(cut.is_none(), "no ship passes under a wooden bridge");
+}
+
+// A bridge goes only across water, from land to land in a straight line, up to four cells: a drag over
+// land, across land, over the river's widest, onto raised ground or over another bridge is refused,
+// with its reason.
+fn test_bridge_refusals() {
+    let mut env = grass_map();
+    river(&mut env, 30);
+    // Wider at y 26: water at x 8 to 14.
+    for y in 26..=27 {
+        for x in [8, 9, 13, 14] {
+            test_utils::place_terrain_by_def(&mut env, at(x, y), test_utils::find_water_def());
+        }
+    }
+    // A pond at x 15 and 16 beside the river's bank at x 13 and 14, land between them at y 22.
+    test_utils::place_terrain_by_def(&mut env, at(14, 22), test_utils::find_water_def());
+
+    assert_eq!(bridge_refusal(&mut env, at(2, 20), at(6, 20)), Some(BridgeRefusal::NoWater));
+    assert_eq!(bridge_refusal(&mut env, at(7, 26), at(15, 26)), Some(BridgeRefusal::TooWide));
+    assert_eq!(bridge_refusal(&mut env, at(9, 22), at(15, 22)), Some(BridgeRefusal::NotAcross), "land at x 13");
+    assert_eq!(bridge_refusal(&mut env, at(11, 18), at(11, 18)), Some(BridgeRefusal::NoLanding), "water beyond its ends");
+
+    // Raised ground at its north end.
+    env.tile_map.set_elevation(at(13, 18), 1, game::tile::elevation::Shape::Flat);
+    assert_eq!(bridge_refusal(&mut env, at(9, 18), at(13, 18)), Some(BridgeRefusal::NoLanding));
+
+    // One across, then another over it.
+    assert_eq!(bridge_refusal(&mut env, at(9, 16), at(13, 16)), None);
+    assert_eq!(bridge_refusal(&mut env, at(9, 16), at(13, 16)), Some(BridgeRefusal::Occupied));
+    assert!(BridgeRefusal::CutsOffDocks.to_string().contains("Ships can't pass under a wooden bridge"));
+}
+
+// A bridge over a canal is the canal's: the canal carries its water on under it to the fields beyond,
+// and clearing the bridge leaves the canal.
+fn test_bridge_over_a_canal_keeps_its_water() {
+    let mut env = grass_map();
+    river(&mut env, 30);
+    draw(&mut env, at(13, 25), at(18, 25), RoadKind::Canal);
+    let wet = |env: &TestEnvironment, cell: Cell| game::farms::Irrigation::read(&env.world, &env.tile_map).is_wet(cell);
+    assert!(wet(&env, at(18, 25)), "the canal's far end, from the river");
+
+    draw(&mut env, at(15, 24), at(15, 26), RoadKind::Bridge);
+    assert_eq!(terrain_at(&env, at(15, 25)), ("canal_bridge", "ew_single"), "across the canal, along y");
+    assert!(game::tile::water::is_canal(&env.tile_map, at(15, 25)));
+    assert!(!game::tile::water::is_open_water(&env.tile_map, at(15, 25)));
+    assert!(game::farms::irrigation::canal_cells(&env.tile_map).contains(&at(15, 25)));
+    assert!(wet(&env, at(15, 25)) && wet(&env, at(18, 25)), "the water goes on under it");
+
+    assert!(matches!(clear_at(&mut env, at(15, 25), TileMapLayerKind::Terrain, false), PlaceOrClearResult::ClearedTile(_)));
+    assert_eq!(terrain_at(&env, at(15, 25)).0, "canal", "the canal comes back");
+    assert!(wet(&env, at(18, 25)));
+}
+
+// Clearing a piece puts its water back and the rest of the span closes over the gap; undo puts it back
+// in its span; undoing the bridge leaves the river as it was.
+fn test_clearing_and_undoing_a_bridge() {
+    let mut env = grass_map();
+    river(&mut env, 30);
+    let before: Vec<_> = (10..=12).map(|x| terrain_at(&env, at(x, 20))).collect();
+    draw(&mut env, at(9, 20), at(13, 20), RoadKind::Bridge);
+
+    assert!(matches!(clear_at(&mut env, at(11, 20), TileMapLayerKind::Terrain, true), PlaceOrClearResult::ClearedTile(_)));
+    assert_eq!(terrain_at(&env, at(11, 20)), before[1], "the river's water again");
+    assert_eq!(terrain_at(&env, at(10, 20)), ("bridge", "ns_single"));
+    assert_eq!(terrain_at(&env, at(12, 20)), ("bridge", "ns_single"));
+
+    undo_redo::undo(&env.new_sim_context(0.0));
+    assert_eq!(terrain_at(&env, at(10, 20)), ("bridge", "ns_south"));
+    assert_eq!(terrain_at(&env, at(11, 20)), ("bridge", "ns_middle"));
+    assert_eq!(terrain_at(&env, at(12, 20)), ("bridge", "ns_north"));
+
+    undo_redo::undo(&env.new_sim_context(0.0));
+    let after: Vec<_> = (10..=12).map(|x| terrain_at(&env, at(x, 20))).collect();
+    assert_eq!(after, before);
+    undo_redo::redo(&env.new_sim_context(0.0));
+    assert_eq!(terrain_at(&env, at(11, 20)), ("bridge", "ns_middle"));
+}
+
+// Ships can't pass under a wooden bridge (Q13): one between the dock and the map's edge, where the ships
+// come in, is refused with its reason; one beyond the dock, up the river's dead end, isn't.
+fn test_bridge_that_cuts_off_the_docks_is_refused() {
+    let mut env = grass_map();
+    river(&mut env, 26);
+    assert_eq!(bridge_refusal(&mut env, at(9, 6), at(13, 6)), None, "no dock to cut off yet");
+    clear_at(&mut env, at(10, 6), TileMapLayerKind::Terrain, false);
+    clear_at(&mut env, at(11, 6), TileMapLayerKind::Terrain, false);
+    clear_at(&mut env, at(12, 6), TileMapLayerKind::Terrain, false);
+
+    test_utils::spawn_building(&mut env, at(11, 15), "dock");
+    assert_eq!(bridge_refusal(&mut env, at(9, 6), at(13, 6)), Some(BridgeRefusal::CutsOffDocks));
+    assert!(!bridge::is_bridge(&env.tile_map, at(11, 6)), "nothing laid");
+    assert_eq!(bridge_refusal(&mut env, at(9, 22), at(13, 22)), None, "beyond the dock");
+}
+
+// Walkers, caravans and raiders cross the river by a bridge: the land and roads on either bank join.
+fn test_bridges_carry_walkers_over_water() {
+    let mut env = grass_map();
+    river(&mut env, None);
+    let land = NodeKind::EmptyLand | NodeKind::Road;
+    assert!(!path_exists(&mut env, land, at(5, 20), at(17, 20)), "the river between");
+    draw(&mut env, at(9, 20), at(13, 20), RoadKind::Bridge);
+    assert!(path_exists(&mut env, land, at(5, 20), at(17, 20)), "over the bridge");
+    assert!(path_exists(&mut env, NodeKind::Road, at(10, 20), at(12, 20)), "a road walker on it");
+}
+
+// The moat (from the Defence grid) is a canal: water dug into open land, carrying the river's water,
+// its shores the water's, cleared to grass.
+fn test_moat_is_a_canal_from_the_defence_grid() {
+    let mut env = grass_map();
+    river(&mut env, 30);
+    let moat = road::tile_def(RoadKind::Moat);
+    assert!(moat.sector == game::tile::sets::TileSector::Defence);
+    draw(&mut env, at(13, 18), at(18, 18), RoadKind::Moat);
+    assert_eq!(terrain_at(&env, at(15, 18)).0, "moat");
+    assert!(game::tile::water::is_moat(&env.tile_map, at(15, 18)));
+    assert!(game::tile::water::is_canal(&env.tile_map, at(15, 18)));
+    assert_eq!(terrain_at(&env, at(15, 18)).1, "0101", "a channel along x");
+    assert!(game::farms::Irrigation::read(&env.world, &env.tile_map).is_wet(at(18, 18)), "the river's water in it");
+    let node = env.tile_map.graph().node_kind(Node::new(at(15, 18))).expect("a node");
+    assert!(node.is_water(), "nothing walks it");
+
+    // A canal isn't drawn over it, nor a moat over a canal.
+    draw(&mut env, at(13, 24), at(15, 24), RoadKind::Canal);
+    assert!(!road::build_segment(&env.tile_map, at(15, 24), at(15, 24), RoadKind::Moat).is_valid);
+    assert!(!road::build_segment(&env.tile_map, at(15, 18), at(15, 18), RoadKind::Canal).is_valid);
+
+    assert!(matches!(clear_at(&mut env, at(18, 18), TileMapLayerKind::Terrain, false), PlaceOrClearResult::ClearedTile(_)));
+    assert_eq!(terrain_at(&env, at(18, 18)).0, "grass");
+}
+
+// A ring of canal or moat round the cells from (9, 9) to (15, 15), a storage yard of rice inside.
+fn ditched_store(kind: RoadKind) -> TestEnvironment {
+    let mut env = grass_map();
+    draw(&mut env, at(8, 8), at(16, 8), kind);
+    draw(&mut env, at(16, 9), at(16, 16), kind);
+    draw(&mut env, at(15, 16), at(8, 16), kind);
+    draw(&mut env, at(8, 15), at(8, 9), kind);
+    let yard = test_utils::spawn_building(&mut env, at(12, 12), "storage_yard");
+    test_utils::find_building_mut(&mut env, yard).receive_resources(ResourceKind::Rice, 20);
+    env
+}
+
+// Raiders wade a canal, slowly, to the store beyond it (decision Q21); a moat, too deep to wade, keeps
+// them out, and they leave with nothing.
+fn test_raiders_wade_a_canal_but_not_a_moat() {
+    let mut env = ditched_store(RoadKind::Canal);
+    raid_now(&mut env, RaidFrom::Cell([at(12, 2).x, at(12, 2).y]), 1, RaidKind::Raiders);
+    let mut waded = false;
+    test_utils::tick_until(&mut env, 400, STEP, |env| {
+        for raider in raiders(env) {
+            if let Some(unit) = env.world.find_unit(raider) {
+                waded |= game::tile::water::is_canal(&env.tile_map, unit.cell());
+            }
+        }
+        env.sim.defence().under_way().first().is_some_and(|raid| raid.losses.goods_taken[ResourceKind::Rice.index()] != 0)
+    });
+    assert!(waded, "it stood in the canal on its way");
+    assert!(env.sim.defence().under_way()[0].losses.goods_taken[ResourceKind::Rice.index()] != 0, "it took the rice");
+    clear_units(&mut env);
+
+    let mut env = ditched_store(RoadKind::Moat);
+    raid_now(&mut env, RaidFrom::Cell([at(12, 2).x, at(12, 2).y]), 1, RaidKind::Raiders);
+    until_raid_over(&mut env, 400);
+    let record = env.sim.defence().log().last().expect("the raid's record");
+    assert!(record.losses.goods_taken.iter().all(|count| *count == 0), "the moat kept them out");
+    clear_units(&mut env);
+}
+
+fn place_building(env: &mut TestEnvironment, cell: Cell, name: &str) -> PlaceOrClearResult {
+    let def = test_utils::find_building_def(name);
+    TilePlacement::place(&env.new_sim_context(0.0), cell, def, false, false, ConstructionMode::Finished)
+}
+
+// River stakes stand anywhere on open water (not on land or a canal): no ship's water any more, and
+// refused where they'd cut the dock off from the sea.
+fn test_river_stakes_stand_on_open_water() {
+    let mut env = grass_map();
+    river(&mut env, 26);
+    draw(&mut env, at(13, 22), at(16, 22), RoadKind::Canal);
+    assert!(place_building(&mut env, at(5, 10), "river_stakes").failed(), "not on land");
+    assert!(place_building(&mut env, at(15, 22), "river_stakes").failed(), "not on a canal");
+    assert!(place_building(&mut env, at(11, 18), "river_stakes").is_ok(), "mid-river");
+    let node = env.tile_map.graph().node_kind(Node::new(at(11, 18))).expect("a node");
+    assert!(!node.is_water(), "no ship sails over them: {node}");
+    let stakes = test_utils::find_building_id(&env, BuildingKind::RiverStakes);
+    assert!(test_utils::find_building(&env, stakes).is(BuildingKind::defences()));
+
+    // A dock up the river: a line of stakes across between it and the sea is refused.
+    test_utils::spawn_building(&mut env, at(11, 14), "dock");
+    assert!(place_building(&mut env, at(10, 8), "river_stakes").is_ok());
+    assert!(place_building(&mut env, at(11, 8), "river_stakes").is_ok());
+    let result = place_building(&mut env, at(12, 8), "river_stakes");
+    let PlaceOrClearResult::Failed { message, .. } = result else { panic!("the gap's stakes should be refused") };
+    assert!(message.contains("cut the dock off"), "{message}");
+}
+
+fn raid_by_water(env: &mut TestEnvironment, size: u32) {
+    let now = env.sim.calendar().ordinal_month();
+    let raid = ScheduledRaid {
+        id: "test".into(),
+        kind: RaidKind::Raiders,
+        from: RaidFrom::Side(MapSide::East),
+        by_water: true,
+        size,
+        enemy: None,
+        arrives: now,
+        warn_from: now,
+        warnings_sent: 0,
+    };
+    defence::raids::arrive(&env.new_sim_context(0.0), &raid, now);
+    let under_way = &env.sim.defence().under_way()[0];
+    assert!(under_way.by_water, "by water: the map's edge has open water on the east");
+    assert!(game::tile::water::is_open_water(&env.tile_map, under_way.entry), "its entry is the river at the edge");
+}
+
+fn boats(env: &TestEnvironment) -> Vec<game::sim::defence::RaidBoat> {
+    env.sim.defence().under_way().first().map(|raid| raid.boats.clone()).unwrap_or_default()
+}
+
+fn boat_task(env: &TestEnvironment, unit: UnitId) -> Option<UnitTaskRaidBoat> {
+    env.world.find_unit(unit)?.current_task_as::<UnitTaskRaidBoat>(env.sim.task_manager()).cloned()
+}
+
+// A store of rice by the river, its land beside the water at x 13.
+fn riverside_store(env: &mut TestEnvironment) -> BuildingKindAndId {
+    let yard = test_utils::spawn_building(env, at(14, 20), "storage_yard");
+    assert_eq!(test_utils::find_building_mut(env, yard).receive_resources(ResourceKind::Rice, 30), 30);
+    yard
+}
+
+// A raid by water: its boats come in on the river at the map's edge, sail up to the shore nearest the
+// store, put their raiders ashore one at a time; they loot it and go back aboard, and the boats sail
+// away. The raid's record says it came by water.
+fn test_raid_by_water_lands_raids_and_leaves() {
+    let mut env = grass_map();
+    river(&mut env, 30);
+    riverside_store(&mut env);
+    raid_by_water(&mut env, 5);
+    steps(&mut env, 6);
+    let launched = boats(&env);
+    assert_eq!(launched.len(), 2, "four aboard the first, one the second");
+    assert_eq!(launched.iter().map(|boat| boat.aboard).sum::<u32>(), 5);
+    let first = launched[0].unit;
+    assert!(test_utils::find_unit(&env, first).is(UnitConfigKey::RaiderBoat));
+
+    // It lands by the store.
+    test_utils::tick_until(&mut env, 400, STEP, |env| boat_task(env, first).is_some_and(|task| task.is_landed()));
+    let task = boat_task(&env, first).unwrap();
+    let shore = task.shore.expect("its shore");
+    // Its raiders ashore beside it leave it be (it's no walker of the city's).
+    test_utils::tick_until(&mut env, 40, STEP, |env| boats(env).first().is_some_and(|boat| boat.aboard == 0));
+    assert!(test_utils::unit_exists(&env, first), "the boat waits for them");
+    assert_eq!(test_utils::find_unit(&env, first).health(), DEFAULT_MAX_HEALTH);
+    assert!(shore.x == at(13, 0).x || shore.x == at(9, 0).x, "on a bank: {shore}");
+    assert!((shore.y - at(0, 20).y).abs() <= 2, "beside the store: {shore}");
+
+    test_utils::tick_until(&mut env, 400, STEP, |env| {
+        env.sim.defence().under_way().first().is_some_and(|raid| raid.losses.goods_taken[ResourceKind::Rice.index()] != 0)
+    });
+    until_raid_over(&mut env, 2000);
+    let record = env.sim.defence().log().last().expect("the raid's record");
+    assert!(record.by_water);
+    assert_eq!(record.size, 5);
+    assert!(record.losses.goods_taken[ResourceKind::Rice.index()] != 0);
+    assert!(test_utils::find_unit_by_config(&env, UnitConfigKey::RaiderBoat).is_none(), "the boats sailed away");
+    clear_units(&mut env);
+}
+
+// A boat that takes the gap in a line of stakes is holed passing beside them; one holed through sinks
+// with its raiders, who drowned.
+fn test_stakes_hole_and_sink_a_boat() {
+    let mut env = grass_map();
+    river(&mut env, 30);
+    riverside_store(&mut env);
+    for x in [10, 12] {
+        assert!(place_building(&mut env, at(x, 12), "river_stakes").is_ok());
+    }
+    raid_by_water(&mut env, 4);
+    test_utils::tick_until(&mut env, 40, STEP, |env| !boats(env).is_empty());
+    let boat = boats(&env)[0].unit;
+    test_utils::tick_until(&mut env, 400, STEP, |env| {
+        env.world.find_unit(boat).is_none_or(|unit| unit.cell().y > at(0, 13).y)
+    });
+    let health = env.world.find_unit(boat).map(|unit| unit.health()).expect("it came through the gap");
+    assert!(health < DEFAULT_MAX_HEALTH, "holed beside the stakes: {health}");
+    clear_units(&mut env);
+
+    // One already holed sinks in the gap with its four raiders.
+    let mut env = grass_map();
+    river(&mut env, 30);
+    riverside_store(&mut env);
+    for x in [10, 12] {
+        assert!(place_building(&mut env, at(x, 12), "river_stakes").is_ok());
+    }
+    raid_by_water(&mut env, 4);
+    test_utils::tick_until(&mut env, 40, STEP, |env| !boats(env).is_empty());
+    let boat = boats(&env)[0].unit;
+    env.world.find_unit_mut(boat).unwrap().set_health(10);
+    until_raid_over(&mut env, 400);
+    let record = env.sim.defence().log().last().expect("the raid's record");
+    assert_eq!(record.boats_sunk, 1);
+    assert_eq!(record.fallen, 4, "its raiders drowned");
+    assert!(record.repelled(), "nothing taken");
+    let notices = env.sim.defence_mut().take_notices();
+    assert!(notices.iter().any(|notice| matches!(notice, DefenceNotice::BoatSunk { drowned: 4, .. })));
+    clear_units(&mut env);
+}
+
+// With the river staked right across, the boats land their raiders short of the stakes, and they
+// walk the rest of the way.
+fn test_a_line_of_stakes_lands_them_short() {
+    let mut env = grass_map();
+    river(&mut env, 30);
+    riverside_store(&mut env);
+    for x in 10..=12 {
+        assert!(place_building(&mut env, at(x, 12), "river_stakes").is_ok());
+    }
+    raid_by_water(&mut env, 4);
+    test_utils::tick_until(&mut env, 40, STEP, |env| !boats(env).is_empty());
+    let boat = boats(&env)[0].unit;
+    test_utils::tick_until(&mut env, 400, STEP, |env| boat_task(env, boat).is_some_and(|task| task.is_landed()));
+    let task = boat_task(&env, boat).unwrap();
+    assert!(task.landing.unwrap().y < at(0, 12).y, "short of the stakes: {:?}", task.landing);
+    assert_eq!(test_utils::find_unit(&env, boat).health(), DEFAULT_MAX_HEALTH, "never beside them");
+    test_utils::tick_until(&mut env, 600, STEP, |env| {
+        env.sim.defence().under_way().first().is_some_and(|raid| raid.losses.goods_taken[ResourceKind::Rice.index()] != 0)
+    });
+    assert!(env.sim.defence().under_way()[0].losses.goods_taken[ResourceKind::Rice.index()] != 0, "they walked to it");
+    clear_units(&mut env);
 }

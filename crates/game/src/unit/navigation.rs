@@ -436,8 +436,9 @@ impl UnitNavigation {
         }
 
         // A diagonal takes √2 times as long and a ramp 1.5 times (Graph::step_time_scale; 1 for a
-        // straight step on flat ground), so a walker or a ship moves at one speed every way.
-        let time_scale = if flies { 1.0 } else { graph.step_time_scale(from, to) };
+        // straight step on flat ground), so a walker or a ship moves at one speed every way; a walker
+        // wading a canal three times (a raider: docs/plans/defence.md, Q21).
+        let time_scale = if flies { 1.0 } else { self.step_time_scale(graph, from, to) };
         self.progress += delta_time_secs / (self.segment_duration * time_scale);
 
         if self.progress >= 1.0 {
@@ -518,8 +519,22 @@ impl UnitNavigation {
     // the inspector's time to arrive, at its speed.
     pub fn remaining_steps(&self, graph: &Graph) -> f32 {
         let ahead = self.path.get(self.path_index..).unwrap_or_default();
-        ahead.windows(2).map(|step| graph.step_time_scale(step[0], step[1])).sum()
+        ahead.windows(2).map(|step| self.step_time_scale(graph, step[0], step[1])).sum()
     }
+
+    // How long a step takes it against a straight one on flat ground (Graph::step_time_scale), and
+    // WADE_TIME_SCALE times that for a walker of the land stepping into water (a raider wading a
+    // canal); a ship's own water takes it no longer.
+    #[inline]
+    fn step_time_scale(&self, graph: &Graph, from: Node, to: Node) -> f32 {
+        let scale = graph.step_time_scale(from, to);
+        let wading = self.traversable_node_kinds.intersects(PathNodeKind::EmptyLand)
+            && graph.node_kind(to).is_some_and(|kind| kind.is_water());
+        if wading { scale * Self::WADE_TIME_SCALE } else { scale }
+    }
+
+    // How much longer a step into water takes a walker of the land than one on land.
+    pub const WADE_TIME_SCALE: f32 = 3.0;
 
     #[inline]
     pub fn is_following_path(&self) -> bool {
@@ -569,7 +584,7 @@ impl UnitNavigation {
         let (mut index, mut progress, mut left) = (self.path_index, self.progress, secs.max(0.0));
         while index + 1 < self.path.len() {
             let (from, to) = (self.path[index], self.path[index + 1]);
-            let time_scale = if flies { 1.0 } else { graph.step_time_scale(from, to) };
+            let time_scale = if flies { 1.0 } else { self.step_time_scale(graph, from, to) };
             let step_secs = (self.segment_duration * time_scale).max(1e-4);
             let remaining = (1.0 - progress) * step_secs;
             if left < remaining {

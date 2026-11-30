@@ -20,7 +20,9 @@
 # it needs the sample saves extracted): its goals, its raid to come, a war party in the city as the
 # palace comes down (the city fallen, its failure screen), Try again, and a raid repelled that meets
 # both goals (the debrief); and a custom game with Raids on (random raids to come, the drivers and the
-# lens without a wall). Screenshots go to out/defence/. From the repository root:
+# lens without a wall); then Phase 6: a bridge across a river from the Roads grid, a bridge over a canal,
+# a moat from the Defence grid, river stakes across the river and a raid by water landing short of
+# them. Screenshots go to out/defence/. From the repository root:
 #   cargo run -p HeritageBuilder -- --script crates/game/tests/scenarios/defence.jsonl --default-configs --fresh-profile
 {"method": "time.fixed_dt", "params": {"dt": 0.016667}}
 {"method": "config.set", "params": {"path": "/display/event_popups", "value": false}}
@@ -382,3 +384,80 @@
 {"method": "ratings.recompute"}
 {"method": "assert.eq", "params": {"query": "ratings.state", "path": "/ratings/security/driver_values/defence", "value": 0}}
 {"method": "assert.eq", "params": {"query": "ratings.state", "path": "/fails_on/city_falls", "value": false}}
+
+# ---- Phase 6: water defences and bridges. A river on a blank map, a bridge dragged across it from the
+# Roads grid (its pieces, its panel), a canal off the river with a bridge over it (the canal wet beyond
+# it), a moat from the Defence grid, a line of river stakes right across the river, and a raid by
+# water whose boats land their raiders short of the stakes; they walk to the store and loot it, go back
+# aboard and the boats sail away (out/defence/water.png, out/defence/naval_raid.png) ----
+{"method": "session.new_map", "params": {"size": [40, 40]}}
+{"method": "cheats.set", "params": {"name": "instant_construction", "value": true}}
+{"method": "cheats.set", "params": {"name": "ignore_tile_cost", "value": true}}
+{"method": "cheats.set", "params": {"name": "ignore_worker_requirements", "value": true}}
+{"method": "cheats.set", "params": {"name": "no_city_risks", "value": true}}
+# A river three cells wide along y, x 20 to 22, from the map's east edge (its low y) to its west.
+{"method": "world.place_area", "params": {"tile": "water", "from": [20, 0], "to": [22, 39]}}
+{"method": "world.road", "params": {"from": [12, 18], "to": [19, 18]}}
+{"method": "world.road", "params": {"from": [23, 18], "to": [30, 18]}}
+{"method": "camera.teleport", "params": {"cell": [20, 20]}}
+{"method": "camera.zoom", "params": {"zoom": 2}}
+{"method": "ui.tree", "params": {"filter": "TilePaletteMenu"}}
+{"method": "ui.click", "params": {"path": "TilePaletteMenu/roads"}}
+{"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: roads/Bridge"}, "path": "/widgets/0"}}
+{"method": "ui.click", "params": {"path": "TilePaletteChildMenu: roads/Bridge"}}
+{"method": "input.drag", "params": {"from": [19, 18], "to": [23, 18], "cells": true, "frames": 12}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "input.key", "params": {"key": "Escape"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+# A piece on each water cell, along x: its ends by the land they rest on, the middle between.
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [20, 18]}, "path": "/terrain/variation_name", "value": "ns_south"}}
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [21, 18]}, "path": "/terrain/variation_name", "value": "ns_middle"}}
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [22, 18]}, "path": "/terrain/variation_name", "value": "ns_north"}}
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [19, 18]}, "path": "/terrain/variation_name", "value": "1010"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [21, 18]}, "path": "/subtitle", "value": "Bridge · 1×1"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [21, 18]}, "path": "/sections/1/title", "value": "The bridge"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [21, 18]}, "path": "/sections/1/rows/0/value", "value": "The river"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [21, 18]}, "path": "/sections/1/rows/1/value", "value": "3 cells"}}
+# A canal off the river along y 24, and a bridge over it: the canal's water runs on under it.
+{"method": "world.road", "params": {"from": [14, 24], "to": [19, 24], "kind": "canal"}}
+{"method": "world.road", "params": {"from": [16, 23], "to": [16, 25], "kind": "bridge"}}
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [16, 24]}, "path": "/terrain/name", "value": "canal_bridge"}}
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [16, 24]}, "path": "/terrain/variation_name", "value": "ew_single"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "assert.eq", "params": {"query": "farms.state", "path": "/canals/count", "value": 6}}
+{"method": "assert.eq", "params": {"query": "farms.state", "path": "/canals/wet", "value": 6}}
+# A moat from the Defence grid, along y 30.
+{"method": "ui.click", "params": {"path": "TilePaletteMenu/defence"}}
+{"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: defence/River Stakes"}, "path": "/widgets/0"}}
+{"method": "ui.click", "params": {"path": "TilePaletteChildMenu: defence/Moat"}}
+{"method": "input.drag", "params": {"from": [12, 30], "to": [17, 30], "cells": true, "frames": 12}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "input.key", "params": {"key": "Escape"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "assert.eq", "params": {"query": "tile.at", "args": {"cell": [14, 30]}, "path": "/terrain/name", "value": "moat"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [14, 30]}, "path": "/subtitle", "value": "Moat · 1×1"}}
+# River stakes right across the river at y 10, between the map's east edge and the city.
+{"method": "world.place", "params": {"tile": "river_stakes", "cell": [20, 10]}}
+{"method": "world.place", "params": {"tile": "river_stakes", "cell": [21, 10]}}
+{"method": "world.place", "params": {"tile": "river_stakes", "cell": [22, 10]}}
+{"method": "assert.eq", "params": {"query": "world.building_at", "args": {"cell": [21, 10]}, "path": "/kind", "value": "RiverStakes"}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/defence/water.png", "include_ui": false}}
+# A store of rice on the river's bank, and a raid by water from the east: its boat lands short of the
+# stakes, unholed, and its raiders walk to the store.
+{"method": "world.place", "params": {"tile": "storage_yard", "cell": [16, 13]}}
+{"method": "time.fast_forward", "params": {"sim_secs": 16}}
+{"method": "world.add_stock", "params": {"cell": [16, 13], "resources": {"Rice": 30}}}
+{"method": "defence.raid_now", "params": {"from": "east", "size": 4, "by_water": true}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/under_way/0/by_water", "value": true}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/under_way/0/boats/0/landed", "op": "eq", "value": true, "timeout_frames": 3000}}
+{"method": "assert.lt", "params": {"query": "defence.state", "path": "/under_way/0/boats/0/landing/1", "value": 10}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/under_way/0/boats/0/health", "value": 100}}
+{"method": "camera.teleport", "params": {"cell": [20, 8]}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/under_way/0/spawned", "op": "eq", "value": 4, "timeout_frames": 600}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/defence/naval_raid.png", "include_ui": false}}
+{"method": "wait.until", "params": {"query": "defence.state", "path": "/under_way", "op": "eq", "value": [], "timeout_frames": 12000}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/log/0/by_water", "value": true}}
+{"method": "assert.eq", "params": {"query": "defence.state", "path": "/log/0/boats_sunk", "value": 0}}
+{"method": "assert.gt", "params": {"query": "defence.state", "path": "/log/0/losses/goods_taken/Rice", "value": 0}}

@@ -721,6 +721,10 @@ pub struct TileDef {
     #[serde(default)]
     pub on_shore: bool,
 
+    // Placed on open water (not a canal), anywhere on it: river stakes (crate::defence::naval). Optional.
+    #[serde(default)]
+    pub on_water: bool,
+
     // How the tile shows on the minimap: its class (Building, Field, Plaza, Decor, None), a
     // landmark icon and a colour override. Optional: see tile::minimap::model.
     #[serde(default)]

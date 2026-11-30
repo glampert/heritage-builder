@@ -9,6 +9,7 @@ use crate::{
         TileKind,
         TileMap,
         TileMapLayerKind,
+        bridge::{self, Axis, BridgeRefusal},
         sets::{OBJECTS_WALLS_CATEGORY, TERRAIN_LAND_CATEGORY, TERRAIN_WATER_CATEGORY, TileDef, TileSets},
         wall,
         water,
@@ -35,10 +36,15 @@ pub enum RoadKind {
     Palisade,
     Rampart,
     CityWall,
+    // A wooden bridge (tile::bridge, docs/plans/defence.md, §7): drawn across narrow water from land to
+    // land, a road over the water's cells.
+    Bridge,
+    // A moat (crate::defence): a canal dug from the Defence grid, too deep for raiders to wade (Q21).
+    Moat,
 }
 
 impl RoadKind {
-    pub const ALL: [RoadKind; 7] = [
+    pub const ALL: [RoadKind; 9] = [
         RoadKind::Dirt,
         RoadKind::Paved,
         RoadKind::Dyke,
@@ -46,6 +52,8 @@ impl RoadKind {
         RoadKind::Palisade,
         RoadKind::Rampart,
         RoadKind::CityWall,
+        RoadKind::Bridge,
+        RoadKind::Moat,
     ];
 
     // A wall's tier, None for a road, dyke or canal.
@@ -63,6 +71,12 @@ impl RoadKind {
     pub const fn is_wall(self) -> bool {
         self.wall_tier().is_some()
     }
+
+    // Water dug into the map: a canal or a moat (tile::water's shores, irrigation).
+    #[inline]
+    pub const fn is_canal(self) -> bool {
+        matches!(self, RoadKind::Canal | RoadKind::Moat)
+    }
 }
 
 // ----------------------------------------------
@@ -74,23 +88,34 @@ pub struct RoadSegment {
     pub path: Vec<Cell>,
     pub kind: RoadKind,
     pub is_valid: bool,
+    // A bridge's axis (tile::bridge), and why it can't be built, if it can't.
+    pub axis: Option<Axis>,
+    pub refusal: Option<BridgeRefusal>,
 }
 
 impl RoadSegment {
     #[inline]
     fn valid(path: Vec<Cell>, kind: RoadKind) -> Self {
-        Self { path, kind, is_valid: true }
+        Self { path, kind, is_valid: true, ..Default::default() }
     }
 
     #[inline]
     fn invalid(path: Vec<Cell>, kind: RoadKind) -> Self {
-        Self { path, kind, is_valid: false }
+        Self { path, kind, is_valid: false, ..Default::default() }
     }
 
     #[inline]
     pub fn clear(&mut self) {
         self.path.clear();
         self.is_valid = false;
+        self.axis = None;
+        self.refusal = None;
+    }
+
+    // Refuses the segment for `refusal` (a bridge that would cut the docks off: TilePlacement).
+    pub fn refuse(&mut self, refusal: BridgeRefusal) {
+        self.is_valid = false;
+        self.refusal = Some(refusal);
     }
 
     #[inline]
@@ -124,6 +149,8 @@ pub const fn tile_name(kind: RoadKind) -> StrHashPair {
         RoadKind::Palisade => StrHashPair::from_str("palisade"),
         RoadKind::Rampart => StrHashPair::from_str("rampart"),
         RoadKind::CityWall => StrHashPair::from_str("city_wall"),
+        RoadKind::Bridge => bridge::BRIDGE,
+        RoadKind::Moat => water::MOAT,
     }
 }
 
@@ -137,6 +164,8 @@ pub fn tile_def(kind: RoadKind) -> &'static TileDef {
         RoadKind::Palisade => &PALISADE_TILE_DEF,
         RoadKind::Rampart => &RAMPART_TILE_DEF,
         RoadKind::CityWall => &CITY_WALL_TILE_DEF,
+        RoadKind::Bridge => &BRIDGE_TILE_DEF,
+        RoadKind::Moat => &MOAT_TILE_DEF,
     }
 }
 
@@ -152,12 +181,15 @@ pub fn kind(tile_def: &'static TileDef) -> RoadKind {
         RoadKind::Canal
     } else if let Some(kind) = try_kind(tile_def) {
         kind
+    } else if bridge::is_bridge_def(tile_def) {
+        RoadKind::Bridge // A bridge over a canal or a moat.
     } else {
         unimplemented!()
     }
 }
 
-// The road kind of a tile def drawn as a segment (a road, a dyke, a canal, a wall), None for any other.
+// The road kind of a tile def drawn as a segment (a road, a dyke, a canal, a wall, a bridge, a moat),
+// None for any other (the bridges over a canal or a moat aren't picked: a bridge is drawn as `bridge`).
 pub fn try_kind(tile_def: &TileDef) -> Option<RoadKind> {
     if !tile_def.is(TileKind::Terrain | TileKind::Wall) {
         return None;
@@ -199,6 +231,14 @@ static CANAL_TILE_DEF: LazyLock<&'static TileDef> = LazyLock::new(|| {
         .expect("Failed to find the canal tile!")
 });
 
+static MOAT_TILE_DEF: LazyLock<&'static TileDef> = LazyLock::new(|| {
+    TileSets::get()
+        .find_tile_def_by_hash(TileMapLayerKind::Terrain, TERRAIN_WATER_CATEGORY.hash, tile_name(RoadKind::Moat).hash)
+        .expect("Failed to find the moat tile!")
+});
+
+static BRIDGE_TILE_DEF: LazyLock<&'static TileDef> = LazyLock::new(|| bridge::Under::River.bridge_def());
+
 enum RangeInclusiveIter {
     Forward(RangeInclusive<i32>),
     Backward(Rev<RangeInclusive<i32>>),
@@ -230,7 +270,7 @@ fn can_place_road(tile_map: &TileMap, cell: Cell, kind: RoadKind) -> bool {
     // flat ground; a road may run up a ramp (is_path_valid keeps it on ground that joins).
     let elevation = tile_map.elevation();
     match kind {
-        RoadKind::Canal if elevation.is_raised(cell) => return false,
+        RoadKind::Canal | RoadKind::Moat if elevation.is_raised(cell) => return false,
         RoadKind::Dyke if elevation.shape(cell).is_ramp() => return false,
         _ if kind.is_wall() && elevation.shape(cell).is_ramp() => return false,
         _ => {}
@@ -248,15 +288,15 @@ fn can_place_road(tile_map: &TileMap, cell: Cell, kind: RoadKind) -> bool {
             .is_some_and(|tile| tile.path_kind() == PathNodeKind::EmptyLand);
     }
 
-    // A canal goes on open land with nothing on it (not a road, a dyke, a lot or a field), or
-    // over a canal already there.
-    if kind == RoadKind::Canal {
+    // A canal or a moat goes on open land with nothing on it (not a road, a dyke, a lot or a field),
+    // or over one of its own kind already there.
+    if kind.is_canal() {
         if tile_map.try_tile_from_layer(cell, TileMapLayerKind::Objects).is_some() {
             return false;
         }
-        return tile_map
-            .try_tile_from_layer(cell, TileMapLayerKind::Terrain)
-            .is_some_and(|tile| water::is_canal_def(tile.tile_def()) || tile.path_kind() == PathNodeKind::EmptyLand);
+        return tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).is_some_and(|tile| {
+            tile.tile_def().hash == tile_name(kind).hash || tile.path_kind() == PathNodeKind::EmptyLand
+        });
     }
 
     // A road runs through a gatehouse (a road lies under it already, tile::wall), never over a wall:
@@ -351,11 +391,23 @@ fn zigzag_path(start: Cell, end: Cell) -> Vec<Cell> {
 }
 
 pub fn build_segment(tile_map: &TileMap, start: Cell, end: Cell, kind: RoadKind) -> RoadSegment {
+    // A bridge runs straight across the water, from land to land (tile::bridge).
+    if kind == RoadKind::Bridge {
+        let span = bridge::build_span(tile_map, start, end);
+        return RoadSegment {
+            path: span.cells,
+            kind,
+            is_valid: span.refusal.is_none(),
+            axis: Some(span.axis),
+            refusal: span.refusal,
+        };
+    }
+
     if start == end {
         // One cell segment.
         let path = vec![start];
         let is_valid = is_path_valid(tile_map, &path, kind);
-        return RoadSegment { path, kind, is_valid };
+        return RoadSegment { path, kind, is_valid, ..Default::default() };
     }
 
     // Horizontal-first path:
@@ -390,11 +442,13 @@ pub fn build_segment(tile_map: &TileMap, start: Cell, end: Cell, kind: RoadKind)
 // The flags a segment's preview sets on its cells, one per kind (the renderer draws that kind's
 // piece over them).
 pub const ROAD_PLACEMENT_FLAGS: TileFlags =
-    ROAD_PREVIEW_FLAGS.union(TileFlags::CanalPlacement).union(wall::WALL_PREVIEW_FLAGS);
+    ROAD_PREVIEW_FLAGS.union(TileFlags::CanalPlacement).union(TileFlags::MoatPlacement).union(wall::WALL_PREVIEW_FLAGS);
 
-// The previews of roads and dykes, which roads' junctions join (a canal's doesn't).
-const ROAD_PREVIEW_FLAGS: TileFlags =
-    TileFlags::DirtRoadPlacement.union(TileFlags::PavedRoadPlacement).union(TileFlags::DykePlacement);
+// The previews of roads, dykes and bridges, which roads' junctions join (a canal's doesn't).
+const ROAD_PREVIEW_FLAGS: TileFlags = TileFlags::DirtRoadPlacement
+    .union(TileFlags::PavedRoadPlacement)
+    .union(TileFlags::DykePlacement)
+    .union(TileFlags::BridgePlacement);
 
 pub const fn placement_flag(kind: RoadKind) -> TileFlags {
     match kind {
@@ -405,6 +459,8 @@ pub const fn placement_flag(kind: RoadKind) -> TileFlags {
         RoadKind::Palisade => TileFlags::PalisadePlacement,
         RoadKind::Rampart => TileFlags::RampartPlacement,
         RoadKind::CityWall => TileFlags::CityWallPlacement,
+        RoadKind::Bridge => TileFlags::BridgePlacement,
+        RoadKind::Moat => TileFlags::MoatPlacement,
     }
 }
 
@@ -520,6 +576,10 @@ pub fn update_junctions(tile_map: &mut TileMap, cell: Cell) {
 }
 
 fn update_tile_junction(tile_map: &mut TileMap, cell: Cell) {
+    // A bridge's pieces are its axis and its part, not a junction (tile::bridge).
+    if bridge::is_bridge(tile_map, cell) {
+        return;
+    }
     let is_dyke =
         tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).is_some_and(|tile| tile.tile_def().blocks_floods);
     let variation_index = if is_dyke { dyke_junction_mask(tile_map, cell) } else { junction_mask(tile_map, cell) };

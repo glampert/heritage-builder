@@ -454,8 +454,9 @@ impl TilePaletteDevMenu {
         let mut tile_defs = SmallVec::<[(&TileSet, &TileCategory, &TileDef, Option<TileGroup>); 32]>::new();
 
         // Gather relevant tiles:
+        // The bridges over a canal or a moat are the bridge's, drawn where it crosses one (tile::bridge).
         TileSets::get().for_each_tile_def(|tile_set, tile_category, tile_def| {
-            if tile_def.is(tile_kind) {
+            if tile_def.is(tile_kind) && !crate::tile::bridge::is_variant_def(tile_def) {
                 tile_defs.push((tile_set, tile_category, tile_def, TileGroup::of(tile_def)));
             }
             true

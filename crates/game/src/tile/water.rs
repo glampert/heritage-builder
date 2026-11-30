@@ -4,7 +4,7 @@ use common::{
     hash::{self, StrHashPair},
 };
 
-use super::{TileKind, TileMap, TileMapLayerKind, sets::TileDef};
+use super::{Tile, TileKind, TileMap, TileMapLayerKind, bridge, sets::TileDef};
 
 // ----------------------------------------------
 // Water Tile Transitions
@@ -82,10 +82,23 @@ impl ShoreNeighbors {
 
 // Is the terrain at `cell` land? Cells past the map's edge count as water, so a shore
 // ends at the edge of the map instead of running along it. A water cell with land among its eight
-// neighbours draws a shore: ships keep off it (trade::ships).
+// neighbours draws a shore: ships keep off it (trade::ships). A bridge is the water under it
+// (tile::bridge): the water beside it draws no shore against it.
 #[inline]
 pub fn is_land(tile_map: &TileMap, cell: Cell) -> bool {
-    tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).is_some_and(|tile| tile.path_kind().is_land())
+    tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).is_some_and(is_land_tile)
+}
+
+#[inline]
+fn is_land_tile(tile: &Tile) -> bool {
+    tile.path_kind().is_land() && !bridge::is_bridge_def(tile.tile_def())
+}
+
+// Is the terrain at `cell` water: the water tile, a canal or a moat, or a bridge over one of them (its
+// water stays water for the shores, the flood and irrigation)?
+#[inline]
+pub fn is_water_or_bridge(tile_map: &TileMap, cell: Cell) -> bool {
+    tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).is_some_and(|tile| !is_land_tile(tile))
 }
 
 pub fn shore_neighbors(tile_map: &TileMap, cell: Cell) -> ShoreNeighbors {
@@ -236,35 +249,69 @@ pub fn update_transitions(tile_map: &mut TileMap, cell: Cell) {
 // a canal and of the river it runs into join. Nothing walks it, as nothing walks water.
 pub const CANAL: StrHashPair = StrHashPair::from_str("canal");
 
+// The moat (crate::defence, docs/plans/defence.md, §7): a canal dug as a defence, from the Defence
+// grid. It carries water as a canal does (it can double as one, GDD 5.16), but it's too deep to wade:
+// raiders who wade a canal can't cross a moat (decision Q21).
+pub const MOAT: StrHashPair = StrHashPair::from_str("moat");
+
+// The open water tile: a river, a lake, the sea.
+pub const WATER: StrHashPair = StrHashPair::from_str("water");
+
+// A canal or a moat: water dug into the map, which carries water to fields and draws the water's
+// shores.
 #[inline]
 pub fn is_canal_def(tile_def: &TileDef) -> bool {
-    tile_def.hash == CANAL.hash && tile_def.is(TileKind::Terrain)
+    (tile_def.hash == CANAL.hash || tile_def.hash == MOAT.hash) && tile_def.is(TileKind::Terrain)
 }
 
-// Whether the terrain at `cell` is a canal.
+#[inline]
+pub fn is_moat_def(tile_def: &TileDef) -> bool {
+    tile_def.hash == MOAT.hash && tile_def.is(TileKind::Terrain)
+}
+
+// Whether the terrain at `cell` is a canal or a moat, or a bridge over one.
 #[inline]
 pub fn is_canal(tile_map: &TileMap, cell: Cell) -> bool {
-    tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).is_some_and(|tile| is_canal_def(tile.tile_def()))
+    tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).is_some_and(|tile| {
+        is_canal_def(tile.tile_def())
+            || matches!(bridge::Under::of_bridge(tile.tile_def()), Some(bridge::Under::Canal | bridge::Under::Moat))
+    })
 }
 
-// Whether the terrain at `cell` is open water: a water tile that isn't a canal (a river, a lake, a
-// pond).
+// Whether the terrain at `cell` is a moat, or a bridge over one.
+#[inline]
+pub fn is_moat(tile_map: &TileMap, cell: Cell) -> bool {
+    tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).is_some_and(|tile| {
+        is_moat_def(tile.tile_def()) || bridge::Under::of_bridge(tile.tile_def()) == Some(bridge::Under::Moat)
+    })
+}
+
+// Whether the terrain at `cell` is open water: a water tile that isn't a canal or a moat (a river, a
+// lake, a pond), or a bridge over one. A ship can't pass under a bridge: it keeps to the search graph's
+// water (trade::ships).
 #[inline]
 pub fn is_open_water(tile_map: &TileMap, cell: Cell) -> bool {
-    tile_map
-        .try_tile_from_layer(cell, TileMapLayerKind::Terrain)
-        .is_some_and(|tile| tile.path_kind().is_water() && !is_canal_def(tile.tile_def()))
+    tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).is_some_and(|tile| {
+        (tile.path_kind().is_water() && !is_canal_def(tile.tile_def()))
+            || bridge::Under::of_bridge(tile.tile_def()) == Some(bridge::Under::River)
+    })
 }
 
-// The variation a canal segment's preview draws at `cell` (tile::road, TileFlags::CanalPlacement):
-// its shores as they'll be once the canal is laid, the cells being laid counted as water.
+// The variation a canal segment's preview draws at `cell` (tile::road, TileFlags::CanalPlacement or
+// MoatPlacement): its shores as they'll be once the canal is laid, the cells being laid counted as
+// water.
 pub fn canal_preview_variation(tile_map: &TileMap, tile_def: &TileDef, cell: Cell) -> usize {
     let is_land = |cell: Cell| {
-        tile_map
-            .try_tile_from_layer(cell, TileMapLayerKind::Terrain)
-            .is_some_and(|tile| tile.path_kind().is_land() && !tile.has_flags(super::TileFlags::CanalPlacement))
+        tile_map.try_tile_from_layer(cell, TileMapLayerKind::Terrain).is_some_and(|tile| {
+            is_land_tile(tile) && !tile.has_flags(super::TileFlags::CanalPlacement | super::TileFlags::MoatPlacement)
+        })
     };
     find_shore_variation(tile_def, shore_neighbors_with(cell, is_land))
+}
+
+// The variation of the water under the bridge at `cell`: the shores it would draw (tile::rendering).
+pub fn shore_variation_at(tile_map: &TileMap, water_def: &TileDef, cell: Cell) -> usize {
+    find_shore_variation(water_def, shore_neighbors(tile_map, cell))
 }
 
 // ----------------------------------------------

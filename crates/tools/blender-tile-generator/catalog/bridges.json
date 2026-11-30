@@ -1,0 +1,137 @@
+{
+  "realm": "shared",
+  "palette": "viet",
+  "density": 8,
+  "notes": "Bridges (docs/plans/defence.md, §7 and Phase 6): the wooden bridge, a terrain tile drawn with the road tool over narrow water (RoadKind::Bridge, tile/bridge.rs). Its pieces are named by their axis (ns along the engine's x, ew along its y) and their part in the span (middle, single, or the side the land is on); the engine draws the water's sprite under each. Each variation's iso_offset lifts the sprite by its height above the ground diamond, since terrain is drawn from its top corner. canal_bridge, the same bridge over a canal, is hand-written in the terrain tile set and takes these variations (variations_of).",
+  "entries": [
+    {
+      "tile": "bridge",
+      "layer": "terrain",
+      "category": "land",
+      "recipe": "bridge",
+      "tile_set": {
+        "cost": 30,
+        "sector": "Roads",
+        "path_kind": "Road"
+      },
+      "variations": [
+        {
+          "name": "ns_north",
+          "seed": 1,
+          "params": {
+            "axis": "ns",
+            "part": "north"
+          },
+          "tile_set": {
+            "iso_offset": {
+              "x": 0,
+              "y": -6
+            }
+          }
+        },
+        {
+          "name": "ns_south",
+          "seed": 2,
+          "params": {
+            "axis": "ns",
+            "part": "south"
+          },
+          "tile_set": {
+            "iso_offset": {
+              "x": 0,
+              "y": -6
+            }
+          }
+        },
+        {
+          "name": "ns_middle",
+          "seed": 3,
+          "params": {
+            "axis": "ns",
+            "part": "middle"
+          },
+          "tile_set": {
+            "iso_offset": {
+              "x": 0,
+              "y": -6
+            }
+          }
+        },
+        {
+          "name": "ns_single",
+          "seed": 4,
+          "params": {
+            "axis": "ns",
+            "part": "single"
+          },
+          "tile_set": {
+            "iso_offset": {
+              "x": 0,
+              "y": -6
+            }
+          }
+        },
+        {
+          "name": "ew_east",
+          "seed": 5,
+          "params": {
+            "axis": "ew",
+            "part": "east"
+          },
+          "tile_set": {
+            "iso_offset": {
+              "x": 0,
+              "y": -6
+            }
+          }
+        },
+        {
+          "name": "ew_west",
+          "seed": 6,
+          "params": {
+            "axis": "ew",
+            "part": "west"
+          },
+          "tile_set": {
+            "iso_offset": {
+              "x": 0,
+              "y": -6
+            }
+          }
+        },
+        {
+          "name": "ew_middle",
+          "seed": 7,
+          "params": {
+            "axis": "ew",
+            "part": "middle"
+          },
+          "tile_set": {
+            "iso_offset": {
+              "x": 0,
+              "y": -6
+            }
+          }
+        },
+        {
+          "name": "ew_single",
+          "seed": 8,
+          "params": {
+            "axis": "ew",
+            "part": "single"
+          },
+          "tile_set": {
+            "iso_offset": {
+              "x": 0,
+              "y": -6
+            }
+          }
+        }
+      ],
+      "validate": {
+        "ground": false
+      },
+      "notes": "Phase 6: a wooden bridge over the river's water, up to four cells, land to land (Q19); trade ships can't pass under it (Q13)."
+    }
+  ]
+}

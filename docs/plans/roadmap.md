@@ -66,7 +66,7 @@ These follow [overview.md](../design/overview.md#development-phases).
 | M11 | Messages and advisors | Medium to large | M9 (grows with each system) | [messages.md](messages.md) | Done (2026-11-27: typed messages with a priority, a place and a date, the HUD log's lines going there; event popups for floods, requests, blessings and misfortunes, outbreaks and the last failure warnings, with a Settings switch; labour priorities by sector handed out city-wide, Pause work, a store's Get and Empty runners, save v19; the City book's Labour and Food pages). Advisors as characters, attack warnings and scripted mission events come later (game Phase 2, M13) |
 | M12 | Story presentation v1 | Small to medium | — | — | Briefing and stele debrief done with realm-ui Phase 3, the comic viewer (I-A and I-B as data) with Phase 4; the other sequences wait for their missions |
 | M13 | Missions I-1 to I-5: maps, configs, balance, scenarios | Large | All of the above | — | Not started |
-| T | Terrain height | Medium to large | M3 (spike after) | [terrain-height.md](terrain-height.md) | Done (2026-11-23: the spike a go, at 32 px a level; Stage 1: the data, the editor's tools and save v15; Stage 2: the cliff, rim and ramp pieces from Blender, ramps two cells long; Stage 3: raised ground drawn; Stage 4: picking and placement follow heights; Stage 5: paths follow heights, ramps cost more; Stage 6: floods, irrigation and a farmstead's reach follow heights, save v16; the defence hooks wait for Phase 2) |
+| T | Terrain height | Medium to large | M3 (spike after) | [terrain-height.md](terrain-height.md) | Done (2026-11-23: the spike a go, at 32 px a level; Stage 1: the data, the editor's tools and save v15; Stage 2: the cliff, rim and ramp pieces from Blender, ramps two cells long; Stage 3: raised ground drawn; Stage 4: picking and placement follow heights; Stage 5: paths follow heights, ramps cost more; Stage 6: floods, irrigation and a farmstead's reach follow heights, save v16; the defence hooks came with D, 2026-11-30) |
 | U | Eight-direction movement for off-road walkers | Medium | M3; art from M2 Phase 6 | [unit-movement.md](unit-movement.md) | Done (2026-11-27: the plan brought up to date with terrain height, the responders, caravans and ships; Phase 1, the directions and the animation fallback, Phase 2, eight-way searches over open land and ships keeping off the shore, Phase 3 (2026-11-28), even speed on diagonals and the corner rule as walkers go, and Phase 4 (2026-11-28), the ship's facings and the off-road walkers' diagonals from Blender beside their hand-made art, done) |
 | MM | Minimap: painted relief, lenses and tools | Medium | — (lenses grow with M6, M7, M8) | [minimap.md](minimap.md) | Done (the Risk lens came with M6, the Faith lens with M8, the Flood lens with M7 Phase 2, the Fertility lens with M7 Phase 4) |
 | UI | Realm UI: menus, world map, intermission, comics, HUD and city pages in each realm's style | Large | — (screens fill in with M4, M9, M10, M11, M12) | [realm-ui.md](realm-ui.md) | Phases 0–8 done (skins, main menus, world map, intermission and briefing, story comics, HUD, City book, old assets, the inspector's panels) |
@@ -233,7 +233,7 @@ Done (2026-11-27): see [messages.md](messages.md). The message log is the HUD's 
 
 See [terrain-height.md](terrain-height.md):
 - Stage 0, a go/no-go spike: done 2026-11-22, a go, at 32 px a level;
-- then the data and saves (v15), the cliff and ramp pieces from Blender, rendering, picking and placement, pathfinding, and the floods' and farms' hooks (save v16): done 2026-11-23, but for the defence hooks, which wait for Phase 2.
+- then the data and saves (v15), the cliff and ramp pieces from Blender, rendering, picking and placement, pathfinding, and the floods' and farms' hooks (save v16): done 2026-11-23; the defence hooks (towers' range from high ground, raiders through ramps) came with D on 2026-11-30.
 
 ### U: Eight-direction movement for off-road walkers (medium)
 
@@ -277,7 +277,7 @@ These get their own plans when Phase 2 begins:
 - **Elite housing:** the second housing track and elite lots (GDD 5.2.1).
 - **Monuments and guilds:** staged construction with materials delivered and guild workers; the Temple of Learning and the Imperial Citadel (GDD 5.15).
 - **New walkers** (militia, raiders, caravans) use 8-way movement (U) and get all 8 directions of art from the start.
-- **Defence and attacks** (milestone D, [defence.md](defence.md): planned 2026-11-28; in progress: Phase 0, the data and save v20; Phase 1, walls and gatehouses; Phase 2, raids and raiders; Phase 3, towers, arrows and the watchtower, save v21; Phase 4, garrisons, fortresses, militia and weapons, save v22, done 2026-11-29; Phase 5, the ratings' defence drivers, the `SurviveAttacks` and `RaidsRepelled` goals, the city falling, the Defence lens and the panels, save v23, done 2026-11-30):
+- **Defence and attacks** (milestone D, [defence.md](defence.md): planned 2026-11-28; done 2026-11-30: Phase 0, the data and save v20; Phase 1, walls and gatehouses; Phase 2, raids and raiders; Phase 3, towers, arrows and the watchtower, save v21; Phase 4, garrisons, fortresses, militia and weapons, save v22, done 2026-11-29; Phase 5, the ratings' defence drivers, the `SurviveAttacks` and `RaidsRepelled` goals, the city falling, the Defence lens and the panels, save v23, done 2026-11-30; Phase 6, bridges, moats, river stakes and naval raids, save v24, done 2026-11-30):
   - walls, gatehouses, moats, towers, watchtowers and fortresses with automatic militia, and the weapons workshop;
   - attacker AI, raids, warnings and damage (GDD 5.16);
   - plunder: losing a tax office to an attack takes gold from the city treasury (decided in [finance.md](finance.md));
@@ -333,6 +333,7 @@ Bumps should be grouped where milestones land close together. Each bump needs a 
 | 21 | The towers' reload and tally and the arrows in flight (`sim.defence.towers`, `arrows`) | D | Done (Phase 3) |
 | 22 | The garrisons' and fortresses' militia (`sim.defence.garrisons`: trained, out, training, tally) | D | Done (Phase 4) |
 | 23 | The failure switches' `city_falls` (`sim.ratings.fails_on`: raiders bringing the palace down lose the game) | D | Done (Phase 5) |
+| 24 | Raids by water (`by_water` on `sim.defence`'s scheduled raids, raids under way and log; a raid's `boats`, `launched` and `boats_sunk`) | D | Done (Phase 6) |
 
 ## Conventions for every milestone
 

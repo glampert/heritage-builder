@@ -543,18 +543,22 @@ impl<'game> SimContext<'game> {
     }
 
     // A raider's way (Search::find_path_breaking_through): over `walked` eight ways, through `breakable`
-    // cells (wall pieces, closed gates) at `break_cost` each, to the first cell `is_goal` accepts.
-    pub fn find_path_breaking_through<C, G>(
+    // cells (wall pieces, closed gates) at `break_cost` each, wading the cells `wade_cost` gives a cost
+    // (canals), to the first cell `is_goal` accepts.
+    #[allow(clippy::too_many_arguments, reason = "the raiders' search's own arguments, as Search's")]
+    pub fn find_path_breaking_through<C, W, G>(
         &self,
         walked: PathNodeKind,
         breakable: PathNodeKind,
         start: Cell,
         max_distance: Option<i32>,
         mut break_cost: C,
+        mut wade_cost: W,
         mut is_goal: G,
     ) -> SearchResult<'_>
     where
         C: FnMut(Cell) -> crate::pathfind::NodeCost,
+        W: FnMut(Cell) -> Option<crate::pathfind::NodeCost>,
         G: FnMut(Cell) -> bool,
     {
         self.search_mut().find_path_breaking_through(
@@ -564,6 +568,7 @@ impl<'game> SimContext<'game> {
             Node::new(start),
             max_distance.unwrap_or(i32::MAX),
             |node| break_cost(node.cell),
+            |node| wade_cost(node.cell),
             |node| is_goal(node.cell),
         )
     }

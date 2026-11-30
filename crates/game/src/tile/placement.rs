@@ -1,7 +1,18 @@
 use common::coords::Cell;
 use strum::Display;
 
-use super::{Tile, TileKind, TileMapLayer, TileMapLayerKind, TileMapLayerRefs, TilePoolIndex, sets::TileDef, wall, water};
+use super::{
+    Tile,
+    TileKind,
+    TileMapLayer,
+    TileMapLayerKind,
+    TileMapLayerRefs,
+    TilePoolIndex,
+    bridge,
+    sets::TileDef,
+    wall,
+    water,
+};
 use crate::{
     debug,
     pathfind::{self, NodeKind as PathNodeKind},
@@ -221,19 +232,24 @@ pub mod internal {
         }
 
         if tile_def_to_place.is(TileKind::Object) {
-            if water::is_port_or_wharf(tile_def_to_place) {
+            if water::is_port_or_wharf(tile_def_to_place) || tile_def_to_place.on_water {
                 let cell_range = tile_def_to_place.cell_range(target_cell);
 
-                // Ports/wharfs must be contained withing water tiles (not canals)...
+                // Ports/wharfs (and river stakes) must be contained withing water tiles (not canals)...
                 for cell in &cell_range {
                     if let Some(tile) = layers.get(TileMapLayerKind::Terrain).try_tile(cell)
                         && (!tile.path_kind().is_water() || water::is_canal_def(tile.tile_def()))
                     {
                         return err!(
                             Placement::RequiresProximity(PathNodeKind::Water),
-                            "Building must be placed near the water edge."
+                            "Building must be placed on open water."
                         );
                     }
+                }
+
+                // River stakes stand anywhere on it.
+                if !tile_def_to_place.on_shore {
+                    return Ok(());
                 }
 
                 // But also neighboring some kind of land tile, which means
@@ -430,6 +446,24 @@ pub mod internal {
                 return err!(
                     Placement::Obstruction(object.tile_def()),
                     "Cannot place vacant lot here! Cell already occupied by an object."
+                );
+            }
+        } else if let Some(under) = bridge::Under::of_bridge(tile_def_to_place) {
+            // A bridge goes over its own water only (tile::bridge): open water, a canal or a moat, with
+            // nothing on it.
+            let over = layers.get(TileMapLayerKind::Terrain).try_tile(target_cell);
+            if over.is_none_or(|tile| bridge::Under::of_water(tile.tile_def()) != Some(under)) {
+                return err!(
+                    Placement::Obstruction(over.map_or(tile_def_to_place, |tile| tile.tile_def())),
+                    "'{}' goes over {} only.",
+                    tile_def_to_place.name,
+                    under.water_name().string
+                );
+            }
+            if let Some(object) = layers.get(TileMapLayerKind::Objects).try_tile(target_cell) {
+                return err!(
+                    Placement::Obstruction(object.tile_def()),
+                    "Cannot place a bridge here! Cell already occupied by an object."
                 );
             }
         } else if tile_def_to_place.path_kind.intersects(PathNodeKind::Road | PathNodeKind::SettlersSpawnPoint) {

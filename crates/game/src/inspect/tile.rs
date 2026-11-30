@@ -22,7 +22,7 @@ use crate::{
     menu::TilePlacement,
     prop::Prop,
     sim::SimContext,
-    tile::{Tile, TileKind, rubble},
+    tile::{Tile, TileKind, bridge, rubble},
 };
 
 fn description(tile: &Tile) -> Option<Section> {
@@ -37,7 +37,9 @@ fn size_text(tile: &Tile) -> String {
 
 fn clearing(tile: &Tile, leaves_grass: bool) -> Section {
     let mut rows = vec![ValueRow { label: t("clear.cost"), value: t("clear.free"), warn: false }];
-    if leaves_grass {
+    if bridge::is_bridge_def(tile.tile_def()) {
+        rows.push(ValueRow { label: t("clear.leaves"), value: t("clear.water"), warn: false });
+    } else if leaves_grass {
         rows.push(ValueRow { label: t("clear.leaves"), value: t("clear.grass"), warn: false });
     }
     let is_canal = crate::tile::water::is_canal_def(tile.tile_def());
@@ -202,9 +204,10 @@ fn dyke_section(context: &SimContext, tile: &Tile) -> Option<Section> {
     })
 }
 
-// A canal's section (crate::farms::irrigation): where its water comes from, or that it's dry.
+// A canal's section (crate::farms::irrigation): where its water comes from, or that it's dry. A
+// moat's and a bridge's over either too.
 fn canal_section(context: &SimContext, tile: &Tile) -> Option<Section> {
-    if !crate::tile::water::is_canal_def(tile.tile_def()) {
+    if !crate::tile::water::is_canal(context.tile_map(), tile.base_cell()) {
         return None;
     }
     let irrigation = crate::farms::Irrigation::read(context.world(), context.tile_map());
@@ -266,11 +269,35 @@ pub(super) fn read_wall(context: &SimContext, tile: &Tile) -> InspectReport {
     }
 }
 
+// A bridge's section (tile::bridge): what it crosses, its span, and that no ship passes under it.
+fn bridge_section(context: &SimContext, tile: &Tile) -> Option<Section> {
+    let under = bridge::Under::of_bridge(tile.tile_def())?;
+    let crosses = match under {
+        bridge::Under::River => t("bridge.crosses.river"),
+        bridge::Under::Canal => t("bridge.crosses.canal"),
+        bridge::Under::Moat => t("bridge.crosses.moat"),
+    };
+    let span = bridge::span_at(context.tile_map(), tile.base_cell()).len();
+    Some(Section::Values {
+        title: t("bridge.title"),
+        note: Some(t("bridge.note")),
+        rows: vec![ValueRow { label: t("bridge.crosses"), value: crosses, warn: false }, ValueRow {
+            label: t("bridge.span"),
+            value: tc("bridge.span_value", span as i64, &[]),
+            warn: false,
+        }],
+    })
+}
+
 pub(super) fn read_terrain(context: &SimContext, tile: &Tile) -> InspectReport {
     let def = tile.tile_def();
     let is_canal = crate::tile::water::is_canal_def(def);
     let kind_key = if rubble::is_rubble_def(def) {
         "kind.rubble"
+    } else if bridge::is_bridge_def(def) {
+        "kind.bridge"
+    } else if crate::tile::water::is_moat_def(def) {
+        "kind.moat"
     } else if is_canal {
         "kind.canal"
     } else if def.blocks_floods {
@@ -291,6 +318,7 @@ pub(super) fn read_terrain(context: &SimContext, tile: &Tile) -> InspectReport {
     let can_clear = TilePlacement::can_clear(tile);
     let mut sections = Vec::new();
     sections.extend(description(tile));
+    sections.extend(bridge_section(context, tile));
     sections.extend(canal_section(context, tile));
     sections.extend(dyke_section(context, tile));
     sections.extend(flood_section(context, tile));

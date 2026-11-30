@@ -334,7 +334,9 @@ pub fn track_approach(context: &SimContextMut) {
     let tracks = if !context.defence().under_way().is_empty() && (watched || lens_open) {
         let mut tracks = Vec::new();
         for raid in context.defence().under_way() {
-            for &id in &raid.raiders {
+            // Its raiders, and its boats on the water (crate::defence::naval).
+            let boats = raid.boats.iter().map(|boat| boat.unit);
+            for id in raid.raiders.iter().copied().chain(boats) {
                 if let Some(raider) = context.find_unit(id).filter(|unit| unit.health() > 0) {
                     tracks.push(track_of(context, raider, watched));
                 }

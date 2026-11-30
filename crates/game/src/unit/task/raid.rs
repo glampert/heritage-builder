@@ -9,8 +9,9 @@ use super::{UnitPostDespawnCb, UnitTask, UnitTaskContext, UnitTaskState, UnitTas
 use crate::{
     building::{Building, BuildingKind, BuildingKindAndId},
     config::GameConfigs,
-    pathfind::{NodeCost, NodeKind as PathNodeKind, Path, SearchResult},
+    pathfind::{NodeCost, NodeKind as PathNodeKind, Path, STRAIGHT_STEP_COST, SearchResult},
     sim::{SimContext, SimContextMut, defence::RaidKind, resources::ResourceKind},
+    tile::water,
     unit::{Unit, UnitId, navigation::UnitNavGoal},
     world::city_stock::FESTIVAL_STOCK_BUILDINGS,
 };
@@ -38,6 +39,15 @@ pub const RAIDER_NODE_KINDS: PathNodeKind = PathNodeKind::from_bits_retain(
         | PathNodeKind::VacantLot.bits()
         | PathNodeKind::SettlersSpawnPoint.bits(),
 );
+
+// What a raider's steps may take it onto as it follows a way: the ground it walks and the canals it
+// wades (decision Q21; never the river or a moat, which its ways never cross: find_way).
+pub const RAIDER_WADING_KINDS: PathNodeKind =
+    PathNodeKind::from_bits_retain(RAIDER_NODE_KINDS.bits() | PathNodeKind::Water.bits());
+
+// What wading a canal adds to a step's cost in a raider's search: twice a step more, as it takes three
+// times as long (UnitNavigation::WADE_TIME_SCALE).
+pub const WADE_COST: NodeCost = 2 * STRAIGHT_STEP_COST;
 
 // What a raider breaks its way through: wall pieces and closed gates.
 pub const RAIDER_BREAKABLE_KINDS: PathNodeKind =
@@ -228,6 +238,8 @@ impl UnitTaskRaid {
             return UnitTaskTransition::Goto(self.arrived_state());
         }
         let walk: Path = walk.to_vec();
+        // Its steps may wade a canal its way crosses (a save made before stepped on land only).
+        ctx.unit.set_traversable_node_kinds(RAIDER_WADING_KINDS);
         ctx.unit.move_to_goal(&walk, UnitNavGoal::tile(start, &walk));
         UnitTaskTransition::Goto(UnitTaskRaidState::Walking)
     }
@@ -292,8 +304,9 @@ impl UnitTaskRaid {
     }
 }
 
-// A raider's way from `start` to the first cell `is_goal` accepts, through walls where it must: the
-// path and the index of its first wall piece or closed gate, if it crosses one.
+// A raider's way from `start` to the first cell `is_goal` accepts, through walls where it must and
+// wading canals (not a moat, too deep: decision Q21): the path and the index of its first wall piece
+// or closed gate, if it crosses one.
 fn find_way(context: &SimContext, start: Cell, is_goal: impl FnMut(Cell) -> bool) -> Option<(Path, Option<usize>)> {
     let rules = &GameConfigs::get().sim.defence;
     let defence = context.defence();
@@ -302,10 +315,24 @@ fn find_way(context: &SimContext, start: Cell, is_goal: impl FnMut(Cell) -> bool
         let condition = defence.wall_at(cell).map_or(rules.palisade_strength, |wall| wall.condition);
         (condition * rules.wall_cost_per_condition).round() as NodeCost
     };
-    match context.find_path_breaking_through(RAIDER_NODE_KINDS, RAIDER_BREAKABLE_KINDS, start, None, break_cost, is_goal) {
+    let tile_map = context.tile_map();
+    let wade_cost = |cell: Cell| (water::is_canal(tile_map, cell) && !water::is_moat(tile_map, cell)).then_some(WADE_COST);
+    match context.find_path_breaking_through(
+        RAIDER_NODE_KINDS,
+        RAIDER_BREAKABLE_KINDS,
+        start,
+        None,
+        break_cost,
+        wade_cost,
+        is_goal,
+    ) {
         SearchResult::PathFound(path) => {
-            let breakable =
-                path.iter().position(|node| graph.node_kind(*node).is_some_and(|kind| !kind.intersects(RAIDER_NODE_KINDS)));
+            // The first cell it must break (not a canal it wades, nor an open gate it walks through).
+            let breakable = path.iter().position(|node| {
+                graph
+                    .node_kind(*node)
+                    .is_some_and(|kind| !kind.intersects(RAIDER_NODE_KINDS) && kind.intersects(RAIDER_BREAKABLE_KINDS))
+            });
             Some((path.clone(), breakable))
         }
         SearchResult::PathNotFound => None,
@@ -368,7 +395,7 @@ impl UnitTask for UnitTaskRaid {
     type State = UnitTaskRaidState;
 
     fn initialize(&mut self, ctx: &mut UnitTaskContext) {
-        ctx.unit.set_traversable_node_kinds(RAIDER_NODE_KINDS);
+        ctx.unit.set_traversable_node_kinds(RAIDER_WADING_KINDS);
     }
 
     fn as_any(&self) -> &dyn Any {

@@ -25,6 +25,7 @@ use super::{
     TileKind,
     TileMap,
     TileMapLayerKind,
+    bridge,
     elevation::{self, Dir, ElevationMap, ElevationProblem, LEVEL_STEP_PX, Shape},
     height_pieces::{self, Course, FaceEdge, RampSurface},
     road,
@@ -789,7 +790,12 @@ impl TileMapRenderer {
             let texture = tile_sprite.texture;
             let color = tile.tint_color() * highlight_color;
 
-            if let Some(stage) = building::construction_stage_from_tile_flags(tile.flags()) {
+            if let Some(under) = bridge::Under::of_bridge(tile.tile_def()) {
+                // A bridge (tile::bridge): the water under it, its shores and state as they'd be
+                // without it, then its timber.
+                draw_water_under_bridge(render_sys, tile, tile_map, under, transform, up, highlight_color);
+                render_sys.draw_textured_colored_rect(tile_screen_rect, tex_coords, texture, color);
+            } else if let Some(stage) = building::construction_stage_from_tile_flags(tile.flags()) {
                 if let Some((rect, scaffold)) = construction_overlay(tile, &SCAFFOLD_TILES, usize::from(stage), transform) {
                     // Construction site: the scaffold for its footprint and stage, instead of the building.
                     render_sys.draw_textured_colored_rect(
@@ -918,9 +924,12 @@ impl TileMapRenderer {
         };
         let tile_def = road::tile_def(kind);
 
-        // A canal's piece is the water's shore it will draw; a road's its junction.
-        let variation_index = if kind == road::RoadKind::Canal {
+        // A canal's or a moat's piece is the water's shore it will draw; a bridge's its part in the
+        // span; a road's its junction.
+        let variation_index = if kind.is_canal() {
             water::canal_preview_variation(tile_map, tile_def, cell)
+        } else if kind == road::RoadKind::Bridge {
+            bridge::preview_variation(tile_map, tile_def, cell, bridge::preview_axis(tile_map, cell))
         } else if tile_def.has_variations() {
             road::junction_mask_for(tile_map, cell, kind)
         } else {
@@ -936,6 +945,13 @@ impl TileMapRenderer {
             // top corner.
             let iso_position = if kind.is_wall() {
                 super::calc_object_iso_coords(TileKind::Wall, cell, tile_def.logical_size, tile_def.draw_size)
+            } else if kind == road::RoadKind::Bridge {
+                // Lifted by its height above the ground diamond, as the bridge is (its iso_offset).
+                let mut iso = IsoPointF32::from_integer_iso(coords::cell_to_iso(cell));
+                if let Some(variation) = tile_def.variations.get(variation_index) {
+                    iso.0 += variation.iso_offset;
+                }
+                iso
             } else {
                 IsoPointF32::from_integer_iso(coords::cell_to_iso(cell))
             };
@@ -1282,6 +1298,47 @@ fn terrain_sprite(
     let def = TileSets::get().try_find_tile_def_by_hash(TileMapLayerKind::Terrain, category.hash, def.hash)?;
     let sprite = def.anim_set_by_index(0, 0)?.frames.first()?;
     Some((coords::iso_to_screen_rect_f32(tile.iso_coords_f32(), def.draw_size, transform), &sprite.tex_info))
+}
+
+// The water under a bridge (tile::bridge): its own sprite with the shores it would draw, dulled and
+// washed over as a canal no water reaches is, or silty under the flood.
+fn draw_water_under_bridge(
+    render_sys: &mut RenderSystem,
+    tile: &Tile,
+    tile_map: &TileMap,
+    under: bridge::Under,
+    transform: WorldToScreenTransform,
+    up: Vec2,
+    highlight_color: Color,
+) {
+    if tile.has_flags(TileFlags::Flooded) {
+        for (rect, sprite, overlay_color) in flood_overlays(tile, transform) {
+            render_sys.draw_textured_colored_rect(
+                rect.translated(up),
+                &sprite.coords,
+                sprite.texture,
+                overlay_color * highlight_color,
+            );
+        }
+        return;
+    }
+    let water_def = under.water_def();
+    let variation = water::shore_variation_at(tile_map, water_def, tile.base_cell());
+    let Some(sprite) = water_def.anim_set_by_index(variation, 0).and_then(|set| set.frames.first()) else {
+        return;
+    };
+    let rect = coords::iso_to_screen_rect_f32(tile.iso_coords_f32(), water_def.draw_size, transform).translated(up);
+    let dry = tile.has_flags(TileFlags::DryCanal);
+    let water_color = water_def.color * highlight_color * if dry { DRY_CANAL_COLOR } else { Color::white() };
+    render_sys.draw_textured_colored_rect(rect, &sprite.tex_info.coords, sprite.tex_info.texture, water_color);
+    if dry && let Some((rect, dirt)) = terrain_sprite(tile, LAND_CATEGORY, SILT_TILE, transform) {
+        render_sys.draw_textured_colored_rect(
+            rect.translated(up),
+            &dirt.coords,
+            dirt.texture,
+            DRY_CANAL_WASH * highlight_color,
+        );
+    }
 }
 
 const FLOOD_WATER_COLOR: Color = Color::new(1.0, 1.0, 1.0, 1.0);

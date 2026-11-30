@@ -605,6 +605,11 @@ pub struct DefenceRules {
     pub archer_fire_secs: Seconds,
     pub archer_damage: u16,
     pub archer_top_px: f32,
+
+    // Naval raids (Phase 6, docs/plans/defence.md, §7): a boat carries `boat_capacity` raiders, and
+    // one beside river stakes (eight neighbours) takes `stakes_damage_per_sec` of its health a second.
+    pub boat_capacity: u32,
+    pub stakes_damage_per_sec: f32,
 }
 
 impl Default for DefenceRules {
@@ -652,6 +657,8 @@ impl Default for DefenceRules {
             archer_fire_secs: 2.5,
             archer_damage: 15,
             archer_top_px: 18.0,
+            boat_capacity: 4,
+            stakes_damage_per_sec: 15.0,
         }
     }
 }

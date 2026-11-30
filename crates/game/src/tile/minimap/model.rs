@@ -15,6 +15,7 @@ use crate::{
     tile::{
         TileFlags,
         TileKind,
+        bridge,
         road,
         sets::{TileDef, TileSector},
         wall,
@@ -105,6 +106,7 @@ pub enum MinimapRoad {
     Dirt,
     Paved,
     Dyke,
+    Bridge, // A wooden bridge over water (tile::bridge): its cell's terrain is the water under it.
 }
 
 // A wall piece's tier, or a gatehouse in a wall (tile::wall): drawn as lines like roads, in their
@@ -295,14 +297,17 @@ fn is_baked_cover(cover: Cover) -> bool {
 // The ground a terrain tile gives a cell.
 pub fn terrain_of(tile_def: &'static TileDef) -> (Terrain, MinimapRoad) {
     let path_kind = tile_def.path_kind;
-    if path_kind.is_water() {
+    if bridge::is_bridge_def(tile_def) {
+        (Terrain::Water, MinimapRoad::Bridge)
+    } else if path_kind.is_water() {
         (Terrain::Water, MinimapRoad::None)
     } else if path_kind.is_road() {
         let road = match road::kind(tile_def) {
             road::RoadKind::Dirt => MinimapRoad::Dirt,
             road::RoadKind::Paved => MinimapRoad::Paved,
             road::RoadKind::Dyke => MinimapRoad::Dyke,
-            road::RoadKind::Canal => MinimapRoad::None, // A water tile: caught above.
+            road::RoadKind::Canal | road::RoadKind::Moat => MinimapRoad::None, // Water tiles: caught above.
+            road::RoadKind::Bridge => MinimapRoad::Bridge,                     // Caught above.
             // Object tiles, never terrain: their cells are covered as buildings (cover_of).
             road::RoadKind::Palisade | road::RoadKind::Rampart | road::RoadKind::CityWall => MinimapRoad::None,
         };

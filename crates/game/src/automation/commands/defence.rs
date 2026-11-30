@@ -28,7 +28,7 @@ use crate::{
         resources::ResourceKind,
     },
     tile::wall,
-    unit::task::{UnitTaskDefend, UnitTaskRaid},
+    unit::task::{UnitTaskDefend, UnitTaskRaid, UnitTaskRaidBoat},
 };
 
 pub(super) const COMMANDS: &[CommandDef] = &[
@@ -56,12 +56,15 @@ pub(super) const COMMANDS: &[CommandDef] = &[
     CommandDef {
         name: "defence.raid_now",
         help: "Brings a raid onto the map now: a scheduled one by its id, or a new one (from a side or a cell, \
-               its size and kind). Its raiders come in one at a time from its entry. Reports defence.state.",
+               its size and kind, by land or by water). Its raiders come in one at a time from its entry; by \
+               water, its boats (4 raiders each) come in at the open water on the map's edge on its side and \
+               land them at the shore nearest what it goes for. Reports defence.state.",
         params: &[
             ParamDef { name: "raid", kind: "string", required: false, help: "A scheduled raid's id." },
             ParamDef { name: "from", kind: "string", required: false, help: "north, east, south, west, or [x, y]." },
             ParamDef { name: "size", kind: "int", required: false, help: "How many raiders (default 4)." },
             ParamDef { name: "kind", kind: "string", required: false, help: "raiders (default) or war_party." },
+            ParamDef { name: "by_water", kind: "bool", required: false, help: "By water, in boats (default false)." },
         ],
         run: cmd_raid_now,
     },
@@ -178,6 +181,26 @@ fn under_way_json(session: &GameSession, raid: &RaidUnderWay) -> Value {
         "retreating": raid.retreating,
         "losses": losses_json(&raid.losses),
         "palace_lost": raid.palace_lost,
+        "by_water": raid.by_water,
+        "launched": raid.launched,
+        "boats_sunk": raid.boats_sunk,
+        "boats": raid.boats.iter().map(|boat| boat_json(session, boat)).collect::<Vec<_>>(),
+    })
+}
+
+// A naval raid's boat: its unit, where it is, its health, the raiders aboard, and its landing.
+fn boat_json(session: &GameSession, boat: &crate::sim::defence::RaidBoat) -> Value {
+    let unit = session.world().find_unit(boat.unit);
+    let task = unit.and_then(|unit| unit.current_task_as::<UnitTaskRaidBoat>(session.sim().task_manager()));
+    json!({
+        "id": ObjectId::Unit(boat.unit).to_json(),
+        "cell": unit.map(|unit| cell_json(unit.cell())),
+        "health": unit.map(|unit| unit.health()),
+        "aboard": boat.aboard,
+        "landed": boat.landed,
+        "state": task.map(|task| format!("{:?}", task.state)),
+        "landing": task.and_then(|task| task.landing).map(cell_json),
+        "shore": task.and_then(|task| task.shore).map(cell_json),
     })
 }
 
@@ -185,6 +208,8 @@ fn record_json(raid: &RaidRecord) -> Value {
     json!({
         "id": raid.id,
         "kind": raid.kind.name(),
+        "by_water": raid.by_water,
+        "boats_sunk": raid.boats_sunk,
         "size": raid.size,
         "arrived": raid.arrived,
         "ended": raid.ended,
@@ -513,8 +538,10 @@ fn cmd_set(context: &mut CommandContext, params: Value) -> CommandResult {
         let unit = context.session.world_mut().find_unit_mut(unit_id).expect("found above");
         unit.set_health(health);
         unit_json = Some(json!({ "health": unit.health(), "max_health": unit.max_health() }));
-        if health == 0 {
-            // It falls: a raider lies where it fell; one of the city's walkers is a resident lost.
+        let is_boat = unit.is(crate::unit::config::UnitConfigKey::RaiderBoat);
+        if health == 0 && !is_boat {
+            // It falls: a raider lies where it fell; one of the city's walkers is a resident lost. (A
+            // raiders' boat sinks on the next world step: crate::defence::naval.)
             let delta_time_secs = context.engine.frame_clock().delta_time();
             context.session.with_sim_context(delta_time_secs, |sim_context| raids::fall(sim_context, unit_id, None));
         }
@@ -534,6 +561,7 @@ fn cmd_raid_now(context: &mut CommandContext, params: Value) -> CommandResult {
         from: Option<RaidFrom>,
         size: Option<u32>,
         kind: Option<RaidKind>,
+        by_water: Option<bool>,
     }
 
     let params: Params = parse_params(params)?;
@@ -541,7 +569,7 @@ fn cmd_raid_now(context: &mut CommandContext, params: Value) -> CommandResult {
     let now = now_month(context);
     let raid = match &params.raid {
         Some(id) => {
-            if params.from.is_some() || params.size.is_some() || params.kind.is_some() {
+            if params.from.is_some() || params.size.is_some() || params.kind.is_some() || params.by_water.is_some() {
                 return Err(CommandError::invalid_params("A scheduled raid comes as it is: no from, size or kind."));
             }
             let defence = context.session.sim_mut().defence_mut();
@@ -563,6 +591,7 @@ fn cmd_raid_now(context: &mut CommandContext, params: Value) -> CommandResult {
                 id: format!("raid_now_{}", count + 1),
                 kind: params.kind.unwrap_or_default(),
                 from: params.from.unwrap_or(RaidFrom::Side(MapSide::North)),
+                by_water: params.by_water.unwrap_or(false),
                 size,
                 enemy: None,
                 arrives: now,
@@ -573,6 +602,18 @@ fn cmd_raid_now(context: &mut CommandContext, params: Value) -> CommandResult {
     };
     if raids::entry_cell(context.session.tile_map(), raid.from).is_none() {
         return Err(CommandError::failed(format!("Raid '{}' has nowhere to come in.", raid.id)));
+    }
+    if raid.by_water {
+        let delta_time_secs = context.engine.frame_clock().delta_time();
+        let entry = context
+            .session
+            .with_sim_context(delta_time_secs, |sim_context| crate::defence::naval::boat_entry(sim_context, raid.from));
+        if entry.is_none() {
+            return Err(CommandError::failed(format!(
+                "Raid '{}' finds no open water at the map's edge to come in by.",
+                raid.id
+            )));
+        }
     }
     let delta_time_secs = context.engine.frame_clock().delta_time();
     context.session.with_sim_context(delta_time_secs, |sim_context| raids::arrive(sim_context, &raid, now));

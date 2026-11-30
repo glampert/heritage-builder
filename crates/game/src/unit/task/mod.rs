@@ -23,6 +23,7 @@ mod harvest;
 mod manager;
 mod patrol;
 mod raid;
+mod raid_boat;
 mod respond;
 mod settler;
 mod ship;
@@ -39,6 +40,7 @@ pub use harvest::*;
 pub use manager::*;
 pub use patrol::*;
 pub use raid::*;
+pub use raid_boat::*;
 pub use respond::*;
 pub use settler::*;
 pub use ship::*;
@@ -94,6 +96,7 @@ pub enum UnitTaskArchetype {
     UnitTaskRaid(UnitTaskRaid),
     UnitTaskFallen(UnitTaskFallen),
     UnitTaskDefend(UnitTaskDefend),
+    UnitTaskRaidBoat(UnitTaskRaidBoat),
 }
 
 // Dispatches a method call to the wrapped concrete task, for every variant.
@@ -114,6 +117,7 @@ macro_rules! archetype_dispatch {
             UnitTaskArchetype::UnitTaskRaid($task) => $body,
             UnitTaskArchetype::UnitTaskFallen($task) => $body,
             UnitTaskArchetype::UnitTaskDefend($task) => $body,
+            UnitTaskArchetype::UnitTaskRaidBoat($task) => $body,
         }
     };
 }
@@ -180,4 +184,5 @@ archetype_from!(
     UnitTaskRaid,
     UnitTaskFallen,
     UnitTaskDefend,
+    UnitTaskRaidBoat,
 );

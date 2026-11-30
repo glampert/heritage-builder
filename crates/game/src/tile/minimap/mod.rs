@@ -887,6 +887,7 @@ impl Minimap {
             (model::MinimapRoad::Dirt, ..) => "Dirt road",
             (model::MinimapRoad::Paved, ..) => "Paved road",
             (model::MinimapRoad::Dyke, ..) => "Dyke",
+            (model::MinimapRoad::Bridge, ..) => "Bridge",
             (_, Cover::Vegetation, _) => "Trees",
             (_, Cover::Rocks, _) => "Rocks",
             (_, _, Terrain::Water) => "Water",

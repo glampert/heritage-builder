@@ -538,6 +538,10 @@ pub struct MissionRaidDef {
     // Months after the mission's start, 1 or more.
     pub month: u32,
     pub from: crate::sim::defence::RaidFrom,
+    // It comes by water from that side (docs/plans/defence.md, §7): its boats sail in from the open
+    // water at the map's edge and land its raiders at the shore.
+    #[serde(default)]
+    pub by_water: bool,
     #[serde(default)]
     pub kind: crate::sim::defence::RaidKind,
     // How many raiders, 1 or more.

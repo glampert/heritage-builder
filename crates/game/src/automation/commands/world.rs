@@ -85,7 +85,10 @@ pub(super) const COMMANDS: &[CommandDef] = &[
     CommandDef {
         name: "world.road",
         help: "Build a road between two cells as a player's drag does: straight legs when possible, all or nothing. \
-               A wall (palisade, rampart, city_wall) is drawn the same way, over open land or a weaker tier.",
+               A wall (palisade, rampart, city_wall) is drawn the same way, over open land or a weaker tier; a moat \
+               as a canal is. A bridge runs straight across water from land to land along the axis the drag \
+               moves most, up to 4 cells (the land at the drag's ends left off); its error says why it can't be \
+               built (ships can't pass under one, so one that would cut the docks off from the sea is refused).",
         params: &[
             ParamDef { name: "from", kind: "cell", required: true, help: "[x, y]." },
             ParamDef { name: "to", kind: "cell", required: true, help: "[x, y]." },
@@ -93,7 +96,7 @@ pub(super) const COMMANDS: &[CommandDef] = &[
                 name: "kind",
                 kind: "string",
                 required: false,
-                help: "dirt (default), paved, dyke, canal, palisade, rampart or city_wall.",
+                help: "dirt (default), paved, dyke, canal, palisade, rampart, city_wall, bridge or moat.",
             },
         ],
         run: cmd_road,
@@ -461,9 +464,11 @@ fn cmd_road(context: &mut CommandContext, params: Value) -> CommandResult {
         Some("palisade") => RoadKind::Palisade,
         Some("rampart") => RoadKind::Rampart,
         Some("city_wall") => RoadKind::CityWall,
+        Some("bridge") => RoadKind::Bridge,
+        Some("moat") => RoadKind::Moat,
         Some(other) => {
             return Err(CommandError::invalid_params(format!(
-                "kind must be dirt, paved, dyke, canal, palisade, rampart or city_wall, got '{other}'."
+                "kind must be dirt, paved, dyke, canal, palisade, rampart, city_wall, bridge or moat, got '{other}'."
             )));
         }
     };
@@ -484,6 +489,7 @@ fn cmd_road(context: &mut CommandContext, params: Value) -> CommandResult {
     let path: Vec<Value> = segment.path.iter().map(|cell| cell_json(*cell)).collect();
     done(json!({
         "tile": segment.tile_def().name,
+        "axis": segment.axis.map(|axis| axis.name()),
         "cost": segment.cost(),
         "path": path,
         "gold": context.session.world().stats().treasury.gold_units_total,

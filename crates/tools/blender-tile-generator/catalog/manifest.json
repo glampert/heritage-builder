@@ -352,6 +352,72 @@
       "tile": "gatehouse",
       "variation": "rampart_ns"
     },
+    "assets/tiles/objects/buildings/river_stakes/var0/river_stakes.png": {
+      "category": "buildings",
+      "density": 8,
+      "draw_size": {
+        "height": 41,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "river_stakes",
+      "hash": "9943f16bbcd58196",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        328
+      ],
+      "tile": "river_stakes",
+      "variation": "var0"
+    },
+    "assets/tiles/objects/buildings/river_stakes/var1/river_stakes.png": {
+      "category": "buildings",
+      "density": 8,
+      "draw_size": {
+        "height": 41,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "river_stakes",
+      "hash": "a8e43f1714d626d1",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        328
+      ],
+      "tile": "river_stakes",
+      "variation": "var1"
+    },
+    "assets/tiles/objects/buildings/river_stakes/var2/river_stakes.png": {
+      "category": "buildings",
+      "density": 8,
+      "draw_size": {
+        "height": 41,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "river_stakes",
+      "hash": "dae8dbcf18a503fc",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        328
+      ],
+      "tile": "river_stakes",
+      "variation": "var2"
+    },
     "assets/tiles/objects/buildings/roof_tile_kiln/roof_tile_kiln.png": {
       "category": "buildings",
       "density": 8,
@@ -10956,6 +11022,226 @@
       "tile": "raider",
       "variation": "walk_se"
     },
+    "assets/tiles/objects/units/raider_boat/idle_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 66,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "b6aea6f981be93d2",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        528
+      ],
+      "tile": "raider_boat",
+      "variation": "idle_e"
+    },
+    "assets/tiles/objects/units/raider_boat/idle_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 66,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "310c0b51a6f93dd3",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        528
+      ],
+      "tile": "raider_boat",
+      "variation": "idle_e"
+    },
+    "assets/tiles/objects/units/raider_boat/idle_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 66,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "6eb40ffce6336bb6",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        528
+      ],
+      "tile": "raider_boat",
+      "variation": "idle_n"
+    },
+    "assets/tiles/objects/units/raider_boat/idle_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 66,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "19383013d1c22aee",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        528
+      ],
+      "tile": "raider_boat",
+      "variation": "idle_n"
+    },
+    "assets/tiles/objects/units/raider_boat/idle_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 66,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "95437f565ef4a027",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        528
+      ],
+      "tile": "raider_boat",
+      "variation": "idle_ne"
+    },
+    "assets/tiles/objects/units/raider_boat/idle_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 66,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "65b0d93c22327710",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        528
+      ],
+      "tile": "raider_boat",
+      "variation": "idle_ne"
+    },
+    "assets/tiles/objects/units/raider_boat/idle_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 66,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "28ac9604c75b960b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        528
+      ],
+      "tile": "raider_boat",
+      "variation": "idle_s"
+    },
+    "assets/tiles/objects/units/raider_boat/idle_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 66,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "9accbb6dceb3ed9f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        528
+      ],
+      "tile": "raider_boat",
+      "variation": "idle_s"
+    },
+    "assets/tiles/objects/units/raider_boat/idle_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 66,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "f2a7d6f4d8da10c8",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        528
+      ],
+      "tile": "raider_boat",
+      "variation": "idle_se"
+    },
+    "assets/tiles/objects/units/raider_boat/idle_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 66,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "f776ded0a429c3e3",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        528
+      ],
+      "tile": "raider_boat",
+      "variation": "idle_se"
+    },
     "assets/tiles/objects/units/settler/idle_e/frame0.png": {
       "category": "units",
       "density": 8,
@@ -13551,6 +13837,182 @@
       ],
       "tile": "rampart",
       "variation": "1111"
+    },
+    "assets/tiles/terrain/land/bridge/ew_east/bridge.png": {
+      "category": "land",
+      "density": 8,
+      "draw_size": {
+        "height": 38,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "bridge",
+      "hash": "5811f0f110ad21f1",
+      "layer": "terrain",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        304
+      ],
+      "tile": "bridge",
+      "variation": "ew_east"
+    },
+    "assets/tiles/terrain/land/bridge/ew_middle/bridge.png": {
+      "category": "land",
+      "density": 8,
+      "draw_size": {
+        "height": 38,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "bridge",
+      "hash": "ccefe25d850d0da8",
+      "layer": "terrain",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        304
+      ],
+      "tile": "bridge",
+      "variation": "ew_middle"
+    },
+    "assets/tiles/terrain/land/bridge/ew_single/bridge.png": {
+      "category": "land",
+      "density": 8,
+      "draw_size": {
+        "height": 38,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "bridge",
+      "hash": "bf582085fcc195f6",
+      "layer": "terrain",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        304
+      ],
+      "tile": "bridge",
+      "variation": "ew_single"
+    },
+    "assets/tiles/terrain/land/bridge/ew_west/bridge.png": {
+      "category": "land",
+      "density": 8,
+      "draw_size": {
+        "height": 38,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "bridge",
+      "hash": "bd042dd9758c2c4a",
+      "layer": "terrain",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        304
+      ],
+      "tile": "bridge",
+      "variation": "ew_west"
+    },
+    "assets/tiles/terrain/land/bridge/ns_middle/bridge.png": {
+      "category": "land",
+      "density": 8,
+      "draw_size": {
+        "height": 38,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "bridge",
+      "hash": "26f840099b9c0c22",
+      "layer": "terrain",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        304
+      ],
+      "tile": "bridge",
+      "variation": "ns_middle"
+    },
+    "assets/tiles/terrain/land/bridge/ns_north/bridge.png": {
+      "category": "land",
+      "density": 8,
+      "draw_size": {
+        "height": 38,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "bridge",
+      "hash": "15e6001b432d5174",
+      "layer": "terrain",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        304
+      ],
+      "tile": "bridge",
+      "variation": "ns_north"
+    },
+    "assets/tiles/terrain/land/bridge/ns_single/bridge.png": {
+      "category": "land",
+      "density": 8,
+      "draw_size": {
+        "height": 38,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "bridge",
+      "hash": "a25c39b157b54a93",
+      "layer": "terrain",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        304
+      ],
+      "tile": "bridge",
+      "variation": "ns_single"
+    },
+    "assets/tiles/terrain/land/bridge/ns_south/bridge.png": {
+      "category": "land",
+      "density": 8,
+      "draw_size": {
+        "height": 38,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "bridge",
+      "hash": "0262c04aa527e205",
+      "layer": "terrain",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        304
+      ],
+      "tile": "bridge",
+      "variation": "ns_south"
     },
     "assets/tiles/terrain/land/dyke/0000/dyke.png": {
       "category": "land",

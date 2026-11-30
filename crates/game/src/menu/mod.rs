@@ -33,6 +33,7 @@ use crate::{
         TileFlags,
         TileKind,
         TileMapLayerKind,
+        bridge::{self, BridgeRefusal},
         elevation::{self, HeightTool},
         placement::{self, TilePlacementErrReason, TilePlacementOp},
         rendering::TileMapRenderFlags,
@@ -42,6 +43,7 @@ use crate::{
         wall,
         water,
     },
+    trade,
     ui_context::GameUiContext,
     undo_redo::{self, EditAction, EditedLayer, ElevationEdit},
     world::object::{Spawner, SpawnerResult},
@@ -503,6 +505,8 @@ pub enum RoadSegmentError {
     Blocked,
     UnderWater,
     CannotAffordCost(u32),
+    // Why a bridge can't be built there (tile::bridge), in words for the player.
+    Bridge(BridgeRefusal),
 }
 
 impl std::fmt::Display for RoadSegmentError {
@@ -512,6 +516,7 @@ impl std::fmt::Display for RoadSegmentError {
             Self::Blocked => write!(f, "Something blocks every route for the road segment."),
             Self::UnderWater => write!(f, "The road segment crosses land under the flood."),
             Self::CannotAffordCost(cost) => write!(f, "Cannot afford the road segment. Cost: {cost} gold"),
+            Self::Bridge(refusal) => write!(f, "{refusal}"),
         }
     }
 }
@@ -545,8 +550,15 @@ impl TilePlacement {
         let road_segment_is_empty = self.current_road_segment.is_empty();
 
         // Place road segment if valid & we can afford it:
-        let is_valid_road_placement =
-            Self::place_road_segment(&context.new_sim_context(), &self.current_road_segment, true).is_ok();
+        let placement = Self::place_road_segment(&context.new_sim_context(), &self.current_road_segment, true);
+        // TODO(defence): show the player why (a bridge's refusal is written for them: tile::bridge);
+        // the game shows no placement errors yet, only the failure sound.
+        if let Err(err) = &placement
+            && !road_segment_is_empty
+        {
+            log::info!("Road segment refused: {err}");
+        }
+        let is_valid_road_placement = placement.is_ok();
 
         // Clear road segment highlight:
         if !road_segment_is_empty {
@@ -574,8 +586,15 @@ impl TilePlacement {
         if segment.is_empty() {
             return Err(RoadSegmentError::Empty);
         }
+        if let Some(refusal) = segment.refusal {
+            return Err(RoadSegmentError::Bridge(refusal));
+        }
         if !segment.is_valid {
             return Err(RoadSegmentError::Blocked);
+        }
+        // Ships can't pass under a wooden bridge (docs/plans/defence.md, Q13).
+        if segment.kind == RoadKind::Bridge && trade::ships::docks_cut_off(context, &segment.path) {
+            return Err(RoadSegmentError::Bridge(BridgeRefusal::CutsOffDocks));
         }
         if segment.path.iter().any(|cell| floods::is_flooded(context, *cell)) {
             return Err(RoadSegmentError::UnderWater);
@@ -618,16 +637,41 @@ impl TilePlacement {
             {
                 spawner.despawn_tile(tile);
             }
-            spawner.try_spawn_tile_with_def(*cell, segment.tile_def());
+            // A bridge over a canal or a moat is that water's bridge (tile::bridge).
+            let tile_def = if segment.kind == RoadKind::Bridge {
+                let Some(under) = context
+                    .tile_map()
+                    .try_tile_from_layer(*cell, TileMapLayerKind::Terrain)
+                    .and_then(|tile| bridge::Under::of_water(tile.tile_def()))
+                else {
+                    continue;
+                };
+                under.bridge_def()
+            } else {
+                segment.tile_def()
+            };
+            spawner.try_spawn_tile_with_def(*cell, tile_def);
+        }
+
+        // A bridge's pieces run along its axis.
+        if segment.kind == RoadKind::Bridge {
+            let axis = segment.axis.unwrap_or(bridge::Axis::NorthSouth);
+            for cell in &placed {
+                bridge::set_axis(context.tile_map_mut(), *cell, axis);
+            }
         }
 
         // Update road junctions (each junction is a different variation of the same tile), or a
-        // canal's shores and those of the water beside it, or the wall's pieces.
+        // canal's shores and those of the water beside it, or the wall's pieces, or a bridge's parts
+        // and the roads that join its ends.
         for cell in &segment.path {
-            if segment.kind == RoadKind::Canal {
+            if segment.kind.is_canal() {
                 water::update_transitions(context.tile_map_mut(), *cell);
             } else if segment.kind.is_wall() {
                 wall::update_variations(context.tile_map_mut(), *cell);
+            } else if segment.kind == RoadKind::Bridge {
+                bridge::update_pieces(context.tile_map_mut(), *cell);
+                road::update_junctions(context.tile_map_mut(), *cell);
             } else {
                 road::update_junctions(context.tile_map_mut(), *cell);
             }
@@ -638,8 +682,9 @@ impl TilePlacement {
             defence::walls_changed(context);
         }
 
-        // A canal or a dyke laid: what water reaches may change (crate::farms::irrigation).
-        if matches!(segment.kind, RoadKind::Canal | RoadKind::Dyke) {
+        // A canal, a moat, a dyke or a bridge laid: what water reaches may change, and a canal under a
+        // bridge is drawn dry or wet with the rest (crate::farms::irrigation).
+        if matches!(segment.kind, RoadKind::Canal | RoadKind::Moat | RoadKind::Dyke | RoadKind::Bridge) {
             farms::irrigation::network_changed();
         }
 
@@ -659,6 +704,14 @@ impl TilePlacement {
         road::mark_tiles(context.tile_map, &self.current_road_segment, false, false);
 
         self.current_road_segment = road::build_segment(context.tile_map, start, end, road_kind);
+
+        // Ships can't pass under a wooden bridge (docs/plans/defence.md, Q13).
+        if road_kind == RoadKind::Bridge && self.current_road_segment.is_valid {
+            let cut_off = trade::ships::docks_cut_off(&context.new_sim_context(), &self.current_road_segment.path);
+            if cut_off {
+                self.current_road_segment.refuse(BridgeRefusal::CutsOffDocks);
+            }
+        }
 
         let floods = context.sim.floods();
         let is_valid_road_placement = self.current_road_segment.is_valid
@@ -693,11 +746,7 @@ impl TilePlacement {
                 result.refused.push((cell, ElevationRefusal::Building));
                 continue;
             }
-            if byte != 0
-                && tile_map
-                    .try_tile_from_layer(cell, TileMapLayerKind::Terrain)
-                    .is_some_and(|terrain| terrain.path_kind().intersects(crate::pathfind::NodeKind::Water))
-            {
+            if byte != 0 && water::is_water_or_bridge(tile_map, cell) {
                 result.refused.push((cell, ElevationRefusal::Water));
                 continue;
             }
@@ -870,6 +919,19 @@ impl TilePlacement {
             };
         }
 
+        // Ships can't pass river stakes: none that would cut every dock off from the sea
+        // (docs/plans/defence.md, Q13).
+        if tile_def.on_water && tile_def.is(TileKind::Building) {
+            let cells: Vec<Cell> = tile_def.cell_range(target_cell).iter().collect();
+            if trade::ships::docks_cut_off(context, &cells) {
+                return PlaceOrClearResult::Failed {
+                    placement_attempt_tile_def: Some(tile_def),
+                    obstructing_tile_def: None,
+                    message: format!("'{}' would cut the dock off from the sea: no ship passes them.", tile_def.name),
+                };
+            }
+        }
+
         // A field is laid only in a farmstead's reach (crate::farms).
         if farms::is_field_def(tile_def)
             && farms::farmstead_for_field(context.world(), context.tile_map(), tile_def, target_cell).is_none()
@@ -900,10 +962,17 @@ impl TilePlacement {
         let spawn_result = spawner.try_spawn_tile_with_def(target_cell, tile_def);
         match &spawn_result {
             SpawnerResult::Tile(tile) if tile.is(TileKind::Terrain) => {
+                let is_bridge = bridge::is_bridge_def(tile.tile_def());
                 // In case we've replaced a road tile with terrain.
                 road::update_junctions(context.tile_map_mut(), target_cell);
                 // In case we've placed a water tile or replaced water with terrain.
                 water::update_transitions(context.tile_map_mut(), target_cell);
+                // A bridge piece runs along the bridge beside it, or across the water (tile::bridge).
+                if is_bridge {
+                    let axis = bridge::axis_for_cell(context.tile_map(), target_cell);
+                    bridge::set_axis(context.tile_map_mut(), target_cell, axis);
+                    bridge::update_pieces(context.tile_map_mut(), target_cell);
+                }
             }
             SpawnerResult::Building(_) if water::is_port_or_wharf(tile_def) => {
                 // If we've placed a port/wharf, select the correct
@@ -1064,6 +1133,7 @@ impl TilePlacement {
         let is_vacant_lot = tile_def.is_vacant_lot();
         let is_canal = water::is_canal_def(tile_def);
         let is_rubble = rubble::is_rubble_def(tile_def);
+        let bridge_over = bridge::Under::of_bridge(tile_def);
 
         // Cannot explicit remove terrain tiles except for roads, canals and vacant lots.
         if !is_terrain || is_road || is_vacant_lot || is_canal {
@@ -1091,7 +1161,17 @@ impl TilePlacement {
                 spawner.refund_construction_site(site, &tile_def.name);
             }
 
-            if is_road || is_vacant_lot || is_canal {
+            if let Some(under) = bridge_over {
+                // A bridge cleared: its water comes back, the rest of its span closes over the gap,
+                // and the water's shores and the roads that joined it follow (tile::bridge).
+                let water_def = under.water_def();
+                if let SpawnerResult::Err(err) = spawner.try_spawn_tile_with_def(target_cell, water_def) {
+                    log::error!("Failed to place tile '{}': {}", water_def.name, err.message);
+                }
+                water::update_transitions(context.tile_map_mut(), target_cell);
+                bridge::update_pieces(context.tile_map_mut(), target_cell);
+                road::update_junctions(context.tile_map_mut(), target_cell);
+            } else if is_road || is_vacant_lot || is_canal {
                 // Replace removed road tile with a regular terrain tile.
                 if let Some(terrain_tile_def) = PresetTiles::Grass.find_tile_def() {
                     if let SpawnerResult::Err(err) = spawner.try_spawn_tile_with_def(target_cell, terrain_tile_def) {

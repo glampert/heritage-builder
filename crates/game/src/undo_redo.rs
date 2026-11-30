@@ -279,6 +279,10 @@ impl Record {
             if !tile_flags.is_empty() {
                 context.tile_map_mut().set_tile_flags(target_cell, tile_def.kind(), tile_flags, true);
             }
+            // A bridge piece back in its span: the pieces beside it join it again (tile::bridge).
+            if crate::tile::bridge::is_bridge_def(tile_def) {
+                crate::tile::bridge::update_pieces(context.tile_map_mut(), target_cell);
+            }
             return Some(tile);
         }
 

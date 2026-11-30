@@ -147,7 +147,8 @@ pub struct MinimapPalette {
     pub void: HexColor,
     pub road: HexColor,
     pub paved_road: HexColor,
-    pub dyke: HexColor, // A dyke, drawn as a road.
+    pub dyke: HexColor,   // A dyke, drawn as a road.
+    pub bridge: HexColor, // A wooden bridge, drawn as a road over the water.
     pub road_casing: HexColor,
     pub palisade: HexColor, // The walls' tiers, drawn as lines (tile::wall)...
     pub rampart: HexColor,
@@ -362,6 +363,7 @@ impl Default for MinimapPalette {
             road: HexColor::rgb(0xf4e8c8),
             paved_road: HexColor::rgb(0xe2d6c0),
             dyke: HexColor::rgb(0x9a9256),
+            bridge: HexColor::rgb(0xa77a4a),
             road_casing: HexColor::rgba(0x6b5a40cc),
             palisade: HexColor::rgb(0xa06a38),
             rampart: HexColor::rgb(0xc49a62),

@@ -1477,8 +1477,10 @@ impl Search {
     // step's cost plus `break_cost` of it, on through it straight. The path ends on the first walked
     // node `is_goal` accepts, within `max_distance` (Manhattan) of `start`; it may cross breakable
     // cells, which the raider strikes until they give way before it walks on. With walls costly, it
-    // goes round them where it can, and through the weakest where it can't.
-    pub fn find_path_breaking_through<C, G>(
+    // goes round them where it can, and through the weakest where it can't. A cell of neither kind
+    // that `wade_cost` gives a cost (a canal, which raiders wade: §7, Q21) is stepped onto straight
+    // at a step's cost plus that, and walked through.
+    pub fn find_path_breaking_through<C, W, G>(
         &mut self,
         graph: &Graph,
         walked_node_kinds: NodeKind,
@@ -1486,10 +1488,12 @@ impl Search {
         start: Node,
         max_distance: i32,
         mut break_cost: C,
+        mut wade_cost: W,
         mut is_goal: G,
     ) -> SearchResult<'_>
     where
         C: FnMut(Node) -> NodeCost,
+        W: FnMut(Node) -> Option<NodeCost>,
         G: FnMut(Node) -> bool,
     {
         debug_assert!(!walked_node_kinds.is_empty());
@@ -1526,6 +1530,8 @@ impl Search {
                 } else if kind.intersects(breakable_node_kinds) {
                     let cost = graph.step_cost(connectivity, current, neighbor) + break_cost(neighbor).max(0);
                     steps.push((neighbor, cost));
+                } else if let Some(wade) = wade_cost(neighbor) {
+                    steps.push((neighbor, graph.step_cost(connectivity, current, neighbor) + wade.max(0)));
                 }
             }
             if !on_breakable {

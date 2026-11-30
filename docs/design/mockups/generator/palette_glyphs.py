@@ -324,6 +324,36 @@ def canal(realm):
     return out
 
 
+def bridge(realm):
+    """A wooden bridge: a plank deck on its piles across the water, a hand rail on posts along it, and
+    the banks at its ends."""
+    out = [P("M-48,10 L-36,4 Q0,-4 36,4 L48,10 V15 L36,10 Q0,2 -36,10 L-48,15Z")]
+    out += [P("M-36,-12 Q0,-20 36,-12", True, 2.6), P("M-36,-3 Q0,-11 36,-3", True, 1.8)]
+    out += [R(x - 1.6, y, 3.2, 14) for x, y in ((-34, -13), (-12, -17), (12, -17), (34, -13))]
+    out += [R(x - 2, y, 4, 24 - y) for x, y in ((-24, 8), (0, 5), (24, 8))]
+    out += waves(-30, 30, 24, 3, 3, 2.6) + waves(-26, 26, 33, 3, 3, 2.6)
+    return out
+
+
+def moat(realm):
+    """A moat: a deep channel before a wall, its far bank cut steep, the water in it."""
+    out = [R(-40, -30, 80, 14), R(-36, -36, 10, 8), R(-16, -36, 10, 8), R(4, -36, 10, 8), R(24, -36, 10, 8)]
+    out += [P("M-44,-14 H44 L40,-6 H-40Z")]
+    out += waves(-38, 38, 4, 4, 3, 2.8) + waves(-38, 38, 15, 4, 3, 2.8) + waves(-38, 38, 26, 4, 3, 2.8)
+    out += [P("M-44,36 L-40,32 H40 L44,36Z")]
+    return out
+
+
+def river_stakes(realm):
+    """River stakes: sharpened stakes driven slanting into the river bed, their points out of the
+    water."""
+    out = []
+    for x in (-30, -14, 2, 18, 34):
+        out.append(P(f"M{f(x - 3)},34 L{f(x + 6)},-14 L{f(x + 3)},-22 L{f(x - 1)},-12 L{f(x - 9)},34Z"))
+    out += waves(-46, 46, 10, 4, 3, 2.6) + waves(-46, 46, 22, 4, 3, 2.6)
+    return out
+
+
 def _stakes(x0, x1, base, top, n):
     """A row of n sharpened stakes standing from `base` up to `top` across x0..x1."""
     w = (x1 - x0) / n
@@ -731,6 +761,9 @@ BUILDINGS = {
     "garrison": ("Garrison", garrison),
     "fortress": ("Fortress", fortress),
     "weapons_workshop": ("Weapons workshop", weapons_workshop),
+    "bridge": ("Bridge", bridge),
+    "moat": ("Moat", moat),
+    "river_stakes": ("River stakes", river_stakes),
 }
 
 

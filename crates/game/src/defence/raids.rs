@@ -105,6 +105,7 @@ pub fn on_new_month(context: &SimContextMut, date: CalendarDate) {
             id: format!("random_{next}"),
             kind: RaidKind::Raiders,
             from: RaidFrom::Side(side),
+            by_water: false,
             size: random_raid_size(rules, population),
             enemy: None,
             arrives: next.max(now),
@@ -145,7 +146,7 @@ pub fn on_new_month(context: &SimContextMut, date: CalendarDate) {
 }
 
 fn warn(context: &SimContextMut, raid: &ScheduledRaid, months_left: u32, watched: bool) {
-    let entry = entry_cell(context.tile_map(), raid.from);
+    let entry = raid_entry(context, raid).map(|(cell, _)| cell);
     if let Some(cell) = entry {
         context.minimap_mut().push_icon(MinimapIcon::Alert, cell, RAID_ALERT_TINT, MINIMAP_ICON_DEFAULT_LIFETIME * 2.0);
     }
@@ -154,6 +155,7 @@ fn warn(context: &SimContextMut, raid: &ScheduledRaid, months_left: u32, watched
         raid: raid.id.clone(),
         enemy: raid.enemy.clone(),
         kind: raid.kind,
+        by_water: raid.by_water,
         side: side_of(raid.from),
         size: raid.size,
         months_left,
@@ -162,10 +164,22 @@ fn warn(context: &SimContextMut, raid: &ScheduledRaid, months_left: u32, watched
     });
 }
 
-// A raid comes onto the map: its record under way, its first raider on the next step.
+// Where a raid comes in, and whether by water: by water at the open water on the map's edge on its
+// side (crate::defence::naval), or on land where the map's edge has none.
+fn raid_entry(context: &SimContextMut, raid: &ScheduledRaid) -> Option<(Cell, bool)> {
+    if raid.by_water {
+        if let Some(cell) = super::naval::boat_entry(context, raid.from) {
+            return Some((cell, true));
+        }
+        log::warning!(log::channel!("defence"), "Raid '{}' finds no open water to come in by: it comes by land.", raid.id);
+    }
+    entry_cell(context.tile_map(), raid.from).map(|cell| (cell, false))
+}
+
+// A raid comes onto the map: its record under way, its first raider (or boat) on the next step.
 pub fn arrive(context: &SimContextMut, raid: &ScheduledRaid, now: u32) {
     let rules = &GameConfigs::get().sim.defence;
-    let Some(entry) = entry_cell(context.tile_map(), raid.from) else {
+    let Some((entry, by_water)) = raid_entry(context, raid) else {
         log::warning!(log::channel!("defence"), "Raid '{}' has nowhere to come in: it doesn't come.", raid.id);
         return;
     };
@@ -177,6 +191,10 @@ pub fn arrive(context: &SimContextMut, raid: &ScheduledRaid, now: u32) {
         kind: raid.kind,
         enemy: raid.enemy.clone(),
         entry,
+        by_water,
+        boats: Vec::new(),
+        launched: 0,
+        boats_sunk: 0,
         size: raid.size.max(1),
         arrived: now,
         spawned: 0,
@@ -194,6 +212,7 @@ pub fn arrive(context: &SimContextMut, raid: &ScheduledRaid, now: u32) {
         raid: raid.id.clone(),
         enemy: raid.enemy.clone(),
         kind: raid.kind,
+        by_water,
         side: side_of(raid.from),
         size: raid.size,
         entry,
@@ -286,7 +305,12 @@ pub fn step(context: &SimContextMut, delta_time_secs: f32) {
     let mut falls: Vec<(UnitId, usize)> = Vec::new();
 
     for raid_index in 0..context.defence().under_way().len() {
-        spawn_raiders(context, raid_index, delta_time_secs);
+        if context.defence().under_way()[raid_index].by_water {
+            // Its boats come in, land their raiders, take them off and sink on the stakes.
+            super::naval::step_boats(context, raid_index, delta_time_secs);
+        } else {
+            spawn_raiders(context, raid_index, delta_time_secs);
+        }
 
         // Turning back: too many fallen, or too long on the map.
         let raid = &context.defence().under_way()[raid_index];
@@ -643,6 +667,7 @@ pub fn is_city_walker(unit: &Unit) -> bool {
     !matches!(
         unit.config().key(),
         UnitConfigKey::Raider
+            | UnitConfigKey::RaiderBoat
             | UnitConfigKey::Fallen
             | UnitConfigKey::TradeShip
             | UnitConfigKey::Dog
@@ -870,6 +895,13 @@ pub fn end_raids_now(context: &SimContextMut, id: Option<&str>, now: u32) {
                 raid.left += 1;
             }
         }
+        for boat in std::mem::take(&mut raid.boats) {
+            if let Some(unit) = context.find_unit_mut(boat.unit) {
+                Spawner::new(context).despawn_unit(unit);
+            }
+            raid.spawned += boat.aboard;
+            raid.left += boat.aboard;
+        }
         raid.size = raid.spawned;
         end_raid(context, raid, now);
     }
@@ -881,12 +913,14 @@ pub fn end_raid(context: &SimContextMut, raid: RaidUnderWay, now: u32) {
     let record = RaidRecord {
         id: raid.id.clone(),
         kind: raid.kind,
+        by_water: raid.by_water,
         size: raid.spawned,
         arrived: raid.arrived,
         ended: now,
         fallen: raid.fallen,
         losses: raid.losses,
         palace_lost: raid.palace_lost,
+        boats_sunk: raid.boats_sunk,
     };
     log::info!(
         log::channel!("defence"),

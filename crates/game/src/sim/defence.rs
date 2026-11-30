@@ -127,6 +127,9 @@ pub struct ScheduledRaid {
     pub id: String,
     pub kind: RaidKind,
     pub from: RaidFrom,
+    // It comes by water (§7, Phase 6): its raiders' boats sail in from the open water at the map's
+    // edge on its side and land them at the shore (crate::defence::naval).
+    pub by_water: bool,
     pub size: u32,
     // A Realm text key naming the enemy in its warnings; None: its kind's words.
     pub enemy: Option<String>,
@@ -172,7 +175,15 @@ pub struct RaidUnderWay {
     pub id: String,
     pub kind: RaidKind,
     pub enemy: Option<String>,
+    // Where it came in: open ground at the map's edge, or by water the open water its boats came in
+    // on (crate::defence::naval).
     pub entry: Cell,
+    pub by_water: bool,
+    // By water: its boats on the map (each with the raiders still aboard), the raiders put in them so
+    // far, and the boats the river stakes sank.
+    pub boats: Vec<RaidBoat>,
+    pub launched: u32,
+    pub boats_sunk: u32,
     pub size: u32,
     pub arrived: u32,
     pub spawned: u32,
@@ -190,11 +201,23 @@ pub struct RaidUnderWay {
 }
 
 impl RaidUnderWay {
-    // All its raiders came in (or stopped coming), and none is left on the map.
+    // All its raiders came in (or stopped coming, or drowned), and none of them or their boats is left
+    // on the map.
     #[inline]
     pub fn is_over(&self) -> bool {
-        self.spawned >= self.size && self.raiders.is_empty()
+        self.spawned >= self.size && self.raiders.is_empty() && self.boats.is_empty()
     }
+}
+
+// A naval raid's boat on the map (§7): its unit, the raiders still aboard, and whether it has come to
+// its landing.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct RaidBoat {
+    pub unit: UnitId,
+    pub aboard: u32,
+    pub landed: bool,
+    // Towards the next raider going ashore, in seconds.
+    pub unload_timer: f32,
 }
 
 // A raid that ended: everyone it sent left the map or fell.
@@ -202,6 +225,7 @@ impl RaidUnderWay {
 pub struct RaidRecord {
     pub id: String,
     pub kind: RaidKind,
+    pub by_water: bool,
     pub size: u32,
     pub arrived: u32,
     pub ended: u32,
@@ -209,6 +233,8 @@ pub struct RaidRecord {
     pub losses: RaidLosses,
     // The palace (or citadel) was destroyed (decision Q10).
     pub palace_lost: bool,
+    // Its boats the river stakes sank (§7).
+    pub boats_sunk: u32,
 }
 
 impl RaidRecord {
@@ -447,6 +473,7 @@ pub enum DefenceNotice {
         raid: String,
         enemy: Option<String>,
         kind: RaidKind,
+        by_water: bool,
         side: Option<MapSide>,
         size: u32,
         months_left: u32,
@@ -458,6 +485,7 @@ pub enum DefenceNotice {
         raid: String,
         enemy: Option<String>,
         kind: RaidKind,
+        by_water: bool,
         side: Option<MapSide>,
         size: u32,
         entry: Cell,
@@ -468,6 +496,13 @@ pub enum DefenceNotice {
         enemy: Option<String>,
         kind: RaidKind,
         cell: Cell,
+    },
+    // A raid's boat went down on the river stakes, `drowned` raiders with it (§7).
+    BoatSunk {
+        raid: String,
+        enemy: Option<String>,
+        cell: Cell,
+        drowned: u32,
     },
     // A raid ended: everyone it sent left or fell.
     RaidEnded {
@@ -548,6 +583,7 @@ impl CityDefence {
                     id: raid.id.clone(),
                     kind: raid.kind,
                     from: raid.from,
+                    by_water: raid.by_water,
                     size: raid.size,
                     enemy: raid.enemy.clone(),
                     arrives,
