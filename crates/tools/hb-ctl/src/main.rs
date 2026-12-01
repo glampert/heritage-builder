@@ -25,11 +25,13 @@ hb-ctl: drive a running Heritage Builder through its automation server.
 Usage: hb-ctl [OPTIONS] COMMAND [ARGS]
 
 Commands:
-  launch [--release] [--no-build] [--no-capture] [--wait SECS] [GAME_ARGS...]
+  launch [--release] [--no-build] [--window] [--no-capture] [--wait SECS] [GAME_ARGS...]
                             Build the game, start it with --automation=0 and wait until it
                             answers. Prints its pid, port and log file. GAME_ARGS go to the game,
-                            e.g. --map preset:2 --fixed-dt 0.016667. The game ignores the real
-                            mouse and keyboard (--capture-input) unless --no-capture is given.
+                            e.g. --map preset:2 --fixed-dt 0.016667. The game runs headless (no
+                            window, no sound; see screenshots instead) unless --window is given, and
+                            runs until `quit` (or Ctrl+C on its pid). It ignores the real mouse and
+                            keyboard (--capture-input) unless --no-capture is given.
   call METHOD [PARAMS]      Run a game command and print its result. PARAMS is a JSON object or
                             key=value pairs (values are JSON or plain text).
   commands [NAME]           List the game's commands with their parameters, or describe one.
@@ -218,6 +220,7 @@ pub struct LaunchArgs {
     pub release: bool,
     pub build: bool,
     pub capture_input: bool, // Passes --capture-input: the game ignores the real mouse and keyboard.
+    pub headless: bool,      // Passes --headless: no window and no sound.
     pub wait: Duration,
     pub game_args: Vec<String>,
 }
@@ -238,6 +241,7 @@ fn cmd_launch(options: &Options, args: &[String]) -> Result<u8, String> {
         release: false,
         build: true,
         capture_input: true,
+        headless: true,
         wait: Duration::from_secs(300),
         game_args: Vec::new(),
     };
@@ -248,6 +252,7 @@ fn cmd_launch(options: &Options, args: &[String]) -> Result<u8, String> {
             "--release" => launch_args.release = true,
             "--no-build" => launch_args.build = false,
             "--no-capture" => launch_args.capture_input = false,
+            "--window" => launch_args.headless = false,
             "--wait" => {
                 let secs: u64 = args.next().and_then(|secs| secs.parse().ok()).ok_or("--wait takes a number of seconds.")?;
                 launch_args.wait = Duration::from_secs(secs);
@@ -308,6 +313,9 @@ pub fn launch(options: &Options, args: &LaunchArgs) -> Result<Launched, String> 
     command.arg("--automation=0");
     if args.capture_input {
         command.arg("--capture-input");
+    }
+    if args.headless && !args.game_args.iter().any(|arg| arg == "--headless") {
+        command.arg("--headless");
     }
 
     let mut child = command

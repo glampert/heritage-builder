@@ -176,12 +176,14 @@ impl McpServer<'_> {
                 "name": "game_launch",
                 "description": "Build and start the game with its automation server, and connect to it. Takes a while on the \
                                 first build. Game arguments, e.g. [\"--map\", \"preset:2\", \"--fixed-dt\", \"0.016667\"], \
-                                start it on a map with a fixed time step.",
+                                start it on a map with a fixed time step. It runs headless (no window, no sound: look at it \
+                                with screenshot) unless window is true.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "args": { "type": "array", "items": { "type": "string" }, "description": "Game command-line arguments." },
                         "release": { "type": "boolean", "description": "Release build. Default false." },
+                        "window": { "type": "boolean", "description": "Open a window (and play sound) instead of running headless. Default false." },
                     },
                 },
             }),
@@ -253,6 +255,7 @@ impl McpServer<'_> {
             release: arguments["release"].as_bool().unwrap_or(false),
             build: true,
             capture_input: true,
+            headless: !arguments["window"].as_bool().unwrap_or(false),
             wait: Duration::from_secs(600),
             game_args,
         };

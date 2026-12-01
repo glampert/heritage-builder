@@ -19,6 +19,7 @@ All three run the same commands with the same JSON parameters and results.
 
 - MCP: `game_launch` with `args`, e.g. `["--map", "preset:2", "--fixed-dt", "0.016667"]`. It builds the game first (slow the first time). `game_connect` attaches to one already running with `--automation`.
 - Bash: `cargo run -q -p hb-ctl -- launch --map preset:2 --fixed-dt 0.016667`. It prints the pid, port and log file (`logs/game-<pid>.log`).
+- Both start the game headless: no window and no sound, so look at it with `screenshot`. Pass `window: true` (MCP) or `--window` (hb-ctl) to open a window, e.g. for the person to watch. A headless game runs until it's told to `quit`.
 - Start options: `--map preset:N` (debug presets, 9x9 to 15x15; `session.list_presets`), `--map empty:WxH`, `--load-save NAME`, `--seed N`, `--fixed-dt SECONDS`, `--window-size WxH`, `--fresh-profile` (an empty player profile; the run neither reads nor writes `saves/user/profile.json`, which a live game otherwise does). `--render-api Wgpu` (or `OpenGl`) picks the renderer without editing `configs.json`.
 - In a running game: `session.new_map size=[16,16]`, `session.load_preset preset=2`, `session.load_save name=...`.
 
@@ -54,10 +55,10 @@ To test what a player sees, drive the menus and the map with the simulated mouse
 ## Scripts
 
 ```bash
-cargo run -p HeritageBuilder -- --fresh-profile --script crates/game/tests/scenarios/smoke.jsonl 2>/dev/null
+cargo run -p HeritageBuilder -- --headless --fresh-profile --script crates/game/tests/scenarios/smoke.jsonl 2>/dev/null
 ```
 
-One command per line (`{"method": ..., "params": {...}}` or `name key=value ...`), `#` comments. Prints a JSON result line per command and a summary; exits 0 if all succeeded, 1 if not, 2 if the file is invalid. Logs go to stderr. Examples: `crates/game/tests/scenarios/`.
+`--headless` runs it without a window and without sound, faster than in a window; leave it out to watch. OpenGL renders headless on MacOS only: elsewhere add `--render-api Wgpu`. One command per line (`{"method": ..., "params": {...}}` or `name key=value ...`), `#` comments. Prints a JSON result line per command and a summary; exits 0 if all succeeded, 1 if not, 2 if the file is invalid. Logs go to stderr. Examples: `crates/game/tests/scenarios/`.
 
 ## Gotchas
 
@@ -65,4 +66,5 @@ One command per line (`{"method": ..., "params": {...}}` or `name key=value ...`
 - The preset maps have roads on many cells; check with `tile.at` before placing.
 - `world.place` takes the first cell (lowest x and y) of a multi-cell building.
 - Without `--fixed-dt`, frames advance in real time and runs aren't repeatable.
-- Quit games you started (`quit`, or `hb-ctl quit`). A game launched through MCP quits when the MCP client disconnects.
+- Quit games you started (`quit`, or `hb-ctl quit`): a headless one has no window to close and runs until then (or Ctrl+C on its pid). A game launched through MCP quits when the MCP client disconnects.
+- Headless screenshots are at 1× unless the configs set a `Custom` content scale, so they're half the size of a Retina window's; goldens made in a window don't match them.
