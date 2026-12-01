@@ -156,32 +156,7 @@ fn create_window_and_gl_context(
 
     let gl_context = not_current_context.make_current(&gl_surface).expect("Failed to make GL context current!");
 
-    // On MacOS `gl::load_with` generates a lot of TTY spam about missing
-    // OpenGL functions that we don't need or care about. This is a workaround
-    // to stop the TTY spam but still keep a record of the errors if ever
-    // required for inspection.
-    let load_gl = || {
-        gl::load_with(|symbol| {
-            // Avoid a heap allocation per symbol: copy the name + null terminator
-            // onto the stack. No GL function name exceeds 64 bytes.
-            let bytes = symbol.as_bytes();
-            debug_assert!(bytes.len() < 128, "GL symbol too long: {symbol}");
-
-            let mut buf = [0u8; 128];
-            buf[..bytes.len()].copy_from_slice(bytes);
-
-            // SAFETY: buf ends with a null byte and `symbol` is a valid C
-            // identifier (no interior nulls).
-            let c_str = unsafe { std::ffi::CStr::from_bytes_with_nul_unchecked(&buf[..=bytes.len()]) };
-            gl_config.display().get_proc_address(c_str).cast()
-        });
-    };
-
-    #[cfg(target_os = "macos")]
-    crate::app::platform::redirect_stderr(load_gl, "stderr_gl_load_app.log");
-
-    #[cfg(not(target_os = "macos"))]
-    load_gl();
+    crate::app::gl_loader::load_gl_functions(|symbol| gl_config.display().get_proc_address(symbol));
 
     log::info!(log::channel!("app"), "Winit Window + OpenGL Context created.");
     log::info!(log::channel!("app"), "Window Inner Size: {:?}, Outer Size: {:?}", window.inner_size(), window.outer_size());

@@ -14,7 +14,9 @@ use super::{
     ApplicationInitParams,
     input::{InputAction, InputKey, InputSystem, InputSystemBackend, InputSystemBackendImpl, MouseButton, VirtualInput},
 };
-use crate::log;
+use crate::{log, render::RenderApi};
+
+mod gl;
 
 // ----------------------------------------------
 // HeadlessApplicationBackend
@@ -25,6 +27,9 @@ pub struct HeadlessApplicationBackend {
     window_size: Size,
     framebuffer_size: Size,
     content_scale: f32,
+
+    // OpenGL's context, current without a surface. None for Wgpu, which needs nothing from us.
+    _gl_context: Option<gl::HeadlessGlContext>,
 }
 
 impl HeadlessApplicationBackend {
@@ -44,9 +49,20 @@ impl HeadlessApplicationBackend {
             ((params.window_size.height as f32 * content_scale).round() as i32).max(1),
         );
 
+        let gl_context = match params.render_api {
+            RenderApi::OpenGl => Some(gl::HeadlessGlContext::new().unwrap_or_else(|err| panic!("{err}"))),
+            RenderApi::Wgpu => None,
+        };
+
         quit_signal::install();
 
-        Self { should_quit: false, window_size: params.window_size, framebuffer_size, content_scale }
+        Self {
+            should_quit: false,
+            window_size: params.window_size,
+            framebuffer_size,
+            content_scale,
+            _gl_context: gl_context,
+        }
     }
 }
 

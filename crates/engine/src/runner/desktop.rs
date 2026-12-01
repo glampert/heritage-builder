@@ -103,8 +103,10 @@ impl DesktopRunner {
             }
             app_api = ApplicationApi::Headless;
 
+            // Only CGL makes a GL context without a window so far (see app/headless/gl.rs).
+            #[cfg(not(target_os = "macos"))]
             if render_api == RenderApi::OpenGl {
-                cli::fail("--headless doesn't render with OpenGL yet: add --render-api Wgpu.");
+                cli::fail("--headless renders with OpenGL on MacOS only: add --render-api Wgpu.");
             }
 
             // No display to take the scale from: a replay's recorded scale, else the configs', else 1.

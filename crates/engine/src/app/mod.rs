@@ -22,6 +22,9 @@ mod glfw;
 #[cfg(feature = "desktop")]
 mod headless;
 
+#[cfg(feature = "desktop")]
+mod gl_loader;
+
 #[enum_dispatch]
 enum ApplicationBackendImpl {
     Winit(winit::WinitApplicationBackend),

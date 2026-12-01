@@ -40,6 +40,12 @@ struct OpenGlSystemState {
     viewport: Rect,
     framebuffer_size: Size,
     offscreen_render_target: RenderTarget,
+    screen_target: ScreenTarget, // The frame's final image: the window's, or an offscreen one (headless).
+
+    // Headless only: the end of the last frame's GL commands. Nothing paces a run without a window
+    // as swapping buffers does, so each frame waits for the one before it to finish, rather than
+    // queueing frames on the GPU without limit.
+    last_frame_fence: Option<gl::types::GLsync>,
 
     sprites_batch: DrawBatch<SpriteVertex2D, SpriteIndex2D>,
     sprites_shader: sprites::Shader,
@@ -74,6 +80,23 @@ impl OpenGlSystemState {
     fn set_framebuffer_size(&mut self, new_size: Size) {
         debug_assert!(new_size.is_valid());
         self.framebuffer_size = new_size;
+        self.screen_target.resize(new_size);
+    }
+
+    // Headless: waits for the previous frame's GL commands to finish, then marks this frame's end.
+    fn wait_for_previous_frame(&mut self) {
+        if matches!(self.screen_target, ScreenTarget::Default) {
+            return; // Swapping buffers paces a window.
+        }
+
+        unsafe {
+            let fence = gl::FenceSync(gl::SYNC_GPU_COMMANDS_COMPLETE, 0);
+
+            if let Some(previous) = self.last_frame_fence.replace(fence) {
+                gl::ClientWaitSync(previous, gl::SYNC_FLUSH_COMMANDS_BIT, gl::TIMEOUT_IGNORED);
+                gl::DeleteSync(previous);
+            }
+        }
     }
 
     fn flush_sprites(&mut self, tex_cache: &mut super::texture::TextureCache) {
@@ -108,7 +131,8 @@ impl OpenGlSystemState {
         self.points_batch.clear();
     }
 
-    // Draws the UI over what's in the screen's back buffer: one upload, then a draw per command.
+    // Draws the UI over what's on the screen (the back buffer, or the offscreen screen): one upload,
+    // then a draw per command.
     fn draw_ui(&mut self, ui_draw_data: &UiDrawData, tex_cache: &mut super::texture::TextureCache) {
         debug_assert!(self.frame_started);
 
@@ -150,7 +174,7 @@ impl OpenGlSystemState {
         self.render_context.set_clip_test(ClipTest::Disabled).set_alpha_blend(AlphaBlend::Enabled);
     }
 
-    // Reads back what has been drawn to the screen's back buffer so far.
+    // Reads back what has been drawn to the screen (the back buffer, or the offscreen screen) so far.
     fn read_screen_pixels(&self) -> CaptureResult {
         let size = self.framebuffer_size;
         let row_bytes = size.width as usize * 4;
@@ -160,7 +184,7 @@ impl OpenGlSystemState {
         panic_if_gl_error();
 
         unsafe {
-            gl::BindFramebuffer(gl::READ_FRAMEBUFFER, buffer::NULL_BUFFER_HANDLE);
+            gl::BindFramebuffer(gl::READ_FRAMEBUFFER, self.screen_target.handle());
             gl::PixelStorei(gl::PACK_ALIGNMENT, 1);
             gl::ReadPixels(0, 0, size.width, size.height, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_mut_ptr().cast());
 
@@ -174,6 +198,16 @@ impl OpenGlSystemState {
         capture::make_opaque(&mut pixels);
 
         Ok(CapturedImage { size, scale: capture::content_scale(size, self.viewport), pixels })
+    }
+}
+
+impl Drop for OpenGlSystemState {
+    fn drop(&mut self) {
+        if let Some(fence) = self.last_frame_fence.take() {
+            unsafe {
+                gl::DeleteSync(fence);
+            }
+        }
     }
 }
 
@@ -195,10 +229,18 @@ impl OpenGlRenderSystemBackend {
         debug_assert!(params.viewport_size.is_valid());
         debug_assert!(params.framebuffer_size.is_valid());
 
-        log::info!(log::channel!("render"), "--- Render Backend: OpenGL ---");
+        log::info!(
+            log::channel!("render"),
+            "--- Render Backend: OpenGL{} ---",
+            if params.headless { " (headless)" } else { "" }
+        );
 
         let offscreen_render_target =
             RenderTarget::new(params.viewport_size.max(params.framebuffer_size), TextureFilter::Linear);
+
+        // A context without a window has no default framebuffer to show the frame in.
+        let screen_target =
+            if params.headless { ScreenTarget::offscreen(params.framebuffer_size) } else { ScreenTarget::Default };
 
         let mut s = Box::new(OpenGlSystemState {
             frame_started: false,
@@ -208,6 +250,8 @@ impl OpenGlRenderSystemBackend {
             viewport: Rect::default(),
             framebuffer_size: Size::default(),
             offscreen_render_target,
+            screen_target,
+            last_frame_fence: None,
 
             sprites_batch: DrawBatch::new(512, 512, 512, PrimitiveTopology::Triangles),
             sprites_shader: sprites::Shader::load(),
@@ -289,7 +333,7 @@ impl RenderSystemBackend for OpenGlRenderSystemBackend {
         s.flush_points();
 
         // Blit OffscreenRT to the screen framebuffer.
-        s.offscreen_render_target.blit_to_screen(s.framebuffer_size);
+        s.offscreen_render_target.blit_to_screen(&s.screen_target, s.framebuffer_size);
 
         // Reset viewport to default screen framebuffer size.
         s.render_context.set_viewport(Rect::from_pos_and_size(Vec2::zero(), s.framebuffer_size.to_vec2()));
@@ -307,6 +351,7 @@ impl RenderSystemBackend for OpenGlRenderSystemBackend {
         }
 
         s.render_context.end_frame();
+        s.wait_for_previous_frame();
         s.frame_started = false;
 
         s.stats.render_submit_time_ms = render_submit_timer.end();
