@@ -19,12 +19,18 @@ pub(crate) mod winit;
 #[cfg(feature = "desktop")]
 mod glfw;
 
+#[cfg(feature = "desktop")]
+mod headless;
+
 #[enum_dispatch]
 enum ApplicationBackendImpl {
     Winit(winit::WinitApplicationBackend),
 
     #[cfg(feature = "desktop")]
     Glfw(glfw::GlfwApplicationBackend),
+
+    #[cfg(feature = "desktop")]
+    Headless(headless::HeadlessApplicationBackend),
 }
 
 #[derive(Copy, Clone, Default, PartialEq, Eq, Display, Serialize, Deserialize)]
@@ -34,6 +40,11 @@ pub enum ApplicationApi {
 
     #[cfg(feature = "desktop")]
     Glfw,
+
+    // No window, no input and no sound (--headless). Chosen by the runner, never by the configs.
+    #[cfg(feature = "desktop")]
+    #[serde(skip)]
+    Headless,
 }
 
 // ----------------------------------------------
@@ -116,6 +127,9 @@ impl Application {
 
             #[cfg(feature = "desktop")]
             ApplicationApi::Glfw => ApplicationBackendImpl::from(glfw::GlfwApplicationBackend::new(&params)),
+
+            #[cfg(feature = "desktop")]
+            ApplicationApi::Headless => ApplicationBackendImpl::from(headless::HeadlessApplicationBackend::new(&params)),
         };
 
         let input_system = backend.new_input_system();
@@ -132,6 +146,16 @@ impl Application {
     #[inline]
     pub fn app_api(&self) -> ApplicationApi {
         self.app_api
+    }
+
+    // No window (--headless): nothing is shown and the real mouse and keyboard aren't read.
+    #[inline]
+    pub fn is_headless(&self) -> bool {
+        #[cfg(feature = "desktop")]
+        return self.app_api == ApplicationApi::Headless;
+
+        #[cfg(not(feature = "desktop"))]
+        false
     }
 
     // Optional context passed to the RenderSystem (e.g.: Arc<Window> for wgpu).

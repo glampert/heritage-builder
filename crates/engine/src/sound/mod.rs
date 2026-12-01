@@ -315,6 +315,13 @@ impl SoundSystem {
         Self { backend, registry: SoundAssetRegistryImpl::new(), settings }
     }
 
+    // A sound system that plays nothing and opens no audio device, as when the device fails to
+    // start (--headless). Sound files' lengths are still read (sfx_length), so the UI's sound
+    // roles keep their timing.
+    pub fn silent(settings: SoundGlobalSettings) -> Self {
+        Self { backend: None, registry: SoundAssetRegistryImpl::new(), settings }
+    }
+
     #[inline]
     pub fn is_initialized(&self) -> bool {
         self.backend.is_some()

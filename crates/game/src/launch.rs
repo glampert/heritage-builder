@@ -68,6 +68,10 @@ pub const GAME_CLI_OPTIONS: &[CliOption] = &[
 // them on the frames they ran on.
 pub const GAME_CLI_OPTIONS_NOT_RECORDED: &[&str] = &["script", "script-continue-on-error"];
 
+// Options that drive a run to its end on their own, so a run without a window (--headless) can
+// take them in place of --automation.
+pub const GAME_CLI_RUN_MODES: &[&str] = &["script", "smoke-test-saves"];
+
 // True if the process arguments ask for script mode. For the early log setup, which runs before
 // the command line is parsed (see GameLoop::on_early_init).
 pub fn script_mode_requested() -> bool {

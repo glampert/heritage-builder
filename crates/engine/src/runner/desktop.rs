@@ -1,15 +1,20 @@
+use std::time::{Duration, Instant};
+
 use common::time::PerfTimer;
 
 use super::*;
 use crate::{
-    app::{Application, ApplicationApi, ApplicationInitParams},
-    cli,
+    app::{Application, ApplicationApi, ApplicationContentScale, ApplicationInitParams},
+    cli::{self, HeadlessRun},
     engine::Engine,
     file_sys::paths,
     log,
     platform,
     render::{RenderApi, RenderSystem, RenderSystemInitParams},
 };
+
+// A run without a window that only automation clients drive draws as often as a 60 Hz window would.
+const HEADLESS_AUTOMATION_FRAME_TIME: Duration = Duration::from_nanos(1_000_000_000 / 60);
 
 // ----------------------------------------------
 // DesktopRunner
@@ -23,11 +28,26 @@ impl Runner for DesktopRunner {
     }
 
     fn run<GameLoop: RunLoop + 'static>(&self) {
-        let (engine, configs) = Self::start::<GameLoop>();
+        let (engine, configs, headless_run) = Self::start::<GameLoop>();
         let game = GameLoop::start(engine, configs);
+
+        // Presenting a frame paces a window (vsync). Without one, frames run as fast as they're
+        // drawn, except while only automation clients drive the run.
+        let frame_time = (headless_run == Some(HeadlessRun::Automation)).then_some(HEADLESS_AUTOMATION_FRAME_TIME);
+        let mut next_frame = Instant::now();
 
         while game.is_running() {
             game.update();
+
+            if let Some(frame_time) = frame_time {
+                next_frame += frame_time;
+                let now = Instant::now();
+                if next_frame > now {
+                    std::thread::sleep(next_frame - now);
+                } else {
+                    next_frame = now; // Running late: don't rush to catch up.
+                }
+            }
         }
 
         game.finish_run();
@@ -44,7 +64,7 @@ impl Runner for DesktopRunner {
 }
 
 impl DesktopRunner {
-    fn start<GameLoop: RunLoop + 'static>() -> (&'static mut Engine, &'static GameLoop::Configs) {
+    fn start<GameLoop: RunLoop + 'static>() -> (&'static mut Engine, &'static GameLoop::Configs, Option<HeadlessRun>) {
         let start_engine_timer = PerfTimer::begin();
 
         // Early initialization:
@@ -53,6 +73,9 @@ impl DesktopRunner {
 
         // After platform::initialize(), which decides where log output goes.
         cli::initialize(GameLoop::cli_options(), GameLoop::cli_options_not_recorded());
+
+        // Before anything opens: a run without a window needs something to drive it.
+        let headless_run = cli::headless_run(GameLoop::cli_run_modes());
 
         paths::set_working_directory(paths::base_path());
 
@@ -66,14 +89,33 @@ impl DesktopRunner {
 
         // Wgpu only runs on Winit, so --render-api Wgpu alone picks Winit too.
         let render_api_option = cli::render_api();
-        let app_api = match (cli::app_api(), render_api_option) {
+        let mut app_api = match (cli::app_api(), render_api_option) {
             (Some(app_api), _) => app_api,
             (None, Some(RenderApi::Wgpu)) => ApplicationApi::Winit,
             (None, _) => engine_configs.app_api,
         };
         let mut render_api = render_api_option.unwrap_or(engine_configs.render_api);
+        let mut content_scale = engine_configs.content_scale;
 
-        if app_api == ApplicationApi::Glfw && render_api != RenderApi::OpenGl {
+        if headless_run.is_some() {
+            if let Some(app_api) = cli::app_api() {
+                log::info!(log::channel!("engine"), "--headless: ignoring --app-api {app_api}.");
+            }
+            app_api = ApplicationApi::Headless;
+
+            if render_api == RenderApi::OpenGl {
+                cli::fail("--headless doesn't render with OpenGL yet: add --render-api Wgpu.");
+            }
+
+            // No display to take the scale from: a replay's recorded scale, else the configs', else 1.
+            let scale = cli::replay_content_scale().unwrap_or(match engine_configs.content_scale {
+                ApplicationContentScale::Custom(scale) => scale,
+                ApplicationContentScale::System => 1.0,
+            });
+            content_scale = ApplicationContentScale::Custom(scale);
+
+            log::info!(log::channel!("engine"), "Running headless: no window and no sound, rendering with {render_api}.");
+        } else if app_api == ApplicationApi::Glfw && render_api != RenderApi::OpenGl {
             log::warning!(log::channel!("engine"), "Glfw is only compatible OpenGl. Setting render backend to OpenGl.");
             render_api = RenderApi::OpenGl;
         }
@@ -85,7 +127,7 @@ impl DesktopRunner {
             window_title: &engine_configs.window_title,
             window_size: cli::window_size().unwrap_or(engine_configs.window_size),
             window_mode: engine_configs.window_mode,
-            content_scale: engine_configs.content_scale,
+            content_scale,
             resizable_window: engine_configs.resizable_window,
             confine_cursor: engine_configs.confine_cursor_to_window,
         });
@@ -99,6 +141,7 @@ impl DesktopRunner {
             viewport_size: app.window_size(),
             framebuffer_size: app.framebuffer_size(),
             app_context: app.app_context(),
+            headless: app.is_headless(),
             ..Default::default()
         });
         log::info!(log::channel!("engine"), "RenderSystem initialized.");
@@ -108,6 +151,6 @@ impl DesktopRunner {
         let start_engine_time_ms = start_engine_timer.end();
         log::info!(log::channel!("engine"), "Engine running. Startup took: {:.1}ms", start_engine_time_ms);
 
-        (engine, configs)
+        (engine, configs, headless_run)
     }
 }

@@ -13,6 +13,9 @@ pub(crate) enum InputSystemBackendImpl {
 
     #[cfg(feature = "desktop")]
     Glfw(super::glfw::GlfwInputSystemBackend),
+
+    #[cfg(feature = "desktop")]
+    Headless(super::headless::HeadlessInputSystemBackend),
 }
 
 // ----------------------------------------------

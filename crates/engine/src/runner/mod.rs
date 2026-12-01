@@ -59,6 +59,12 @@ pub trait RunLoop: Sized {
     fn cli_options_not_recorded() -> &'static [&'static str] {
         &[]
     }
+
+    // Names of run loop options that drive a run to its end on their own, such as a script: a run
+    // without a window (--headless) needs one of these, or the engine's own (see cli::HeadlessRun).
+    fn cli_run_modes() -> &'static [&'static str] {
+        &[]
+    }
 }
 
 // ----------------------------------------------

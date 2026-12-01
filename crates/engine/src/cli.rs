@@ -58,6 +58,13 @@ pub const ENGINE_CLI_OPTIONS: &[CliOption] = &[
                unless --app-api says otherwise. Desktop only.",
     },
     CliOption {
+        name: "headless",
+        value_name: None,
+        help: "Run without a window and without sound, drawing every frame offscreen so screenshots still work. \
+               Needs something to drive the run: --script, --replay, --screenshot-after-frames, \
+               --smoke-test-saves or --automation. Desktop only (OpenGL on MacOS; Wgpu anywhere).",
+    },
+    CliOption {
         name: "default-configs",
         value_name: None,
         help: "Run with the default configs from assets/configs, leaving out the user configs that the settings \
@@ -104,8 +111,13 @@ pub const ENGINE_CLI_OPTIONS: &[CliOption] = &[
 // Engine options a recording leaves out (see recording_args). --screenshot-after-frames quits once
 // its PNG is written, which takes a varying number of frames; the recording's end says when the
 // run ended.
+//
+// --headless isn't recorded either, so a recording replays in a window or headless alike.
 const ENGINE_OPTIONS_NOT_RECORDED: &[&str] =
-    &["help", "record", "replay", "automation", "screenshot-after-frames", "screenshot-out", "screenshot-no-ui"];
+    &["help", "record", "replay", "automation", "screenshot-after-frames", "screenshot-out", "screenshot-no-ui", "headless"];
+
+// Engine options that drive a run to its end on their own, without a person (see HeadlessRun).
+const ENGINE_RUN_MODES: &[&str] = &["replay", "screenshot-after-frames"];
 
 // ----------------------------------------------
 // CommandLine
@@ -206,6 +218,40 @@ impl CommandLine {
     pub fn log_usage(&self) {
         log_usage(self.known_options.iter().copied());
     }
+
+    // How a --headless run is driven (None without --headless), given the run loop's options that
+    // drive a run to its end on their own (RunLoop::cli_run_modes). An error if nothing drives it:
+    // with no window to close, it would run unseen until killed.
+    pub fn headless_run(&self, run_loop_modes: &[&str]) -> Result<Option<HeadlessRun>, String> {
+        if !self.has("headless") {
+            return Ok(None);
+        }
+
+        let run_modes = ENGINE_RUN_MODES.iter().chain(run_loop_modes);
+
+        if run_modes.clone().any(|mode| self.has(mode)) {
+            Ok(Some(HeadlessRun::SelfDriving))
+        } else if self.has("automation") {
+            Ok(Some(HeadlessRun::Automation))
+        } else {
+            let options = run_modes.map(|mode| format!("--{mode}")).collect::<Vec<_>>().join(", ");
+            Err(format!(
+                "--headless opens no window, so it needs something to drive the run and end it: {options} or --automation."
+            ))
+        }
+    }
+}
+
+// How a run without a window (--headless) is driven, which sets its pace.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum HeadlessRun {
+    // A script, a replay, a screenshot or the save smoke test runs it to its end on its own: frames
+    // run as fast as they're drawn.
+    SelfDriving,
+
+    // Only automation clients drive it (--automation alone, as hb-ctl launches it): frames are paced
+    // as a window's would be, so game time doesn't race ahead between the clients' commands.
+    Automation,
 }
 
 fn log_usage<'a>(options: impl Iterator<Item = &'a CliOption>) {
@@ -397,6 +443,25 @@ pub fn render_api() -> Option<RenderApi> {
     }
 }
 
+// `--headless`: no window and no sound.
+pub fn headless() -> bool {
+    get().has("headless")
+}
+
+// How a --headless run is driven (None without it). `run_loop_modes` are the run loop's options
+// that drive a run on their own (RunLoop::cli_run_modes). Exits with status 2 if nothing drives it.
+pub fn headless_run(run_loop_modes: &[&str]) -> Option<HeadlessRun> {
+    get().headless_run(run_loop_modes).unwrap_or_else(|err| fail(&err))
+}
+
+// The content scale `--replay`'s recording was made at, if replaying. A run without a window takes
+// it, so the UI is laid out as it was recorded.
+pub fn replay_content_scale() -> Option<f32> {
+    let replay = REPLAY.lock().unwrap();
+    let scale = replay.as_ref()?.header().content_scale[0];
+    (scale > 0.0 && scale.is_finite()).then_some(scale)
+}
+
 pub struct OneShotScreenshotOptions {
     pub after_frames: u64,
     pub path: PathBuf,
@@ -535,6 +600,39 @@ mod tests {
     fn test_non_option_arguments_are_ignored() {
         let cli = parse(&["-psn_0_12345", "--flag"]).unwrap();
         assert!(cli.has("flag"));
+    }
+
+    #[test]
+    fn test_headless_run() {
+        const OPTIONS: &[CliOption] = &[
+            CliOption { name: "headless", value_name: None, help: "" },
+            CliOption { name: "automation", value_name: Some("[PORT]"), help: "" },
+            CliOption { name: "replay", value_name: Some("FILE"), help: "" },
+            CliOption { name: "screenshot-after-frames", value_name: Some("N"), help: "" },
+            CliOption { name: "script", value_name: Some("FILE"), help: "" },
+            CliOption { name: "map", value_name: Some("MAP"), help: "" },
+        ];
+        let run_loop_modes = &["script"];
+        let headless_run = |args: &[&str]| {
+            CommandLine::parse(args.iter().map(|arg| arg.to_string()), &[OPTIONS]).unwrap().headless_run(run_loop_modes)
+        };
+
+        assert_eq!(headless_run(&["--map", "preset:2"]), Ok(None));
+        assert_eq!(headless_run(&["--headless", "--script", "a.jsonl"]), Ok(Some(HeadlessRun::SelfDriving)));
+        assert_eq!(headless_run(&["--headless", "--replay", "a.jsonl"]), Ok(Some(HeadlessRun::SelfDriving)));
+        assert_eq!(headless_run(&["--headless", "--screenshot-after-frames=5"]), Ok(Some(HeadlessRun::SelfDriving)));
+        assert_eq!(headless_run(&["--headless", "--automation=0"]), Ok(Some(HeadlessRun::Automation)));
+
+        // A script with automation still runs to its end on its own.
+        assert_eq!(headless_run(&["--headless", "--automation", "--script", "a.jsonl"]), Ok(Some(HeadlessRun::SelfDriving)));
+
+        let err = headless_run(&["--headless", "--map", "preset:2"]).unwrap_err();
+        assert!(err.contains("--script") && err.contains("--replay") && err.contains("--automation"), "{err}");
+    }
+
+    #[test]
+    fn test_headless_is_not_recorded() {
+        assert!(ENGINE_OPTIONS_NOT_RECORDED.contains(&"headless"));
     }
 
     #[test]

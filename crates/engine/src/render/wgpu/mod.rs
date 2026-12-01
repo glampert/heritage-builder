@@ -34,6 +34,68 @@ struct ShaderUniforms {
 }
 
 // ----------------------------------------------
+// Presentation
+// ----------------------------------------------
+
+// Where each frame ends up: the window's surface, presented every frame, or (headless) a
+// framebuffer-sized texture that nothing shows, which captures read like the surface.
+enum Presentation {
+    Surface {
+        surface: wgpu::Surface<'static>,
+        config: wgpu::SurfaceConfiguration,
+    },
+
+    #[cfg(feature = "desktop")]
+    Offscreen(OffscreenScreen),
+}
+
+impl Presentation {
+    fn surface(&self) -> Option<&wgpu::Surface<'static>> {
+        match self {
+            Self::Surface { surface, .. } => Some(surface),
+
+            #[cfg(feature = "desktop")]
+            Self::Offscreen(_) => None,
+        }
+    }
+}
+
+// The headless stand-in for the window's surface.
+#[cfg(feature = "desktop")]
+struct OffscreenScreen {
+    texture: wgpu::Texture,
+    view: wgpu::TextureView,
+
+    // The last frame's work. Nothing paces a headless run as presenting does, so each frame waits
+    // for the one before it to finish, rather than queueing frames on the GPU without limit.
+    last_submission: Option<wgpu::SubmissionIndex>,
+}
+
+#[cfg(feature = "desktop")]
+impl OffscreenScreen {
+    fn new(device: &wgpu::Device, size: Size, format: wgpu::TextureFormat) -> Self {
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("offscreen_screen"),
+            size: wgpu::Extent3d { width: size.width as u32, height: size.height as u32, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        Self { texture, view, last_submission: None }
+    }
+}
+
+// The texture a frame is drawn into: the surface's for the frame, or the offscreen screen's.
+struct FrameScreen {
+    view: wgpu::TextureView,
+    surface_texture: Option<wgpu::SurfaceTexture>, // Presented once the frame is submitted.
+}
+
+// ----------------------------------------------
 // WgpuSystemState
 // ----------------------------------------------
 
@@ -42,9 +104,8 @@ struct WgpuSystemState {
     // Core wgpu state.
     device: wgpu::Device,
     queue: wgpu::Queue,
-    surface: wgpu::Surface<'static>,
-    surface_config: wgpu::SurfaceConfiguration,
-    surface_format: wgpu::TextureFormat,
+    presentation: Presentation,
+    screen_format: wgpu::TextureFormat, // The surface's, or the offscreen screen's.
 
     // Render pipelines.
     sprites_pipeline: wgpu::RenderPipeline,
@@ -87,13 +148,28 @@ struct WgpuSystemState {
 }
 
 impl WgpuSystemState {
+    // The texture to draw this frame into. A surface whose texture is outdated or lost is
+    // configured again first. None if there's none to draw to this frame (the window hidden).
+    fn acquire_screen(&mut self) -> Option<FrameScreen> {
+        match &self.presentation {
+            Presentation::Surface { .. } => {
+                let surface_texture = self.acquire_surface_texture()?;
+                let view = surface_texture.texture.create_view(&wgpu::TextureViewDescriptor::default());
+                Some(FrameScreen { view, surface_texture: Some(surface_texture) })
+            }
+
+            #[cfg(feature = "desktop")]
+            Presentation::Offscreen(screen) => Some(FrameScreen { view: screen.view.clone(), surface_texture: None }),
+        }
+    }
+
     // This frame's surface texture, the surface configured again first if it's outdated or lost;
     // None if there's none to draw to this frame.
     fn acquire_surface_texture(&mut self) -> Option<wgpu::SurfaceTexture> {
-        let current = match self.surface.get_current_texture() {
+        let current = match self.presentation.surface()?.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                 self.reconfigure_surface();
-                self.surface.get_current_texture()
+                self.presentation.surface()?.get_current_texture()
             }
             current => current,
         };
@@ -110,10 +186,41 @@ impl WgpuSystemState {
         }
     }
 
+    // Sizes the surface or the offscreen screen to the framebuffer.
     fn reconfigure_surface(&mut self) {
-        self.surface_config.width = self.framebuffer_size.width as u32;
-        self.surface_config.height = self.framebuffer_size.height as u32;
-        self.surface.configure(&self.device, &self.surface_config);
+        match &mut self.presentation {
+            Presentation::Surface { surface, config } => {
+                config.width = self.framebuffer_size.width as u32;
+                config.height = self.framebuffer_size.height as u32;
+                surface.configure(&self.device, config);
+            }
+
+            #[cfg(feature = "desktop")]
+            Presentation::Offscreen(screen) => {
+                let size = screen.texture.size();
+                if size.width != self.framebuffer_size.width as u32 || size.height != self.framebuffer_size.height as u32 {
+                    *screen = OffscreenScreen::new(&self.device, self.framebuffer_size, self.screen_format);
+                }
+            }
+        }
+    }
+
+    // Presents the frame just submitted, or (headless) waits for the frame before it to finish.
+    fn present(&mut self, frame_screen: FrameScreen, submission: wgpu::SubmissionIndex) {
+        if let Some(surface_texture) = frame_screen.surface_texture {
+            self.queue.present(surface_texture);
+        }
+
+        #[cfg(feature = "desktop")]
+        if let Presentation::Offscreen(screen) = &mut self.presentation
+            && let Some(previous) = screen.last_submission.replace(submission)
+            && let Err(err) = self.device.poll(wgpu::PollType::Wait { submission_index: Some(previous), timeout: None })
+        {
+            log::error!(log::channel!("render"), "Wgpu device poll failed: {err}");
+        }
+
+        #[cfg(not(feature = "desktop"))]
+        let _ = submission;
     }
 
     fn set_viewport_size(&mut self, new_size: Size) {
@@ -133,7 +240,7 @@ impl WgpuSystemState {
             let rt_size = vp.max(new_size);
             if self.offscreen_render_target.needs_resize(rt_size) {
                 self.offscreen_render_target =
-                    RenderTarget::new(&self.device, rt_size, self.surface_format, &self.blit_texture_layout);
+                    RenderTarget::new(&self.device, rt_size, self.screen_format, &self.blit_texture_layout);
             }
         }
     }
@@ -232,7 +339,7 @@ impl WgpuSystemState {
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
-            format: self.surface_format,
+            format: self.screen_format,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
         });
@@ -277,7 +384,7 @@ impl WgpuSystemState {
             size,
             scale: capture::content_scale(size, self.viewport),
             padded_row_bytes: padded_row_bytes as usize,
-            swap_red_blue: is_bgra_format(self.surface_format),
+            swap_red_blue: is_bgra_format(self.screen_format),
             _texture: texture,
             buffer,
             map_result: Arc::new(Mutex::new(None)),
@@ -370,6 +477,19 @@ fn is_bgra_format(format: wgpu::TextureFormat) -> bool {
     format.remove_srgb_suffix() == wgpu::TextureFormat::Bgra8Unorm
 }
 
+#[cfg(feature = "desktop")]
+fn log_adapter_info(adapter: &wgpu::Adapter) {
+    let info = adapter.get_info();
+    log::info!(log::channel!("render"), "Wgpu Adapter Info:");
+    log::info!(log::channel!("render"), " - Name: {}", info.name);
+    log::info!(log::channel!("render"), " - Backend: {:?}", info.backend);
+    log::info!(log::channel!("render"), " - Device Type: {:?}", info.device_type);
+
+    if !info.driver.is_empty() || !info.driver_info.is_empty() {
+        log::info!(log::channel!("render"), " - Driver: {} {}", info.driver, info.driver_info);
+    }
+}
+
 // ----------------------------------------------
 // WgpuInitResources
 // ----------------------------------------------
@@ -430,17 +550,7 @@ impl WgpuRenderSystemBackend {
         }))
         .expect("Failed to find a suitable GPU adapter!");
 
-        log::info!(log::channel!("render"), "Wgpu Adapter Info:");
-        {
-            let info = adapter.get_info();
-            log::info!(log::channel!("render"), " - Name: {}", info.name);
-            log::info!(log::channel!("render"), " - Backend: {:?}", info.backend);
-            log::info!(log::channel!("render"), " - Device Type: {:?}", info.device_type);
-
-            if !info.driver.is_empty() || !info.driver_info.is_empty() {
-                log::info!(log::channel!("render"), " - Driver: {} {}", info.driver, info.driver_info);
-            }
-        }
+        log_adapter_info(&adapter);
 
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("heritage_builder_device"),
@@ -473,6 +583,72 @@ impl WgpuRenderSystemBackend {
         Self::from_resources(resources, params.viewport_size, params.framebuffer_size, params.clear_color)
     }
 
+    // Desktop, headless (--headless): no window and no surface. Frames are drawn into a
+    // framebuffer-sized texture that nothing shows, which captures read as they read the surface.
+    #[cfg(feature = "desktop")]
+    pub fn new_headless(params: &super::RenderSystemInitParams) -> Self {
+        debug_assert!(params.render_api == super::RenderApi::Wgpu);
+        debug_assert!(params.viewport_size.is_valid());
+        debug_assert!(params.framebuffer_size.is_valid());
+
+        log::info!(log::channel!("render"), "--- Render Backend: Wgpu (headless) ---");
+
+        // WGPU_BACKEND and the other WGPU_* variables can pick the backend, e.g. a software one.
+        let instance = wgpu::Instance::new(
+            wgpu::InstanceDescriptor {
+                backends: wgpu::Backends::all(),
+                ..wgpu::InstanceDescriptor::new_without_display_handle()
+            }
+            .with_env(),
+        );
+
+        let request_adapter = |force_fallback_adapter| {
+            pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+                power_preference: wgpu::PowerPreference::HighPerformance,
+                compatible_surface: None,
+                force_fallback_adapter,
+                apply_limit_buckets: false,
+            }))
+        };
+
+        // A machine without a GPU may still have a software adapter.
+        let adapter = request_adapter(false)
+            .or_else(|_| request_adapter(true))
+            .unwrap_or_else(|err| panic!("Failed to find a GPU adapter for headless rendering: {err}"));
+
+        log_adapter_info(&adapter);
+
+        // A software adapter may lack ADDRESS_MODE_CLAMP_TO_BORDER (textures fall back to ClampToEdge).
+        let required_features = adapter.features() & wgpu::Features::ADDRESS_MODE_CLAMP_TO_BORDER;
+        if required_features.is_empty() {
+            log::warning!(
+                log::channel!("render"),
+                "ADDRESS_MODE_CLAMP_TO_BORDER not available, using ClampToEdge fallback."
+            );
+        }
+
+        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("heritage_builder_device"),
+            required_features,
+            ..Default::default()
+        }))
+        .expect("Failed to create Wgpu device!");
+
+        // Non-sRGB, as the surface is, and RGBA, so captures need no swizzle.
+        let screen_format = wgpu::TextureFormat::Rgba8Unorm;
+        let screen = OffscreenScreen::new(&device, params.framebuffer_size, screen_format);
+
+        Self::from_parts(
+            device,
+            queue,
+            Presentation::Offscreen(screen),
+            screen_format,
+            params.viewport_size,
+            params.framebuffer_size,
+            params.clear_color,
+        )
+    }
+
     // Construct from pre-created Wgpu resources (used on Web/WASM after async GPU init).
     pub fn from_resources(
         wgpu_resources: WgpuInitResources,
@@ -480,10 +656,23 @@ impl WgpuRenderSystemBackend {
         framebuffer_size: Size,
         clear_color: Color,
     ) -> Self {
+        let WgpuInitResources { device, queue, surface, surface_config, surface_format } = wgpu_resources;
+        let presentation = Presentation::Surface { surface, config: surface_config };
+
+        Self::from_parts(device, queue, presentation, surface_format, viewport_size, framebuffer_size, clear_color)
+    }
+
+    fn from_parts(
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+        presentation: Presentation,
+        screen_format: wgpu::TextureFormat,
+        viewport_size: Size,
+        framebuffer_size: Size,
+        clear_color: Color,
+    ) -> Self {
         debug_assert!(viewport_size.is_valid());
         debug_assert!(framebuffer_size.is_valid());
-
-        let WgpuInitResources { device, queue, surface, surface_config, surface_format } = wgpu_resources;
 
         // Bind group layouts.
         let uniform_bind_group_layout = pipeline::create_uniform_bind_group_layout(&device);
@@ -493,15 +682,15 @@ impl WgpuRenderSystemBackend {
         // Pipelines.
         let sprites_pipeline = pipeline::create_sprites_pipeline(
             &device,
-            surface_format,
+            screen_format,
             &uniform_bind_group_layout,
             &texture_bind_group_layout,
         );
-        let lines_pipeline = pipeline::create_lines_pipeline(&device, surface_format, &uniform_bind_group_layout);
-        let points_pipeline = pipeline::create_points_pipeline(&device, surface_format, &uniform_bind_group_layout);
+        let lines_pipeline = pipeline::create_lines_pipeline(&device, screen_format, &uniform_bind_group_layout);
+        let points_pipeline = pipeline::create_points_pipeline(&device, screen_format, &uniform_bind_group_layout);
         let ui_pipeline =
-            pipeline::create_ui_pipeline(&device, surface_format, &uniform_bind_group_layout, &texture_bind_group_layout);
-        let blit_pipeline = pipeline::create_blit_pipeline(&device, surface_format, &blit_texture_layout);
+            pipeline::create_ui_pipeline(&device, screen_format, &uniform_bind_group_layout, &texture_bind_group_layout);
+        let blit_pipeline = pipeline::create_blit_pipeline(&device, screen_format, &blit_texture_layout);
 
         // Uniform buffer.
         let uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
@@ -519,7 +708,7 @@ impl WgpuRenderSystemBackend {
 
         // Offscreen render target.
         let rt_size = viewport_size.max(framebuffer_size);
-        let offscreen_render_target = RenderTarget::new(&device, rt_size, surface_format, &blit_texture_layout);
+        let offscreen_render_target = RenderTarget::new(&device, rt_size, screen_format, &blit_texture_layout);
 
         // GPU buffers.
         let sprites_gpu = GpuVertexIndexBuffers::new(
@@ -548,21 +737,20 @@ impl WgpuRenderSystemBackend {
         );
 
         log::info!(log::channel!("render"), "Wgpu initialized.");
-        log::info!(log::channel!("render"), " - Surface format: {:?}", surface_format);
+        log::info!(log::channel!("render"), " - Screen format: {:?}", screen_format);
         log::info!(log::channel!("render"), " - Offscreen RT: {}", rt_size);
         log::info!(log::channel!("render"), " - Viewport: {}, Framebuffer: {}", viewport_size, framebuffer_size);
 
         // Colors are blended as stored, like OpenGL does. An sRGB surface would blend in linear space.
-        if surface_format.is_srgb() {
+        if screen_format.is_srgb() {
             log::warning!(log::channel!("render"), "No non-sRGB surface format available: colors will blend differently.");
         }
 
         let s = Box::new(WgpuSystemState {
             device,
             queue,
-            surface,
-            surface_config,
-            surface_format,
+            presentation,
+            screen_format,
 
             sprites_pipeline,
             lines_pipeline,
@@ -656,9 +844,10 @@ impl RenderSystemBackend for WgpuRenderSystemBackend {
         s.points_gpu.upload(&s.device, &s.queue, s.points_batch.vertices(), s.points_batch.indices());
         s.ui_gpu.upload(&s.device, &s.queue, ui_draw_data.vertices(), ui_draw_data.indices());
 
-        // Acquire surface texture. Without one (the window hidden, or a timeout) the frame is
-        // skipped: nothing is drawn, and pending captures wait for the next frame.
-        let Some(output) = s.acquire_surface_texture() else {
+        // Acquire the screen: the surface's texture, or the offscreen screen. Without one (the window
+        // hidden, or a timeout) the frame is skipped: nothing is drawn, and pending captures wait
+        // for the next frame.
+        let Some(frame_screen) = s.acquire_screen() else {
             s.sprites_batch.clear();
             s.lines_batch.clear();
             s.points_batch.clear();
@@ -666,7 +855,7 @@ impl RenderSystemBackend for WgpuRenderSystemBackend {
             s.stats.render_submit_time_ms = render_submit_timer.end();
             return s.stats;
         };
-        let surface_view = output.texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let screen_view = frame_screen.view.clone();
 
         let mut encoder = s.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame_encoder") });
 
@@ -725,11 +914,11 @@ impl RenderSystemBackend for WgpuRenderSystemBackend {
             }
         }
 
-        // ---- Pass 2: Blit offscreen RT to surface ----
-        s.stats.draw_calls += s.encode_blit_pass(&mut encoder, &surface_view);
+        // ---- Pass 2: Blit offscreen RT to the screen ----
+        s.stats.draw_calls += s.encode_blit_pass(&mut encoder, &screen_view);
 
-        // ---- Pass 3: UI on top of surface ----
-        s.stats.draw_calls += s.encode_ui_pass(&mut encoder, &surface_view, tex_cache, ui_draw_data);
+        // ---- Pass 3: UI on top of the screen ----
+        s.stats.draw_calls += s.encode_ui_pass(&mut encoder, &screen_view, tex_cache, ui_draw_data);
         s.stats.triangles_drawn += ui_draw_data.triangle_count();
 
         // ---- Frame captures: draw passes 2 and 3 again into capture textures ----
@@ -737,7 +926,7 @@ impl RenderSystemBackend for WgpuRenderSystemBackend {
         let mut readbacks: ArrayVec<CaptureReadback, 2> = ArrayVec::new();
 
         if !pending_captures.is_empty() {
-            if capture_format_is_supported(s.surface_format) {
+            if capture_format_is_supported(s.screen_format) {
                 if !pending_captures.scene.is_empty() {
                     readbacks.push(s.encode_capture(&mut encoder, tex_cache, None, pending_captures.scene));
                 }
@@ -745,15 +934,15 @@ impl RenderSystemBackend for WgpuRenderSystemBackend {
                     readbacks.push(s.encode_capture(&mut encoder, tex_cache, Some(ui_draw_data), pending_captures.with_ui));
                 }
             } else {
-                let error = format!("Frame capture doesn't support the surface format {:?}.", s.surface_format);
+                let error = format!("Frame capture doesn't support the screen format {:?}.", s.screen_format);
                 captures.finish(&pending_captures.scene, Err(error.clone()));
                 captures.finish(&pending_captures.with_ui, Err(error));
             }
         }
 
         // Submit and present.
-        s.queue.submit(std::iter::once(encoder.finish()));
-        s.queue.present(output);
+        let submission = s.queue.submit(std::iter::once(encoder.finish()));
+        s.present(frame_screen, submission);
 
         // Buffers can be mapped only once the copies into them are submitted.
         for readback in readbacks {

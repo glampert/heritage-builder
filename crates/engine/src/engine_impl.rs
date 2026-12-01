@@ -518,7 +518,12 @@ impl Engine {
         let ui_system = UiSystem::new();
         log::info!(log::channel!("engine"), "UiSystem initialized.");
 
-        let sound_system = SoundSystem::new(configs.sound_settings);
+        // A run without a window plays nothing and opens no audio device.
+        let sound_system = if app.is_headless() {
+            SoundSystem::silent(configs.sound_settings)
+        } else {
+            SoundSystem::new(configs.sound_settings)
+        };
         crate::ui::sound::initialize();
         log::info!(log::channel!("engine"), "SoundSystem initialized.");
 
@@ -647,8 +652,9 @@ impl Engine {
             Some(end) => log::info!(channel, "Replaying {} ({} frames).", replay.path().display(), end.frames),
             None => log::warning!(
                 channel,
-                "Replaying {}. It has no end line: the recorded run crashed or was killed. The input comes back to you after its last frame.",
-                replay.path().display()
+                "Replaying {}. It has no end line: the recorded run crashed or was killed. The input comes back to you after its last frame{}.",
+                replay.path().display(),
+                if self.app.is_headless() { " (headless: the run ends there, with status 1)" } else { "" }
             ),
         }
 
@@ -691,8 +697,20 @@ impl Engine {
             return Some(real_events);
         }
 
-        // A recording without an end line: after its last frame, the input comes back.
+        // A recording without an end line: after its last frame, the input comes back. Without a
+        // window there's no one to give it to, so unless automation clients drive the run, it ends:
+        // the recorded run didn't end, so the replay can't match it.
         if replay.end().is_none() && replay.last_frame().is_none_or(|last_frame| frame > last_frame) {
+            if self.app.is_headless() && !self.has_automation_server() {
+                log::error!(
+                    channel,
+                    "Replay done at frame {frame}, where the recording ends without an end line: quitting."
+                );
+                self.stop_replay();
+                self.request_exit(1);
+                return Some(real_events);
+            }
+
             log::warning!(channel, "Replay done at frame {frame}, where the recording ends. The input is yours.");
             self.stop_replay();
             return Some(real_events);
@@ -760,6 +778,15 @@ impl Engine {
 
         self.replay = Some(replay);
         Some(events)
+    }
+
+    #[inline]
+    fn has_automation_server(&self) -> bool {
+        #[cfg(feature = "desktop")]
+        return self.automation_server.is_some();
+
+        #[cfg(not(feature = "desktop"))]
+        false
     }
 
     // Gives the input back to the real devices.

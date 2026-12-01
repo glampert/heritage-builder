@@ -171,6 +171,10 @@ impl RunLoop for GameLoop {
         launch::GAME_CLI_OPTIONS_NOT_RECORDED
     }
 
+    fn cli_run_modes() -> &'static [&'static str] {
+        launch::GAME_CLI_RUN_MODES
+    }
+
     fn start(engine: &'static mut Engine, configs: &'static Self::Configs) -> &'static mut Self {
         log::info!(log::channel!("game"), "--- GameLoop Initialization ---");
 

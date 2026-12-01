@@ -132,6 +132,10 @@ pub struct RenderSystemInitParams<'a> {
     pub tex_cache_initial_capacity: usize,
     pub app_context: Option<&'a dyn std::any::Any>, // Arc<winit::window::Window> for desktop Winit.
 
+    // No window (--headless): frames are drawn into an offscreen screen that captures read.
+    #[cfg(feature = "desktop")]
+    pub headless: bool,
+
     // On web builds the Wgpu context is crated asynchronously by the WebRunner.
     #[cfg(feature = "web")]
     pub wgpu_resources: Option<wgpu::WgpuInitResources>,
@@ -147,6 +151,9 @@ impl Default for RenderSystemInitParams<'_> {
             texture_settings: texture::TextureSettings::default(),
             tex_cache_initial_capacity: 128, // Hint only, can grow.
             app_context: None,
+
+            #[cfg(feature = "desktop")]
+            headless: false,
 
             #[cfg(feature = "web")]
             wgpu_resources: None,
@@ -181,6 +188,9 @@ impl RenderSystem {
         let mut render_system = RcMut::new_cyclic(|render_system| {
             #[cfg(feature = "desktop")]
             let backend = match params.render_api {
+                RenderApi::Wgpu if params.headless => {
+                    RenderSystemBackendImpl::from(wgpu::WgpuRenderSystemBackend::new_headless(&params))
+                }
                 RenderApi::Wgpu => RenderSystemBackendImpl::from(wgpu::WgpuRenderSystemBackend::new(&params)),
                 RenderApi::OpenGl => RenderSystemBackendImpl::from(opengl::OpenGlRenderSystemBackend::new(&params)),
             };
