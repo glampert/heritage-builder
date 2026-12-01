@@ -17,6 +17,8 @@ All three run the same commands with the same JSON parameters and results.
 
 ## Start a game
 
+**Local tests always run headless** (`--headless`): no window on the person's desktop. hb-ctl and MCP do it by default; add it yourself when you run the game binary or `cargo run`, for scripts, replays and screenshots alike. Open a window only when the person asks to watch or the check needs one. CI is the exception: its runs keep the window (under Xvfb), so leave `--headless` out of `.github/workflows/ci.yml`.
+
 - MCP: `game_launch` with `args`, e.g. `["--map", "preset:2", "--fixed-dt", "0.016667"]`. It builds the game first (slow the first time). `game_connect` attaches to one already running with `--automation`.
 - Bash: `cargo run -q -p hb-ctl -- launch --map preset:2 --fixed-dt 0.016667`. It prints the pid, port and log file (`logs/game-<pid>.log`).
 - Both start the game headless: no window and no sound, so look at it with `screenshot`. Pass `window: true` (MCP) or `--window` (hb-ctl) to open a window, e.g. for the person to watch. A headless game runs until it's told to `quit`.
@@ -58,7 +60,7 @@ To test what a player sees, drive the menus and the map with the simulated mouse
 cargo run -p HeritageBuilder -- --headless --fresh-profile --script crates/game/tests/scenarios/smoke.jsonl 2>/dev/null
 ```
 
-`--headless` runs it without a window and without sound, faster than in a window; leave it out to watch. OpenGL renders headless on MacOS only: elsewhere add `--render-api Wgpu`. One command per line (`{"method": ..., "params": {...}}` or `name key=value ...`), `#` comments. Prints a JSON result line per command and a summary; exits 0 if all succeeded, 1 if not, 2 if the file is invalid. Logs go to stderr. Examples: `crates/game/tests/scenarios/`.
+`--headless` runs it without a window and without sound, faster than in a window; always pass it locally, and leave it out only when the person wants to watch. OpenGL renders headless on MacOS only: elsewhere add `--render-api Wgpu`. One command per line (`{"method": ..., "params": {...}}` or `name key=value ...`), `#` comments. Prints a JSON result line per command and a summary; exits 0 if all succeeded, 1 if not, 2 if the file is invalid. Logs go to stderr. Examples: `crates/game/tests/scenarios/`.
 
 ## Gotchas
 
