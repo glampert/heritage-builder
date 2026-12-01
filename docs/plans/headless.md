@@ -1,6 +1,6 @@
 # Headless run mode (`--headless`)
 
-**Status (2026-12-01): done, on the `headless` branch (a child of `claude`).** `--headless` runs the desktop game without a window, sound or real input, for test automation. Every frame is still drawn, into an offscreen screen, so screenshots, `assert.image` and save thumbnails work as in a window. Batches of scenarios no longer open a window each, and they run faster, since no frame waits for the display. AGENTS.md's "Headless runs" section is the user guide. This file records the design, the decisions and what was verified.
+**Status (2026-12-02): done, merged into `claude`.** `--headless` runs the desktop game without a window, sound or real input, for test automation. Every frame is still drawn, into an offscreen screen, so screenshots, `assert.image` and save thumbnails work as in a window. Batches of scenarios no longer open a window each, and they run faster, since no frame waits for the display. AGENTS.md's "Headless runs" section is the user guide. This file records the design, the decisions and what was verified.
 
 ## Goals
 
