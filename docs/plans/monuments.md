@@ -1,0 +1,208 @@
+# Monuments and guilds
+
+**Status (2026-12-01): drafted, not started. Its open decisions wait for the user's answers or a go-ahead on their defaults.** This plan adds heritage monuments (GDD 5.15): large projects placed on a chosen site and built stage by stage, each stage taking materials the storage yards deliver and work from specialists the guilds send, drawn growing on the map, and giving the city lasting bonuses once finished. It is milestone MG of the roadmap's Phase 2 ([roadmap](roadmap.md#phase-2-outline)), after defence (D). It covers Campaign I's two monuments, the Temple of Learning (mission 7, four stages) and the Imperial Citadel (mission 10, five stages), and the carpenters' and masons' guilds that build them ([campaigns.md](../design/campaigns.md), I-7 and I-10). Kambara's and Tampadesa's monuments and guilds (sculptors, stone carvers, gilders) come with their campaigns, as data on what this plan builds.
+
+## How to resume this work
+
+- Work through the [phases](#phases) in order. Tick the checkboxes and add dated notes as tasks land.
+- The [open decisions](#open-decisions) each have a default. Proceed with the default unless the user has decided otherwise.
+- Follow [AGENTS.md](../../AGENTS.md): keep both targets compiling, run `cargo test --workspace` and the scenarios, keep the simulation deterministic (the simulation's RNG only, a fixed order), and bump the save version with a migration script when the saved layout changes.
+
+## Goals
+
+1. A mission offers a monument, and the player places it once, on open ground (or on the favourable site the mission marks), paying a small fee in gold. It starts as a laid-out site.
+2. A monument is built in stages, in order. Each stage needs its materials delivered to the site and a number of days' work from each kind of specialist it names.
+3. The storage yards deliver the materials: their runners carry loads from storage to the site, as they carry goods between stores today. Nothing is taken from storage at placement (GDD 5.1.1).
+4. Guilds (a carpenters' guild and a masons' guild for Campaign I) are buildings staffed from the labour pool that send their specialists to the site to work. Specialists are walkers: the player sees them walk there and work.
+5. The monument grows on the map stage by stage, with scaffolding over the stage being built.
+6. A finished stage, and the finished monument, matter: messages and a popup, lasting rating bonuses (Culture and Legitimacy), the patrons' favour, a stele line and the monument's place on the world map. A mission's goal can ask for the monument complete, or for certain stages (`MonumentComplete`).
+7. The player follows it all on the City book's Heritage page (its Monument tab, empty today), in the monument's inspector panel and in the HUD's goals.
+8. Everything is data: a monument's stages, materials, work, bonuses and art, a guild's specialty, so the later realms add theirs without code.
+
+## What exists today
+
+- **Construction sites** (M3, [construction.md](construction.md), `building/construction.rs`): a placed building pays its gold and materials at once and is a `ConstructionSite` on a timer (`ConstructionTier`: Instant, Decorative, Basic, Civic, Grand), drawn as `scaffold_NxN` by stage. Nothing is delivered to a site and no workers build it. The GDD keeps monuments out of this: their materials are delivered and their work is done by specialists.
+- **Deliveries:** producers' runners deliver goods to the nearest store that takes them (`UnitTaskDeliverToStorage`); a store's runner carries goods to another store or fetches from one by its orders (M11, `StorageBuilding::runner`, `runner_load` 8, `storage_reach` 40 road cells); markets', garrisons' and dockers' runners fetch from stores (`UnitTaskFetchFromStorage`). There's no errand that carries goods to a building that isn't a store.
+- **The builders' guild** (`BuildingKind::BuildersGuild`, M6): a service whose patrol resets collapse risk and mends walls and dykes. It isn't a monument guild, and stays as it is.
+- **Labour** (M11): workers handed out city-wide by sector priority; a building's sector comes from its tile's `TileSector`.
+- **Goals and the stele** (M9): `MissionGoal` has no monument goal (GDD 7's `MonumentComplete { id, stage }` is planned); a mission's stele line and its distinctions' lines are carved on the stele (`campaign::stele`).
+- **Ratings** (M9): per-realm driver files (`assets/configs/game/ratings/<realm>.json`); no monument driver. The GDD names finished monuments under Culture and Legitimacy.
+- **The City book's Heritage page:** its Monument tab is an empty card waiting for this (`menu/dialog/city_book/heritage.rs`). The mockups draw only the Festivals tab, so the Monument tab has no mockup.
+- **The world map:** `CityKind::Monument` markers exist (Campaigns II's and III's files list Suryagiri and the Gilded Stupa as the player's), and the minimap has a `Monument` landmark icon. Campaign I's file has no Temple of Learning or Citadel yet.
+- **Goods:** wood, bricks, roof tiles and metal exist; there's no stone, lacquer or gold leaf.
+- **Defence:** raiders go for stores, granaries, the tax office, the palace (a war party) and houses; the citadel (`BuildingKind::Citadel`) and governor's palace count for the city falling. Neither knows monuments.
+- **Art:** the Blender pipeline renders buildings up to 4 × 4 (the largest houses); nothing has stages of its own beyond the shared scaffolds.
+
+## Design
+
+### 1. Monument data
+
+One file per realm, `assets/configs/game/monuments/<realm>.json` (`monuments::MonumentConfigs`, loaded at boot after the campaigns and checked), as faith's and ratings' are:
+
+```json
+{
+  "monuments": [{
+    "id": "temple_of_learning",
+    "name": "monument.temple_of_learning",
+    "tile": "temple_of_learning",
+    "fee": 400,
+    "stages": [
+      { "id": "gate", "name": "monument.temple_of_learning.gate",
+        "materials": { "Wood": 60, "Stone": 40, "RoofTiles": 30 },
+        "work": { "carpenters": 30, "masons": 20 } },
+      { "id": "courtyards", "...": "..." },
+      { "id": "hall", "...": "..." },
+      { "id": "stele_garden", "...": "..." }
+    ],
+    "bonuses": { "culture": 10, "legitimacy": 6, "per_stage": { "culture": 2 }, "favour": { "patron": "all", "amount": 15 } },
+    "stele_line": "monument.temple_of_learning.stele",
+    "world_map": { "city": "temple_of_learning" }
+  }]
+}
+```
+
+- `work` is in specialist-days (a specialist working one calendar day on the site does one), by specialty id. Specialties are data too (`specialties`: an id, a name key and the unit config a specialist walks as), so a realm adds sculptors or gilders without code.
+- Names are Realm keys, a stage's description and the stele line Story keys. `MonumentConfigs::validate` checks the ids, the goods (each a construction material, at most `MAX_CONSTRUCTION_MATERIALS` a stage), the specialties, the keys and the tile.
+
+### 2. The monument on the map
+
+- A monument is a building of a new archetype, `MonumentBuilding` (`BuildingKind::Monument`), on one tile def per monument: its footprint (the Temple of Learning 6 × 6, the Citadel larger, Q6), a variation per stage (`stage_0` the laid-out ground to `stage_N` finished), and no workers of its own.
+- **Placing:** the build palette's Culture grid offers the monuments the game allows (Q12: a mission's `monuments` block names them; a custom game none, at first). Each is placed once a game, paying its `fee` in gold only. A mission may mark a favourable site (Q7): a rectangle of cells, shown while the monument is picked; elsewhere is refused (`TilePlacementErrReason::NotOnSite`).
+- **Its state** (saved): the stage under way, each stage's materials delivered, its work done per specialty, the specialists on site, and when each stage finished.
+- **Drawing:** its tile's variation is the last stage finished; the stage being built draws the scaffold overlay over its footprint (`TileFlags::UnderConstruction`, a monument stage frame). The renderer needs nothing new beyond footprints larger than 4 × 4 (Risks).
+- It isn't a construction site in M3's sense: it's operational from placement for deliveries and work, provides no service, holds no goods but its stage's materials, doesn't burn or collapse, and raiders don't go for it (Q8).
+
+### 3. Materials: deliveries from the storage yards
+
+- A stage's materials must all be on site before its specialists start work (Q2). The next stage's materials may be delivered while the current one is built, so the two overlap.
+- **Who carries them** (Q1): each staffed storage yard and granary within `storage_reach` of the site sends its runner, when it has no Empty or Get errand to run, with a load (`runner_load`) of a good the current or next stage still needs, the nearest store first. A new task, `UnitTaskDeliverToBuilding` (a sibling of `UnitTaskDeliverToStorage` that unloads into a monument's stage stock), takes it there. The goods leave storage as the load is taken, as any runner's do.
+- **Undo, demolish:** undoing a placement with nothing delivered refunds the fee; demolishing a monument (it asks first) gives nothing back (Q11).
+
+### 4. Guilds and specialists
+
+- **A guild** is a building of a new kind, `BuildingKind::Guild`, one per specialty (`carpenters_guild`, `masons_guild` for Campaign I), a 2 × 2 service with 4 to 8 workers in the Infrastructure sector (Q5) whose config names its `specialty` and `specialists` (how many it sends at most, 4, scaled by its staffing).
+- **Specialists** are walkers (`UnitConfigKey` per specialty: `Carpenter`, `Mason`; Blender art in eight directions). While a monument within the guild's reach has work of its specialty in a stage whose materials are on site, the guild sends its specialists there (`UnitTaskBuildMonument`): each walks to a free work spot on the site's edge, works a shift (`shift_days`, 5 calendar days) adding a specialist-day a day to his specialty's work, then walks home and rests before going again (Q4). The guild's panel lists them; the site's lists who's at work.
+- A stage finishes once every specialty's work is done; the next stage starts at once if its materials are there, or waits for them.
+- Specialists are the city's walkers: raiders can kill them, as any other (defence Q16: a resident and a worker lost).
+- `instant_construction` finishes a stage once its materials are on site; a custom game's fast construction scales the work needed (Q15).
+
+### 5. Finishing: bonuses, goals, the stele, the world map
+
+- **Each stage finished:** a message at the monument (`MessageKind::Construction`), its `per_stage` bonuses.
+- **The monument finished:** an event popup (its picture, the stages, the bonuses), the `bonuses`: rating drivers (a `monuments` driver in Culture and in each realm's fourth rating, reading the finished monuments' and stages' points, `DriverKind::Monuments`), a one-off favour for its patrons (`favour`), its `stele_line` carved after the mission's (as a distinction's), and its world map marker (`world_map.city`: a `CityKind::Monument` city of the campaign's file, shown as the player's once the profile records it finished).
+- **Goals:** `MissionGoal::MonumentComplete { id, stage }` (`stage` absent: every stage), read from the world stats (`WorldStats::monuments`); its goal line names the monument and the stage ("Temple of Learning: 3 of 4 stages"). A distinction can name it too (`{"Goal": ...}`).
+
+### 6. Goods: stone and the quarry
+
+- **Stone** (`ResourceKind::Stone`, a raw material in the storage yards), from a **quarry** (a producer in the Industry grid, 2 × 2, 4 to 8 workers) that stands beside rock outcrops (Q9: a rock prop or rubble within 2 cells, a tile def's `requires_rocks`). Thạch Lâm's karst valley (I-7's map B) has them; An Lạc (map A) imports stone or timber, as campaigns.md says.
+- Lacquer and gold leaf, the GDD's other monument materials, wait for the silk chain and Tampadesa's gilders: Campaign I's monuments take wood, bricks, roof tiles, stone and metal.
+
+### 7. The UI
+
+- **The Heritage page's Monument tab** (no mockup; the City book's style): the monument's name and site, its stages as a row of steps (done, under way, to come), the stage under way's materials (delivered of needed, a meter each) and work by specialty (done of needed, specialists at work now), what's still short and why ("No masons' guild in reach", "Stone: none in storage"), and the bonuses to come. Without a monument it says what the mission offers, or that it offers none.
+- **The inspector:** a monument's panel (its stage, materials and work, as the tab, and its specialists at work), a guild's (its specialists out and where), a specialist's (his guild, his shift).
+- **The HUD's goals** show the monument goal's line; the minimap draws the monument as a landmark (`LandmarkKind::Monument`) and the Sectors lens colours it as Culture.
+- **Messages:** a stage finished (a log line), waiting for materials or specialists for a month (a Warning, once), the monument finished (an event popup).
+
+### 8. Art (Blender)
+
+- The Temple of Learning in four cumulative stages (gate; courtyards; the hall; the stele garden), each a variation of its tile, plus `stage_0`, the laid-out ground; the Imperial Citadel in five (walls and moat, the gates, the flag tower, the throne hall, the gardens) and its `stage_0`.
+- The carpenters' and masons' guilds, the quarry, the carpenter and mason walkers in eight directions with a working animation, and the palette glyphs (ui-art) for the guilds, the quarry and the two monuments.
+- The monument scaffold overlay for the stage under way, drawn per stage over its part of the footprint, or one large scaffold (Q6).
+
+## Phases
+
+### Phase 0: Data, state and saves (medium)
+
+- [ ] `monuments::MonumentConfigs` and Đại Long's file with the Temple of Learning and the Imperial Citadel (placeholder numbers), its checks, the Realm and Story keys.
+- [ ] `ResourceKind::Stone` (goods plan's steps: no save bump), its group and storage.
+- [ ] `BuildingKind::Monument` and `Guild`; the `MonumentBuilding` archetype's state; the mission's `monuments` block (which monuments, an optional site); `MissionGoal::MonumentComplete`; `WorldStats::monuments`.
+- [ ] Save v25 and its migration script; the sample saves migrated.
+- [ ] `monuments.state` and `monuments.set` (a stage's delivered materials and work, the stage under way); a hidden test campaign `test_monument` on a sample map, with the Temple of Learning and a `MonumentComplete` goal.
+- [ ] Tests (`tests/monuments.rs`): the file and its checks, the goal, the state's save round trip.
+
+### Phase 1: The monument on the map (medium to large)
+
+- [ ] Placing it from the Culture grid, once a game, its fee, the favourable site and its refusal; undo and demolish.
+- [ ] Drawing it by its stage, the scaffold over the stage under way; footprints over 4 × 4 checked in the renderer (sorting, culling, picking, the minimap).
+- [ ] Blender art: the Temple of Learning's five variations and the scaffold; the palette glyph.
+- [ ] Tests and scenario: placing, the site refusal, the variation following the stage set by command.
+
+### Phase 2: Deliveries (medium)
+
+- [ ] `UnitTaskDeliverToBuilding`; storage yards' and granaries' runners carrying the current and next stage's materials, nearest store first, after their own errands.
+- [ ] The monument's panel: its stage, materials delivered of needed.
+- [ ] Stone and the quarry (its placement beside rocks, its art and glyph).
+- [ ] Tests and scenario: materials carried in from two yards, the next stage's delivered early, a quarry's stone reaching the site.
+
+### Phase 3: Guilds and specialists (large)
+
+- [ ] The guild buildings (carpenters', masons'), their configs, labour sector and art; the carpenter and mason walkers.
+- [ ] `UnitTaskBuildMonument`: sent while their specialty has work and the materials are on site; shifts, work spots, rest; a stage finishing and the next starting.
+- [ ] The guild's and specialist's panels; the monument's panel with work and who's at work.
+- [ ] Tests and scenario: a stage built by both guilds, a stage waiting for materials, a specialist killed in a raid.
+
+### Phase 4: Finishing, ratings, goals and the UI (medium)
+
+- [ ] Stage and monument messages and the finished monument's popup; the `monuments` rating driver in each realm's files; favour; the stele line; the world map marker (Campaign I's file gains the Temple of Learning and the Citadel as monument cities).
+- [ ] The Heritage page's Monument tab; the HUD's goal line; the minimap landmark.
+- [ ] Tests and scenario: the test campaign's monument finished end to end (the goal met, the debrief, the stele line, the world map marker, the ratings).
+
+### Phase 5: The Imperial Citadel and the docs (medium)
+
+- [ ] The Citadel's five stages and their art; its larger footprint.
+- [ ] AGENTS.md, `.claude/rules/known-issues.md`, the roadmap's save table and this plan's notes.
+
+## Risks
+
+- **Large footprints.** Nothing larger than 4 × 4 has been drawn yet. A 6 × 6 or 8 × 8 sprite sorted as one object may draw over walkers in front of it, as the dyke and the 4 × 4 houses already strain the sort; if it does, a monument draws as parts (Q6), which costs art and code.
+- **Delivery traffic.** Every store's runner joining in could flood the roads near the site and starve the markets and the stores' own errands. Deliveries come after a store's own errands, and a site takes a limited number of loads on their way at once.
+- **Balance.** A stage that takes too long stalls a mission; the numbers here are first guesses for M13 (or Phase 2's missions) to tune against the one-hour target.
+- **Art volume.** Two monuments in nine stages, three buildings and two walkers in eight directions with working frames is the largest art batch since the defence.
+
+## Open decisions
+
+**Q1. Who carries the materials to the site?**
+*Default: the storage yards' and granaries' runners, after their own errands* (Pharaoh's way). Alternatives: the monument's own porters (it would need workers), or materials taken from storage at once when each stage starts (simplest, but against GDD 5.1.1's "delivered over time").
+
+**Q2. Must a stage's materials all be delivered before its work starts?**
+*Default: yes,* with the next stage's delivered meanwhile. The alternative, work using materials as it goes, is closer to Pharaoh but harder to read on the panel.
+
+**Q3. One guild building kind with a specialty from data, or a building kind per guild?**
+*Default: one `Guild` kind, its specialty in its config,* so the later realms' guilds are data.
+
+**Q4. How do specialists work?**
+*Default: they walk to the site, work a shift of 5 days, walk home and rest,* each working a specialist-day a day. Alternative: they stay on site until the stage is done (less walking, less to see).
+
+**Q5. Which labour sector are guilds in?**
+*Default: Infrastructure,* with the builders' guild.
+
+**Q6. How is a monument drawn?**
+*Default: one tile with a variation per stage and one scaffold over the footprint,* falling back to parts if large footprints sort badly (Risks).
+
+**Q7. Favourable sites (GDD 14's open question)?**
+*Default: a mission may mark a site (a rectangle of cells) and the monument must stand in it;* no Feng Shui system scoring sites.
+
+**Q8. Can a monument be damaged?**
+*Default: no:* it doesn't burn or collapse, and raiders leave it alone (they can still kill its specialists).
+
+**Q9. Where can a quarry stand?**
+*Default: beside rock outcrops,* a rock prop or rubble within 2 cells.
+
+**Q10. What do finished monuments give?**
+*Default:* the `monuments` rating driver (Culture and the fourth rating), a one-off favour for its patrons, the stele line and the world map marker. Trade fame waits for relations (game Phase 2's diplomacy).
+
+**Q11. Undo and demolishing?**
+*Default:* undo refunds the fee while nothing's been delivered; demolishing asks first and gives nothing back.
+
+**Q12. Where can monuments be built?**
+*Default:* in a mission that names them, each once; not in custom games at first (a Custom Game option later).
+
+**Q13. Does the finished Imperial Citadel count as the citadel when the city falls?**
+*Default: no:* it's a monument; the citadel and palace buildings keep that role.
+
+**Q14. Materials beyond Campaign I's?**
+*Default:* stone now; lacquer and gold leaf with the silk chain and Tampadesa's gilders.
+
+**Q15. Construction speed settings?**
+*Default:* `instant_construction` finishes a stage once its materials are on site; a custom game's fast construction scales the work needed by its factor.

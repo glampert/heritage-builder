@@ -275,7 +275,7 @@ No save-version bump: progress lives in a profile file in the user configs folde
 These get their own plans when Phase 2 begins:
 
 - **Elite housing:** the second housing track and elite lots (GDD 5.2.1).
-- **Monuments and guilds:** staged construction with materials delivered and guild workers; the Temple of Learning and the Imperial Citadel (GDD 5.15).
+- **Monuments and guilds** (milestone MG, [monuments.md](monuments.md): drafted 2026-12-01): staged construction with materials delivered and guild workers; the Temple of Learning and the Imperial Citadel (GDD 5.15).
 - **New walkers** (militia, raiders, caravans) use 8-way movement (U) and get all 8 directions of art from the start.
 - **Defence and attacks** (milestone D, [defence.md](defence.md): planned 2026-11-28; done 2026-11-30: Phase 0, the data and save v20; Phase 1, walls and gatehouses; Phase 2, raids and raiders; Phase 3, towers, arrows and the watchtower, save v21; Phase 4, garrisons, fortresses, militia and weapons, save v22, done 2026-11-29; Phase 5, the ratings' defence drivers, the `SurviveAttacks` and `RaidsRepelled` goals, the city falling, the Defence lens and the panels, save v23, done 2026-11-30; Phase 6, bridges, moats, river stakes and naval raids, save v24, done 2026-11-30):
   - walls, gatehouses, moats, towers, watchtowers and fortresses with automatic militia, and the weapons workshop;
