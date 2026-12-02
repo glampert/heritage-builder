@@ -1,0 +1,58 @@
+{
+  "realm": "daiLong",
+  "palette": "viet",
+  "density": 4,
+  "notes": "Heritage monuments (docs/plans/monuments.md, Phase 1): a tile per monument with a variation per stage, stage_0 (the ground laid out) to stage_N (finished), each showing the stages finished and the next under way in scaffolding (decision Q6). Rendered at 4 px per logical px, not 8, so a 6x6 stage's sprite is a 3x3's size in the atlas.",
+  "entries": [
+    {
+      "tile": "temple_of_learning",
+      "recipe": "temple_of_learning",
+      "notes": "Campaign I's mission 7 (monument config 'temple_of_learning' in assets/configs/game/monuments/dailong.json): its four stages are the gate, the courtyards, the hall and the stele garden.",
+      "tile_set": {
+        "cost": 400,
+        "construction": "Instant",
+        "sector": "CultureAndReligion",
+        "minimap": {
+          "landmark": "Monument"
+        }
+      },
+      "variations": [
+        {
+          "name": "stage_0",
+          "seed": 1,
+          "params": {
+            "stage": 0
+          }
+        },
+        {
+          "name": "stage_1",
+          "seed": 1,
+          "params": {
+            "stage": 1
+          }
+        },
+        {
+          "name": "stage_2",
+          "seed": 1,
+          "params": {
+            "stage": 2
+          }
+        },
+        {
+          "name": "stage_3",
+          "seed": 1,
+          "params": {
+            "stage": 3
+          }
+        },
+        {
+          "name": "stage_4",
+          "seed": 1,
+          "params": {
+            "stage": 4
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -17,11 +17,15 @@ use serde::{Deserialize, Serialize};
 use strum::IntoEnumIterator;
 
 use crate::{
-    building::construction::MAX_CONSTRUCTION_MATERIALS,
+    building::{BuildingKind, config::BuildingConfigs, construction::MAX_CONSTRUCTION_MATERIALS},
     campaign::config::{CampaignConfigs, DistinctionCondition, MissionDef, MissionGoal},
     faith::FaithConfigs,
     realm::Realm,
     sim::resources::ResourceKind,
+    tile::{
+        TileMapLayerKind,
+        sets::{OBJECTS_BUILDINGS_CATEGORY, TileDef, TileSets},
+    },
 };
 
 const MONUMENTS_DIR: &str = "game/monuments";
@@ -94,13 +98,38 @@ pub struct MonumentBonusesDef {
 pub struct MonumentDef {
     // Unique across every realm's file, `[a-z0-9_]`.
     pub id: String,
-    // The gold placing it costs; its materials are delivered stage by stage (GDD 5.1.1).
-    pub fee: u32,
+    // Its tile: a Monument building's (its service config's kind), with a variation per stage,
+    // `stage_0` (the ground laid out) to `stage_N` (finished), in that order. The tile's gold cost
+    // is its fee; its materials are delivered stage by stage (GDD 5.1.1).
+    pub tile: String,
     pub stages: Vec<MonumentStageDef>,
     pub bonuses: MonumentBonusesDef,
 }
 
+// A stage's variation's name on a monument's tile: `stage_<stages finished>`.
+pub fn stage_variation_name(stages_finished: usize) -> String {
+    format!("stage_{stages_finished}")
+}
+
 impl MonumentDef {
+    // Its tile def, once the tile sets are loaded.
+    pub fn tile_def(&self) -> Option<&'static TileDef> {
+        (!self.tile.is_empty() && TileSets::is_initialized())
+            .then(|| {
+                TileSets::get().find_tile_def_by_name(
+                    TileMapLayerKind::Objects,
+                    OBJECTS_BUILDINGS_CATEGORY.string,
+                    &self.tile,
+                )
+            })
+            .flatten()
+    }
+
+    // The gold placing it costs: its tile's cost.
+    pub fn fee(&self) -> u32 {
+        self.tile_def().map_or(0, |def| def.cost)
+    }
+
     pub fn stage(&self, id: &str) -> Option<&MonumentStageDef> {
         self.stages.iter().find(|stage| stage.id == id)
     }
@@ -134,6 +163,7 @@ impl RealmMonumentsDef {
     // for the realm when it's given.
     pub fn validate(&self, faith: Option<&crate::faith::config::RealmFaithDef>) -> Vec<String> {
         let mut errors = Vec::new();
+        let tiles_loaded = TileSets::is_initialized() && BuildingConfigs::is_initialized();
         check_unique(&mut errors, "specialty", self.specialties.iter().map(|specialty| specialty.id.as_str()));
         check_unique(&mut errors, "monument", self.monuments.iter().map(|monument| monument.id.as_str()));
 
@@ -174,6 +204,10 @@ impl RealmMonumentsDef {
                 }
             }
 
+            if tiles_loaded {
+                errors.extend(tile_problems(monument));
+            }
+
             let bonuses = &monument.bonuses;
             let points = [bonuses.culture, bonuses.legitimacy, bonuses.per_stage.culture, bonuses.per_stage.legitimacy];
             if points.iter().any(|points| *points < 0.0) {
@@ -208,6 +242,30 @@ impl RealmMonumentsDef {
         }
         keys
     }
+}
+
+// What's wrong with a monument's tile: missing, not a Monument building, or without a variation per
+// stage named and ordered as the stages finished.
+fn tile_problems(monument: &MonumentDef) -> Vec<String> {
+    let id = &monument.id;
+    let Some(tile_def) = monument.tile_def() else {
+        return vec![format!("monument '{id}': no tile '{}'.", monument.tile)];
+    };
+    let mut errors = Vec::new();
+    let kind = BuildingConfigs::get().find_service_config_for_tile(tile_def).map(|config| config.kind);
+    if kind != Some(BuildingKind::Monument) {
+        errors.push(format!("monument '{id}': its tile '{}' isn't a Monument building's.", monument.tile));
+    }
+    let names: Vec<&str> = tile_def.variations.iter().map(|variation| variation.name.as_str()).collect();
+    let expected: Vec<String> = (0..=monument.stages.len()).map(stage_variation_name).collect();
+    if names != expected {
+        errors.push(format!(
+            "monument '{id}': its tile's variations are [{}], not [{}], a variation per stage.",
+            names.join(", "),
+            expected.join(", ")
+        ));
+    }
+    errors
 }
 
 fn is_valid_id(id: &str) -> bool {

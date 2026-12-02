@@ -253,6 +253,17 @@ impl BuildingConfigs {
         }
     }
 
+    // The service config of the building placed as `tile_def`, None if it isn't a service. A kind
+    // with a config per tile (BuildingKind::per_tile_configs) is looked up this way.
+    pub fn find_service_config_for_tile(&'static self, tile_def: &TileDef) -> Option<&'static ServiceConfig> {
+        match self.tile_def_mapping.get(&tile_def.hash) {
+            Some(entry) if entry.archetype_kind == BuildingArchetypeKind::ServiceBuilding => {
+                self.service_configs.get(entry.index)
+            }
+            _ => None,
+        }
+    }
+
     pub fn find_storage_config(&'static self, kind: BuildingKind) -> &'static StorageConfig {
         debug_assert!(kind.is_single_building());
 
@@ -397,7 +408,11 @@ impl BuildingConfigs {
                 );
             }
 
-            if self.service_mapping.insert(config.kind, index).is_some() {
+            // A kind whose buildings each have their own config (a monument per tile) keeps the
+            // first by kind; its buildings find theirs by their tile (find_service_config_for_tile).
+            if config.kind.intersects(BuildingKind::per_tile_configs()) {
+                self.service_mapping.entry(config.kind).or_insert(index);
+            } else if self.service_mapping.insert(config.kind, index).is_some() {
                 log::error!(
                     log::channel!("config"),
                     "ServiceConfig '{}': An entry for kind {} already exists at [{index}]!",

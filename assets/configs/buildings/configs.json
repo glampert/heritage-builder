@@ -363,6 +363,15 @@
       "requires_road_access": false
     },
     {
+      "kind": "Monument",
+      "name": "Temple of Learning",
+      "tile_def_name": "temple_of_learning",
+      "min_workers": 0,
+      "max_workers": 0,
+      "effect_radius": 0,
+      "requires_road_access": false
+    },
+    {
       "kind": "Tower",
       "name": "Tower",
       "tile_def_name": "tower",

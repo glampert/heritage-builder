@@ -309,7 +309,7 @@ impl BuildingBehavior for ServiceBuilding {
         }
     }
 
-    fn post_load(&mut self, _context: &mut PostLoadContext, kind: BuildingKind, _tile: &Tile) {
+    fn post_load(&mut self, _context: &mut PostLoadContext, kind: BuildingKind, tile: &Tile) {
         debug_assert!(kind.intersects(BuildingKind::services()));
 
         self.runner.post_load();
@@ -320,7 +320,13 @@ impl BuildingBehavior for ServiceBuilding {
             None => {}
         }
 
-        let config = BuildingConfigs::get().find_service_config(kind);
+        // A kind with a config per tile (a monument) finds its building's by the tile.
+        let configs = BuildingConfigs::get();
+        let config = if kind.intersects(BuildingKind::per_tile_configs()) {
+            configs.find_service_config_for_tile(tile.tile_def()).unwrap_or_else(|| configs.find_service_config(kind))
+        } else {
+            configs.find_service_config(kind)
+        };
 
         if let ServiceStock::Stock { update_timer, stock } = &mut self.service_stock {
             update_timer.post_load(config.stock_update_frequency_secs);

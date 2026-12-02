@@ -571,12 +571,14 @@ impl GameLoop {
         crate::ratings::RatingConfigs::load();
         log::info!(log::channel!("game"), "RatingConfigs loaded.");
 
-        crate::monuments::MonumentConfigs::load(); // After the campaigns and faith: missions offer them, patrons favour them.
-        log::info!(log::channel!("game"), "MonumentConfigs loaded.");
-
         let tex_cache = engine.texture_cache_mut();
         TileSets::load(tex_cache, configs.engine.use_packed_texture_atlas, configs.debug.skip_loading_tile_sets, false);
         log::info!(log::channel!("game"), "TileSets loaded.");
+
+        // After the campaigns, faith and the tile sets: missions offer monuments, patrons favour them, and
+        // each is its own tile.
+        crate::monuments::MonumentConfigs::load();
+        log::info!(log::channel!("game"), "MonumentConfigs loaded.");
 
         // Before any menu is built: widgets read the style and measure text when they're created.
         let pixels_per_point = engine.app().content_scale().x;

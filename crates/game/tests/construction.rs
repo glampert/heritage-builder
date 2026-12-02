@@ -539,10 +539,14 @@ fn test_editor_mode_builds_finished() {
 
 // Every building's footprint has a scaffold with a frame per stage, and every house size a
 // renovation overlay (the tile generator's catalog/overlays.json), so no site falls back to the
-// placeholder drawing.
+// placeholder drawing. A building placed finished (Instant: a monument, which draws its own
+// scaffolding by stage) is never a site.
 fn test_construction_art_covers_every_footprint() {
     use game::{
-        building::{BuildingArchetypeKind, construction::CONSTRUCTION_STAGES},
+        building::{
+            BuildingArchetypeKind,
+            construction::{CONSTRUCTION_STAGES, ConstructionTier},
+        },
         tile::{
             TileMapLayerKind,
             rendering,
@@ -554,6 +558,9 @@ fn test_construction_art_covers_every_footprint() {
         TileSets::get().find_category_by_hash(TileMapLayerKind::Objects, OBJECTS_BUILDINGS_CATEGORY.hash).unwrap();
     let mut checked = 0;
     buildings.for_each_tile_def(|tile_def| {
+        if tile_def.construction_tier() == ConstructionTier::Instant {
+            return true;
+        }
         let cells = tile_def.logical_size.width / 64;
         let scaffold = rendering::scaffold_tile_def(cells)
             .unwrap_or_else(|| panic!("No scaffold_{cells}x{cells} for '{}'", tile_def.name));

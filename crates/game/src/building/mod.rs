@@ -137,6 +137,9 @@ bitflags_with_display! {
         const Garrison       = 1 << 30; // Trains militia who fight attackers within its radius.
         const Fortress       = 1 << 31; // A larger garrison, with archers.
         const RiverStakes    = 1 << 32; // On the river: no ship passes them, and enemy boats beside them are holed.
+
+        // Monuments (docs/plans/monuments.md): a config per monument, by its tile (per_tile_configs).
+        const Monument       = 1 << 33; // Built in stages from materials delivered and specialists' work.
     }
 }
 
@@ -209,8 +212,16 @@ impl BuildingKind {
                 | Self::Watchtower.bits()
                 | Self::Garrison.bits()
                 | Self::Fortress.bits()
-                | Self::RiverStakes.bits(),
+                | Self::RiverStakes.bits()
+                | Self::Monument.bits(),
         )
+    }
+
+    // Kinds whose buildings each have a config of their own, found by their tile, not by their kind:
+    // every monument is a Monument (docs/plans/monuments.md).
+    #[inline]
+    pub const fn per_tile_configs() -> Self {
+        Self::Monument
     }
 
     // The defence's buildings (docs/plans/defence.md).

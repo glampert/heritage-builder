@@ -354,6 +354,20 @@ def river_stakes(realm):
     return out
 
 
+def temple_of_learning(realm):
+    """A monument, the Temple of Learning (docs/plans/monuments.md): its great hall's double roof
+    behind the compound's wall, the three-arched gate in the wall under a roof of its own. Đại
+    Long's architecture in every realm: it's Đại Long's monument."""
+    out = ground_line(-46, 46)
+    out += roof("dailong", 0, -5, 72, 9) + [R(-22, -19, 44, 9)] + roof("dailong", 0, -18, 46, 9)
+    out += [R(-44, 13, 88, 21), R(-46, 10, 92, 4)]
+    out += [R(-19, 3, 38, 31)] + roof("dailong", 0, 4, 48, 7)
+    out += [P("M-4.5,34 V23 A4.5,4.5 0 0 1 4.5,23 V34Z", False)]
+    out += [P(f"M{x - 3},34 V27 A3,3 0 0 1 {x + 3},27 V34Z", False) for x in (-12, 12)]
+    out += [P("M-40,18 H-24 M24,18 H40", False, 1.6)]
+    return out
+
+
 def _stakes(x0, x1, base, top, n):
     """A row of n sharpened stakes standing from `base` up to `top` across x0..x1."""
     w = (x1 - x0) / n
@@ -764,6 +778,7 @@ BUILDINGS = {
     "bridge": ("Bridge", bridge),
     "moat": ("Moat", moat),
     "river_stakes": ("River stakes", river_stakes),
+    "temple_of_learning": ("Temple of Learning", temple_of_learning),
 }
 
 

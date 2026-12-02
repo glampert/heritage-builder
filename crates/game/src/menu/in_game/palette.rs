@@ -233,6 +233,7 @@ impl ButtonDef for TilePaletteMainButtonDef {}
 // TilePaletteChildButtonDef
 // ----------------------------------------------
 
+#[derive(Clone)]
 struct TilePaletteChildButtonDef {
     label: String, // The tile's name in title case: the tile's automation path.
     tile_def_handle: TileDefHandle,
@@ -243,6 +244,12 @@ impl TilePaletteChildButtonDef {
         let label = common::fixed_string::snake_case_to_title::<128>(&tile_def.name).to_string();
         Self { label, tile_def_handle: TileDefHandle::from_tile_def(tile_def) }
     }
+}
+
+// Whether the game offers a palette's building: every one but a monument the game doesn't offer.
+fn is_offered(context: &GameUiContext, child: &TilePaletteChildButtonDef) -> bool {
+    crate::monuments::monument_for_tile(tile_def_of(child.tile_def_handle))
+        .is_none_or(|def| context.sim.monuments().offer(&def.id).is_some())
 }
 
 // The tile def a palette tile was built for (the tile sets don't change while the game runs).
@@ -264,6 +271,12 @@ fn building_name(realm: Realm, tile_def: &TileDef) -> String {
 fn unbuildable_reason(context: &GameUiContext, tile_def: &TileDef) -> Option<String> {
     if !BuildingAvailability::current().allows(&tile_def.name) {
         return Some(ui::text::get(UiTextCategory::Hud, "palette.locked").to_string());
+    }
+    // A monument is built once a game (crate::monuments).
+    if let Some(def) = crate::monuments::monument_for_tile(tile_def)
+        && context.sim.monuments().get(&def.id).is_some()
+    {
+        return Some(ui::text::get(UiTextCategory::Hud, "palette.monument_built").to_string());
     }
     if cheats::get().ignore_tile_cost {
         return None;
@@ -851,10 +864,13 @@ impl TilePaletteMenu {
                             self.set_selection_internal(def.to_tile_selection(None));
                             self.picked_from = Some(def);
                         } else if !was_open {
+                            // A monument shows only in a game that offers it (crate::monuments, Q12).
+                            let children: Vec<TilePaletteChildButtonDef> =
+                                button.children.iter().filter(|child| is_offered(context, child)).cloned().collect();
                             let grid = SectorGrid::new(
                                 context,
                                 def,
-                                &button.children,
+                                &children,
                                 &self.actions,
                                 self.column_x,
                                 button.y,

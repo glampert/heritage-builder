@@ -372,7 +372,9 @@ fn test_defence_building_kinds() {
     }
     assert_eq!(BuildingKind::Fortress.bits(), 1 << 31);
     assert_eq!(BuildingKind::RiverStakes.bits(), 1 << 32, "past a u32's bits (Phase 6)");
-    assert!(!BuildingKind::all().intersects(BuildingKind::from_bits_retain(1 << 33)), "room left for more");
+    // Room left for more past the last kind (the monuments' took bit 33).
+    let next = 1u64 << BuildingKind::count();
+    assert!(!BuildingKind::all().intersects(BuildingKind::from_bits_retain(next)), "room left for more");
 }
 
 // A tile's handle holds a building's kind in a u64, any bit of it; a handle saved before (a u32's

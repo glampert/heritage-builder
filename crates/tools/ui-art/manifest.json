@@ -1428,6 +1428,30 @@
       "source_hash": "f427c6e4fad568c5",
       "state": "idle"
     },
+    "assets/ui/skins/dailong/hud/glyphs/building/temple_of_learning_idle.png": {
+      "catalog_hash": "e92fddaef7198d0a",
+      "id": "glyph_building_temple_of_learning",
+      "png_hash": "b5a5684bbe666497",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "bbaf151918e7443f",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/temple_of_learning_pressed.png": {
+      "catalog_hash": "dd68df606ed0b234",
+      "id": "glyph_building_temple_of_learning",
+      "png_hash": "2c1b2759d0328fc4",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "ffd25f35d35e7858",
+      "state": "pressed"
+    },
     "assets/ui/skins/dailong/hud/glyphs/building/temple_pressed.png": {
       "catalog_hash": "742970a248ee11e2",
       "id": "glyph_building_temple",
@@ -4799,6 +4823,30 @@
       "realm": "kambara",
       "source_hash": "04466f97bbcd3b81",
       "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/temple_of_learning_idle.png": {
+      "catalog_hash": "8787556f171ffbfc",
+      "id": "glyph_building_temple_of_learning",
+      "png_hash": "cd21d6a2e6395f25",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "074cbd0997cd27c2",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/temple_of_learning_pressed.png": {
+      "catalog_hash": "6d1ca60cf3aeddd0",
+      "id": "glyph_building_temple_of_learning",
+      "png_hash": "49773b00eba6b06d",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "69e24b88d724c39c",
+      "state": "pressed"
     },
     "assets/ui/skins/kambara/hud/glyphs/building/temple_pressed.png": {
       "catalog_hash": "cafa0be1da66ed3c",
@@ -8207,6 +8255,30 @@
       "realm": "tampadesa",
       "source_hash": "b688c041a322009f",
       "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/temple_of_learning_idle.png": {
+      "catalog_hash": "e5b47029a0367bfa",
+      "id": "glyph_building_temple_of_learning",
+      "png_hash": "60b53986484156e5",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "9d5d31c534249f10",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/temple_of_learning_pressed.png": {
+      "catalog_hash": "17f984d059c23789",
+      "id": "glyph_building_temple_of_learning",
+      "png_hash": "13aaa7ed74d39d30",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "f17c39a61e919c0d",
+      "state": "pressed"
     },
     "assets/ui/skins/tampadesa/hud/glyphs/building/temple_pressed.png": {
       "catalog_hash": "6ed57008e9161deb",

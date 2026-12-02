@@ -60,7 +60,6 @@ fn setup(test_suite_name: &str) {
     BuildingConfigs::load();
     FaithConfigs::load(); // Every realm's patrons (sim::faith).
     RatingConfigs::load(); // Every realm's ratings (crate::ratings).
-    game::monuments::MonumentConfigs::load(); // Every realm's monuments (crate::monuments).
 
     // Register the runner/harvester/patrol completion callbacks so that producer
     // dispatch -> task -> on-completion routing works end-to-end in tests.
@@ -77,6 +76,7 @@ fn setup(test_suite_name: &str) {
     let mut tex_cache = TextureCache::default();
     let skip_loading_textures = true;
     TileSets::load(&mut tex_cache, false, false, skip_loading_textures);
+    game::monuments::MonumentConfigs::load(); // Every realm's monuments (crate::monuments), after their tiles.
 }
 
 fn print_passed() {

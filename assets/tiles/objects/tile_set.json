@@ -1637,6 +1637,83 @@
               ]
             }
           ]
+        },
+        {
+          "name": "temple_of_learning",
+          "cost": 400,
+          "construction": "Instant",
+          "sector": "CultureAndReligion",
+          "minimap": { "landmark": "Monument" },
+          "logical_size": {
+            "width": 384,
+            "height": 192
+          },
+          "draw_size": {
+            "width": 384,
+            "height": 203
+          },
+          "variations": [
+            {
+              "name": "stage_0",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "temple_of_learning"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "stage_1",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "temple_of_learning"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "stage_2",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "temple_of_learning"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "stage_3",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "temple_of_learning"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "stage_4",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "temple_of_learning"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },

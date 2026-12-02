@@ -361,11 +361,25 @@ impl TileMapRenderer {
 
         // Drawing in reverse order (bottom to top) is required to ensure
         // buildings with the same Z-sort value don't overlap in weird ways.
+        // A building whose base cell is off the visible range (a large footprint seen close up: a
+        // monument) is added once, for the first of its blocker cells on it.
+        let mut off_range_owners: SmallVec<[coords::Cell; 32]> = SmallVec::new();
         for cell in visible_range.iter_rev() {
             if let Some(tile) = objects.try_tile(cell)
                 && !debug_draw_blocker_tile(cell, tile)
             {
-                try_add_to_sort_list(tile);
+                if tile.is(TileKind::Blocker) {
+                    let owner_cell = tile.base_cell();
+                    if !visible_range.contains(owner_cell)
+                        && !off_range_owners.contains(&owner_cell)
+                        && let Some(owner) = objects.try_tile(owner_cell)
+                    {
+                        off_range_owners.push(owner_cell);
+                        try_add_to_sort_list(owner);
+                    }
+                } else {
+                    try_add_to_sort_list(tile);
+                }
             }
         }
 

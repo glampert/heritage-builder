@@ -42,7 +42,7 @@ SECTORS = [
      ["police_station", "tax_office", "fire_watch", "builders_guild", "apothecary", "hospital"]),
     ("infrastructure", "Infrastructure", "Water and government", ["small_well", "large_well", "governor_palace", "citadel"]),
     ("culture", "Culture and religion", "Faith, learning and theatre",
-     ["shrine", "temple", "festival_square", "theater", "university"]),
+     ["shrine", "temple", "festival_square", "theater", "university", "temple_of_learning"]),
     ("trade", "Trade and economy", "Docks for the river and sea routes", ["dock"]),
     ("defence", "Defence", "Walls, towers and garrisons",
      ["palisade", "rampart", "city_wall", "gatehouse", "tower", "watchtower", "garrison", "fortress", "moat",
@@ -80,6 +80,7 @@ COSTS = {
     "fortress": (90, {"Wood": 10, "Bricks": 16, "Roof Tiles": 4}, "3×3"),
     "weapons_workshop": (15, {"Wood": 4, "Bricks": 4}, "2×2"),
     "bridge": (30, {}, "1×1"), "moat": (4, {}, "1×1"), "river_stakes": (12, {"Wood": 4}, "1×1"),
+    "temple_of_learning": (400, {}, "6×6"),
 }
 STOCK = {"Wood": 140, "Bricks": 2, "Roof Tiles": 42, "Metal": 0}
 

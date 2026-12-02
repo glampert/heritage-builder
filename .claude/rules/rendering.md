@@ -46,3 +46,4 @@ Last verified against the code on 2026-10-18.
 
 - Sprites, lines and points that are fully outside the viewport are dropped. The helpers are `is_rect_fully_offscreen`, `is_line_fully_offscreen` and `is_point_fully_offscreen` in `render/mod.rs`, called from the frontend and from both backends.
 - On the game side, the tile map is drawn and animated only over the camera's visible `CellRange` (`GameSession::draw_tile_map` → `TileMapRenderer::draw_map` in `game/src/tile/rendering.rs`; `GameSession::update_anims`). There's no spatial acceleration structure beyond that.
+- A building is drawn from its base cell's tile; its other cells hold blockers, which draw nothing. A building whose base cell is off the visible range but one of whose blockers is on it (a large footprint seen close up: a 6 × 6 monument at zoom 6) is added to the objects pass once, from that blocker (`draw_objects_layer`), so it isn't culled while part of it shows.

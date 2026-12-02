@@ -528,6 +528,116 @@
       "tile": "sluice_gate",
       "variation": "west"
     },
+    "assets/tiles/objects/buildings/temple_of_learning/stage_0/temple_of_learning.png": {
+      "category": "buildings",
+      "density": 4,
+      "draw_size": {
+        "height": 203,
+        "width": 384
+      },
+      "fast": false,
+      "frame": "temple_of_learning",
+      "hash": "a0dfde8bf5fa2301",
+      "layer": "objects",
+      "logical_size": {
+        "height": 192,
+        "width": 384
+      },
+      "png_size": [
+        1536,
+        812
+      ],
+      "tile": "temple_of_learning",
+      "variation": "stage_0"
+    },
+    "assets/tiles/objects/buildings/temple_of_learning/stage_1/temple_of_learning.png": {
+      "category": "buildings",
+      "density": 4,
+      "draw_size": {
+        "height": 203,
+        "width": 384
+      },
+      "fast": false,
+      "frame": "temple_of_learning",
+      "hash": "b965e38fc7f2a949",
+      "layer": "objects",
+      "logical_size": {
+        "height": 192,
+        "width": 384
+      },
+      "png_size": [
+        1536,
+        812
+      ],
+      "tile": "temple_of_learning",
+      "variation": "stage_1"
+    },
+    "assets/tiles/objects/buildings/temple_of_learning/stage_2/temple_of_learning.png": {
+      "category": "buildings",
+      "density": 4,
+      "draw_size": {
+        "height": 203,
+        "width": 384
+      },
+      "fast": false,
+      "frame": "temple_of_learning",
+      "hash": "6b220a2e2f74daed",
+      "layer": "objects",
+      "logical_size": {
+        "height": 192,
+        "width": 384
+      },
+      "png_size": [
+        1536,
+        812
+      ],
+      "tile": "temple_of_learning",
+      "variation": "stage_2"
+    },
+    "assets/tiles/objects/buildings/temple_of_learning/stage_3/temple_of_learning.png": {
+      "category": "buildings",
+      "density": 4,
+      "draw_size": {
+        "height": 203,
+        "width": 384
+      },
+      "fast": false,
+      "frame": "temple_of_learning",
+      "hash": "784d38f313ccdbbf",
+      "layer": "objects",
+      "logical_size": {
+        "height": 192,
+        "width": 384
+      },
+      "png_size": [
+        1536,
+        812
+      ],
+      "tile": "temple_of_learning",
+      "variation": "stage_3"
+    },
+    "assets/tiles/objects/buildings/temple_of_learning/stage_4/temple_of_learning.png": {
+      "category": "buildings",
+      "density": 4,
+      "draw_size": {
+        "height": 203,
+        "width": 384
+      },
+      "fast": false,
+      "frame": "temple_of_learning",
+      "hash": "6d21b6d5f7054868",
+      "layer": "objects",
+      "logical_size": {
+        "height": 192,
+        "width": 384
+      },
+      "png_size": [
+        1536,
+        812
+      ],
+      "tile": "temple_of_learning",
+      "variation": "stage_4"
+    },
     "assets/tiles/objects/buildings/tower/city_wall/tower.png": {
       "category": "buildings",
       "density": 8,

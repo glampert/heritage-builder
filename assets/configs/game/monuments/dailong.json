@@ -6,7 +6,7 @@
   "monuments": [
     {
       "id": "temple_of_learning",
-      "fee": 400,
+      "tile": "temple_of_learning",
       "stages": [
         {
           "id": "gate",
@@ -34,43 +34,6 @@
         "legitimacy": 6,
         "per_stage": { "culture": 2 },
         "favour": { "patron": "all", "amount": 15 }
-      }
-    },
-    {
-      "id": "imperial_citadel",
-      "fee": 800,
-      "stages": [
-        {
-          "id": "walls_and_moat",
-          "materials": { "Stone": 80, "Bricks": 60 },
-          "work": { "masons": 300 }
-        },
-        {
-          "id": "gates",
-          "materials": { "Wood": 40, "Stone": 40, "Metal": 20 },
-          "work": { "carpenters": 120, "masons": 120 }
-        },
-        {
-          "id": "flag_tower",
-          "materials": { "Wood": 30, "Bricks": 40 },
-          "work": { "carpenters": 120, "masons": 120 }
-        },
-        {
-          "id": "throne_hall",
-          "materials": { "Wood": 80, "RoofTiles": 60, "Stone": 40, "Metal": 20 },
-          "work": { "carpenters": 300, "masons": 180 }
-        },
-        {
-          "id": "gardens",
-          "materials": { "Stone": 30, "Wood": 20 },
-          "work": { "masons": 120, "carpenters": 60 }
-        }
-      ],
-      "bonuses": {
-        "culture": 8,
-        "legitimacy": 15,
-        "per_stage": { "legitimacy": 2 },
-        "favour": { "patron": "all", "amount": 10 }
       }
     }
   ]

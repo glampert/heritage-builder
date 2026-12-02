@@ -1,7 +1,11 @@
 # Monuments and guilds (docs/plans/monuments.md). Phase 0: the hidden test campaign's monument mission
 # (test_monument, on the 64 x 64 sample map: it needs the sample saves extracted) offers the Temple of
 # Learning on its site, nothing placed yet; its goal of finishing it (the briefing's goal line, its
-# target the temple's four stages); a save keeps the offer; and a new map offers none.
+# target the temple's four stages); a save keeps the offer. Phase 1: the temple picked from the
+# Culture grid and placed with a click on its site (its fee, stage_0, the grid saying it stands
+# already), its tile following the stages finished, kept by a save, drawn close up with its base
+# cell off the screen, and demolished from its panel; and a new map offers none. Screenshots go to
+# out/monuments/.
 # From the repository root:
 #   cargo run -p HeritageBuilder -- --headless --script crates/game/tests/scenarios/monuments.jsonl --default-configs --fresh-profile
 {"method": "time.fixed_dt", "params": {"dt": 0.016667}}
@@ -17,7 +21,7 @@
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/realm", "value": "dailong"}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/id", "value": "temple_of_learning"}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/name", "value": "Temple of Learning"}}
-{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/site", "value": {"from": [24, 24], "to": [39, 39]}}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/site", "value": {"from": [34, 24], "to": [41, 31]}}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/can_place", "value": true}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/fee", "value": 400}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/stages/1/name", "value": "The courtyards"}}
@@ -33,9 +37,67 @@
 # A save keeps the offer.
 {"method": "session.save", "params": {"name": "scenario_monuments"}}
 {"method": "session.load_save", "params": {"name": "scenario_monuments"}}
-{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/site", "value": {"from": [24, 24], "to": [39, 39]}}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/site", "value": {"from": [34, 24], "to": [41, 31]}}}
 {"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/target", "value": 4}}
 {"method": "session.delete_save", "params": {"name": "scenario_monuments"}}
+
+# ---- Phase 1: the monument on the map ----
+# Picked from the Culture grid (shown in a game that offers it) and placed with a click on its site:
+# its fee taken, built at once (no construction site), its ground laid out (stage_0); then the grid
+# says it stands already.
+{"method": "sim.pause"}
+{"method": "camera.teleport", "params": {"cell": [37, 27]}}
+{"method": "assert.eq", "params": {"query": "sim.state", "path": "/gold", "value": 2206}}
+{"method": "ui.click", "params": {"path": "TilePaletteMenu/culture_and_religion"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: culture_and_religion/Temple Of Learning", "fields": ["enabled", "tooltip"]}, "path": "/widgets/0", "value": {"enabled": true, "tooltip": "Temple of Learning\n6×6 · 400 gold"}}}
+{"method": "ui.click", "params": {"path": "TilePaletteChildMenu: culture_and_religion/Temple Of Learning"}}
+{"method": "input.click", "params": {"cell": [34, 24]}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/cell", "value": [34, 24]}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/tile_variation", "value": "stage_0"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/stage_under_way", "value": "gate"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/can_place", "value": false}}
+{"method": "assert.eq", "params": {"query": "sim.state", "path": "/gold", "value": 1806}}
+{"method": "assert.eq", "params": {"query": "world.building_at", "args": {"cell": [36, 26]}, "path": "/kind", "value": "Monument"}}
+{"method": "ui.click", "params": {"path": "TilePaletteMenu/culture_and_religion"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: culture_and_religion/Temple Of Learning", "fields": ["enabled", "tooltip"]}, "path": "/widgets/0", "value": {"enabled": false, "tooltip": "Temple of Learning\n6×6 · 400 gold\nAlready built: a monument is built once"}}}
+{"method": "input.key", "params": {"key": "Escape"}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/monuments/stage_0.png", "include_ui": false}}
+
+# Its tile follows the stages finished (set by command until the guilds build them, Phase 3); the
+# goal reads them; a save keeps the stage shown.
+{"method": "monuments.set", "params": {"id": "temple_of_learning", "finished": 2}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/tile_variation", "value": "stage_2"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/stage_under_way", "value": "hall"}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/achieved", "value": 2}}
+{"method": "screenshot", "params": {"path": "out/monuments/stage_2.png", "include_ui": false}}
+{"method": "session.save", "params": {"name": "scenario_monuments"}}
+{"method": "session.load_save", "params": {"name": "scenario_monuments"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/tile_variation", "value": "stage_2"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/stages_finished", "value": 2}}
+{"method": "session.delete_save", "params": {"name": "scenario_monuments"}}
+{"method": "sim.pause"}
+{"method": "camera.teleport", "params": {"cell": [37, 27]}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "monuments.set", "params": {"id": "temple_of_learning", "finished": 4}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/tile_variation", "value": "stage_4"}}
+{"method": "screenshot", "params": {"path": "out/monuments/stage_4.png", "include_ui": false}}
+# Close up (zoom 6) with its base cell off the screen, it's still drawn.
+{"method": "camera.teleport", "params": {"cell": [36, 29]}}
+{"method": "camera.zoom", "params": {"zoom": 6}}
+{"method": "screenshot", "params": {"path": "out/monuments/close_up.png", "include_ui": false}}
+{"method": "camera.zoom", "params": {"zoom": 1}}
+{"method": "camera.teleport", "params": {"cell": [37, 27]}}
+{"method": "dialog.close"}
+
+# Demolished from its panel: forgotten, nothing given back, offered again.
+{"method": "input.click", "params": {"cell": [37, 27]}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "BuildingInspector/title", "fields": ["value"]}, "path": "/widgets/0/value/name", "value": "Temple of Learning"}}
+{"method": "ui.click", "params": {"path": "BuildingInspector/Demolish"}}
+{"method": "ui.click", "params": {"path": "Demolish Popup/Demolish"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed", "value": []}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/can_place", "value": true}}
+{"method": "assert.eq", "params": {"query": "sim.state", "path": "/gold", "value": 1806}}
 
 # A new map offers none.
 {"method": "session.new_map", "params": {"size": [32, 32]}}

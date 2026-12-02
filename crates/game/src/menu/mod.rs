@@ -105,6 +105,11 @@ fn range_selection_cells(context: &GameUiContext) -> Option<(Cell, Cell)> {
     context.tile_selection.range_selection_cells(context.tile_map, context.cursor_screen_pos, context.camera.transform())
 }
 
+// The cells of a monument's site, those on the map.
+fn site_cells(site: crate::campaign::config::MonumentSiteDef) -> impl Iterator<Item = Cell> {
+    (site.from[1]..=site.to[1]).flat_map(move |y| (site.from[0]..=site.to[0]).map(move |x| Cell::new(x, y)))
+}
+
 fn clear_selection(context: &mut GameUiContext) {
     context.tile_map.clear_selection(context.tile_selection);
 }
@@ -195,6 +200,10 @@ pub trait GameMenusSystem: Any + Save + Load {
         let placement_op = self.placement().placement_operation(selection, context);
 
         update_selection(context, placement_op);
+
+        // A monument's site, while the monument is picked (crate::monuments).
+        let site = selection.as_tile_def().and_then(|tile_def| crate::monuments::site_for_tile(context.sim, tile_def));
+        self.placement().show_monument_site(context, site);
 
         // A tile laid over an area (a farmstead's fields): drag a rectangle, placed on release.
         let area_tile = selection.as_tile_def().filter(|tile_def| farms::is_field_def(tile_def));
@@ -522,20 +531,43 @@ impl std::fmt::Display for RoadSegmentError {
 }
 
 pub struct TilePlacement {
-    current_road_segment: RoadSegment, // For road placement.
-    builds_sites: bool,                // Placed buildings start as construction sites.
+    current_road_segment: RoadSegment,                            // For road placement.
+    builds_sites: bool,                                           // Placed buildings start as construction sites.
+    shown_site: Option<crate::campaign::config::MonumentSiteDef>, // A monument's site highlighted while it's picked.
 }
 
 impl TilePlacement {
     // The player's placement: buildings start as construction sites.
     pub fn new() -> Self {
-        Self { current_road_segment: RoadSegment::default(), builds_sites: true }
+        Self { current_road_segment: RoadSegment::default(), builds_sites: true, shown_site: None }
     }
 
     // The developer editor's placement: finished buildings, unless the build_sites_in_editor
     // cheat is on.
     pub fn for_editor() -> Self {
-        Self { current_road_segment: RoadSegment::default(), builds_sites: false }
+        Self { current_road_segment: RoadSegment::default(), builds_sites: false, shown_site: None }
+    }
+
+    // Highlights the site a picked monument must stand in (crate::monuments, Q7), or takes the last
+    // one's highlight away once it's dropped. The footprint under the cursor keeps its own look.
+    fn show_monument_site(&mut self, context: &mut GameUiContext, site: Option<crate::campaign::config::MonumentSiteDef>) {
+        if self.shown_site != site
+            && let Some(old) = self.shown_site.take()
+        {
+            for cell in site_cells(old) {
+                context.tile_map.set_tile_flags(cell, TileKind::Terrain, TileFlags::Highlighted, false);
+            }
+        }
+        let Some(site) = site else {
+            return;
+        };
+        let selected: Vec<Cell> = context.tile_selection.cells().iter().copied().collect();
+        for cell in site_cells(site) {
+            if !selected.contains(&cell) {
+                context.tile_map.set_tile_flags(cell, TileKind::Terrain, TileFlags::Highlighted, true);
+            }
+        }
+        self.shown_site = Some(site);
     }
 
     fn construction_mode(&self) -> ConstructionMode {
@@ -813,10 +845,13 @@ impl TilePlacement {
                 && tile_def.cell_range(target_cell).iter().any(|cell| context.sim.floods().is_flooded(cell));
 
             let sim_context = context.new_sim_context();
+            // A monument the game doesn't offer, that stands already or that's off its site.
+            let refused =
+                target_cell.is_valid() && crate::monuments::placement_refusal(&sim_context, tile_def, target_cell).is_some();
             let mut spawner = Spawner::new(&sim_context);
             spawner.set_subtract_tile_cost(true);
 
-            if !under_water && spawner.can_afford_tile(tile_def) {
+            if !under_water && !refused && spawner.can_afford_tile(tile_def) {
                 TilePlacementOp::Place(tile_def)
             } else {
                 TilePlacementOp::Invalidate(tile_def)
@@ -932,6 +967,15 @@ impl TilePlacement {
             }
         }
 
+        // A monument is placed once, if the game offers it, on its site (crate::monuments).
+        if let Some(message) = crate::monuments::placement_refusal(context, tile_def, target_cell) {
+            return PlaceOrClearResult::Failed {
+                placement_attempt_tile_def: Some(tile_def),
+                obstructing_tile_def: None,
+                message,
+            };
+        }
+
         // A field is laid only in a farmstead's reach (crate::farms).
         if farms::is_field_def(tile_def)
             && farms::farmstead_for_field(context.world(), context.tile_map(), tile_def, target_cell).is_none()
@@ -978,6 +1022,12 @@ impl TilePlacement {
                 // If we've placed a port/wharf, select the correct
                 // tile orientation in relation to the water.
                 water::update_port_wharf_orientation(context.tile_map_mut(), target_cell);
+            }
+            SpawnerResult::Building(_)
+                if tile_def.is(TileKind::Building) && crate::monuments::monument_for_tile(tile_def).is_some() =>
+            {
+                // A monument is recorded as placed, and shows its first stage (crate::monuments).
+                crate::monuments::on_placed(context, tile_def, target_cell);
             }
             SpawnerResult::Building(_) if tile_def.requires_dyke => {
                 // A sluice gate faces the dyke beside it.
@@ -1152,10 +1202,16 @@ impl TilePlacement {
                 .filter(|building| tile.is(TileKind::Building) && building.base_cell() == target_cell)
                 .and_then(|building| building.take_construction_site());
 
+            let is_building = tile.is(TileKind::Building);
             let mut spawner = Spawner::new(context);
             spawner.set_restore_tile_cost(restore_tile_cost && site.is_none());
 
             spawner.despawn_tile(tile);
+
+            // A monument's record goes with its building (crate::monuments).
+            if is_building {
+                crate::monuments::on_cleared(context, tile_def, target_cell);
+            }
 
             if let Some(site) = &site {
                 spawner.refund_construction_site(site, &tile_def.name);

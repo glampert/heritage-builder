@@ -15,6 +15,7 @@ use crate::{
         monuments::{MonumentStage, MonumentState},
         resources::ResourceKind,
     },
+    tile::TileMapLayerKind,
 };
 
 pub(super) const COMMANDS: &[CommandDef] = &[
@@ -23,7 +24,8 @@ pub(super) const COMMANDS: &[CommandDef] = &[
         help: "The monuments the game offers (each with its name, the site it must stand in or null, whether it can \
                be placed now, its fee and its stages: their materials and work in specialist-days by specialty), \
                the game's realm's specialties, and the monuments placed: where, the month they were placed, the \
-               stages finished, the stage under way, whether they're finished and, per stage, the materials \
+               stages finished, the stage under way, the stage their tile shows (tile_variation), whether they're finished \
+               and, per stage, the materials \
                delivered, the work done by specialty, whether its materials are all on site and its work all done, \
                and the month it was finished.",
         params: &[],
@@ -32,8 +34,8 @@ pub(super) const COMMANDS: &[CommandDef] = &[
     CommandDef {
         name: "monuments.set",
         help: "Set a placed monument's progress: how many of its stages are finished (the first ones, finished this \
-               month, the others not), and a stage's materials delivered and work done (that stage: the one under \
-               way unless `stage` names another). Reports monuments.state.",
+               month, the others not; its tile shows them), and a stage's materials delivered and work done (that \
+               stage: the one under way unless `stage` names another). Reports monuments.state.",
         params: &[
             ParamDef { name: "id", kind: "string", required: true, help: "A placed monument's id." },
             ParamDef {
@@ -91,7 +93,7 @@ pub(super) fn state_json(context: &CommandContext) -> Value {
                 "name": monuments::monument_name(&offer.id),
                 "site": offer.site.map(site_json),
                 "can_place": state.can_place(&offer.id),
-                "fee": def.map(|def| def.fee),
+                "fee": def.map(MonumentDef::fee),
                 "stages": def.map_or_else(Vec::new, |def| def.stages.iter().map(|stage| json!({
                     "id": stage.id,
                     "name": monuments::stage_name(&def.id, &stage.id),
@@ -109,8 +111,20 @@ pub(super) fn state_json(context: &CommandContext) -> Value {
         .map(|specialty| json!({ "id": specialty.id, "name": monuments::specialty_name(realm, &specialty.id) }))
         .collect();
 
-    let placed: Vec<Value> =
-        state.placed().iter().map(|monument| placed_json(monument, configs.monument(&monument.id))).collect();
+    let tile_map = context.session.tile_map();
+    let placed: Vec<Value> = state
+        .placed()
+        .iter()
+        .map(|monument| {
+            let mut value = placed_json(monument, configs.monument(&monument.id));
+            // The stage its tile shows (its variation's name).
+            value["tile_variation"] = tile_map
+                .try_tile_from_layer(monument.cell, TileMapLayerKind::Objects)
+                .and_then(|tile| tile.tile_def().variations.get(tile.variation_index()))
+                .map_or(Value::Null, |variation| json!(variation.name.to_string()));
+            value
+        })
+        .collect();
 
     json!({
         "realm": realm.to_string(),
@@ -248,6 +262,8 @@ fn cmd_set(context: &mut CommandContext, params: Value) -> CommandResult {
             stage.work.insert(specialty, days);
         }
     }
+    // Its tile shows its stages finished.
+    context.session.with_sim_context(0.0, monuments::show_stages);
     refresh_world_stats(context);
     done(state_json(context))
 }

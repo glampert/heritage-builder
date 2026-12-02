@@ -1,0 +1,301 @@
+"""Heritage monuments (docs/plans/monuments.md): a monument is built in stages, and
+its tile has a variation per stage, `stage_0` (the ground laid out) to `stage_N`
+(finished). Each variation shows the stages finished so far, and the stage under
+way in scaffolding (decision Q6: one tile, the scaffold drawn into each stage's
+sprite). Rendered with the engine camera: a footprint of G cells spans [-G/2, G/2]
+on x and y at z = 0; the front faces are +X (screen lower right) and -Y (screen
+lower left).
+
+The Temple of Learning (Campaign I's mission 7), after Hanoi's Temple of
+Literature: a walled compound on an axis running back from its gate on the front
+right face (+X). Its four stages: the gate; the courtyards (the outer wall, the
+cross wall and its middle gate, the paths, lawns and trees); the hall at the back
+(the great hall on its terrace and the two side halls); the stele garden in the
+front courtyard (the square pond, the stele houses either side of it and the
+pavilion over the cross wall's gate).
+"""
+
+import math
+
+from .overlays import _scaffold_face
+from .services import _brick_pallet, _timber_stack
+
+YARD_Z = 0.05
+WALL_H = 0.3        # the compound's walls
+SCAF_R = 0.02       # a scaffold pole's radius
+
+
+def _materials(B):
+    B.M.flat("lacquer", "8e2416", rough=0.6)     # red lacquered columns and doors
+    B.M.flat("stele", "8a8578", rough=0.85)      # the steles' grey stone
+    B.M.flat("ochre", "c99a4a", rough=0.9)       # the compound's washed walls
+
+
+# ----------------------------------------------
+# Pieces
+# ----------------------------------------------
+
+def _roof(B, name, cx, cy, z0, w, d, h, top_w, top_d, eave, tip=0.05):
+    """A hipped tile roof over a w x d plan: its eave, its slopes up to a ridge of
+    top_w x top_d, a ridge cap, and small upturned tips at the eave's corners (the
+    Builder's pagoda roof has tips sized for a small building's)."""
+    B.frustum(name + "_eave", cx, cy, z0 - 0.04, w + eave * 2, d + eave * 2, w, d, 0.04, "roof")
+    B.frustum(name, cx, cy, z0, w, d, max(top_w, 0.04), max(top_d, 0.04), h, "roof")
+    B.box(name + "_cap", cx, cy, z0 + h, max(top_w, 0.04) + 0.03, max(top_d, 0.04) + 0.03, 0.035, "ridge")
+    ex, ey = w / 2 + eave, d / 2 + eave
+    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        t = B.box(name + "_tip", cx + sx * ex, cy + sy * ey, z0 - 0.04, tip, tip, tip * 1.6, "ridge")
+        t.rotation_euler = (math.radians(-18 * sy), math.radians(18 * sx), 0)
+
+
+def _wall(B, name, x0, y0, x1, y1, h=WALL_H, t=0.1):
+    """A washed wall from (x0, y0) to (x1, y1), along x or y, with a tiled coping."""
+    along_x = abs(x1 - x0) >= abs(y1 - y0)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    length = abs(x1 - x0) if along_x else abs(y1 - y0)
+    w, d = (length, t) if along_x else (t, length)
+    B.box(name + "_footing", cx, cy, YARD_Z, w + 0.03, d + 0.03, 0.04, "stoneDark")
+    B.box(name, cx, cy, YARD_Z + 0.04, w, d, h - 0.04, "ochre")
+    if h >= WALL_H:
+        bw, bd = (length + 0.02, t + 0.07) if along_x else (t + 0.07, length + 0.02)
+        tw, td = (length, 0.02) if along_x else (0.02, length)
+        B.frustum(name + "_coping", cx, cy, YARD_Z + h, bw, bd, tw, td, 0.05, "roofSmallX" if along_x else "roofSmallY")
+
+
+def _scaffold_round(B, name, x0, x1, y0, y1, top, levels, off=0.08):
+    """Bamboo scaffolding on all four sides of the box x0..x1, y0..y1, up to `top`."""
+    Z = YARD_Z
+    _scaffold_face(B, name + "_e", y0 - off, y1 + off, x1 + off, 'Y', Z, top, levels, SCAF_R, 0.12, -1)
+    _scaffold_face(B, name + "_s", x0 - off, x1 + off, y0 - off, 'X', Z, top, levels, SCAF_R, 0.12, +1)
+    _scaffold_face(B, name + "_w", y0 - off, y1 + off, x0 - off, 'Y', Z, top, levels, SCAF_R, 0.12, +1, braces=False)
+    _scaffold_face(B, name + "_n", x0 - off, x1 + off, y1 + off, 'X', Z, top, levels, SCAF_R, 0.12, -1, braces=False)
+
+
+def _stake_line(B, points):
+    """The ground laid out: stakes at the points and a string between each and the next."""
+    z = YARD_Z + 0.07
+    for x, y in points:
+        B.box("stake", x, y, YARD_Z, 0.03, 0.03, 0.1, "woodDark")
+    for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
+        B.pole("string", (x0, y0, z), (x1, y1, z), 0.006, "rope", verts=6)
+
+
+def _stone_blocks(B, x, y, n=3):
+    for i in range(n):
+        B.box("stone_block", x + (i % 2) * 0.13, y + (i // 2) * 0.13, YARD_Z + (0.07 if i == 2 else 0), 0.12, 0.12, 0.07,
+              "stone")
+
+
+def _arch(B, x, y, z, w, h):
+    """A dark doorway on the +X face of a wall at x: a block and a rounded top."""
+    B.box("arch", x, y, z, 0.03, w, h, "archDark")
+    B.cylinder("arch_top", x, y, z + h - w / 2, w / 2, 0.03, "archDark", verts=12, axis='X')
+
+
+# ----------------------------------------------
+# The gate (stage 1)
+# ----------------------------------------------
+
+GATE_X, GATE_W, GATE_D = 2.55, 1.5, 0.48     # its middle on the axis, its width along y and depth along x
+
+
+def _gate(B, under_way=False):
+    """The Văn Miếu gate: a brick gatehouse with three arched passages, two storeys
+    of tiled roof; under way, its brick body half up inside scaffolding."""
+    Z = YARD_Z
+    x, w, d = GATE_X, GATE_W, GATE_D
+    B.box("gate_footing", x, 0, Z, d + 0.08, w + 0.08, 0.05, "stoneDark")
+    z0 = Z + 0.05
+    if under_way:
+        B.box("gate_body", x, 0, z0, d, w, 0.22, "brick")
+        _scaffold_round(B, "gate_scaf", x - d / 2, x + d / 2, -w / 2, w / 2, z0 + 0.72, (z0 + 0.3, z0 + 0.6))
+        _brick_pallet(B, x - 0.55, -0.6, Z, h=0.1)
+        _brick_pallet(B, x - 0.55, -0.35, Z, h=0.07)
+        _timber_stack(B, x - 0.6, 0.55, Z, 0.5, rows=2, per_row=4, axis='Y')
+        return
+    body_h = 0.46
+    B.box("gate_body", x, 0, z0, d, w, body_h, "brick")
+    for y, aw, ah in ((0.0, 0.3, 0.32), (-0.48, 0.2, 0.24), (0.48, 0.2, 0.24)):
+        _arch(B, x + d / 2 + 0.005, y, z0, aw, ah)
+    B.box("gate_band", x, 0, z0 + body_h - 0.04, d + 0.02, w + 0.02, 0.04, "stone")
+    zr = z0 + body_h
+    _roof(B, "gate_roof", x, 0, zr, d, w, 0.14, d * 0.5, w * 0.75, 0.08)
+    # The upper storey: a small lacquered loft and a second roof.
+    zu = zr + 0.14
+    B.box("gate_loft", x, 0, zu, d * 0.55, w * 0.5, 0.18, "woodDark")
+    for yy in (-w * 0.25 + 0.03, 0.0, w * 0.25 - 0.03):
+        B.box("gate_loft_post", x + d * 0.275, yy, zu, 0.035, 0.035, 0.18, "lacquer")
+    _roof(B, "gate_roof_upper", x, 0, zu + 0.18, d * 0.6, w * 0.6, 0.16, 0.04, w * 0.4, 0.07)
+
+
+# ----------------------------------------------
+# The courtyards (stage 2)
+# ----------------------------------------------
+
+OUTER = 2.78        # the outer wall's half width
+CROSS_X = 0.75      # the cross wall between the front courtyard and the hall's
+
+
+def _courtyards(B, under_way=False):
+    """The outer wall round the compound (open where the gate stands), the cross
+    wall with its middle gate, the paths, lawns and trees; under way, the walls a
+    third up with scaffolding along the front, and no paths yet."""
+    h = WALL_H * 0.35 if under_way else WALL_H
+    o, gate_half = OUTER, GATE_W / 2
+    # The outer wall: the front (+X) in two runs either side of the gate, and the other three sides.
+    _wall(B, "wall_front_l", o, -o, o, -gate_half, h)
+    _wall(B, "wall_front_r", o, gate_half, o, o, h)
+    _wall(B, "wall_left", -o, -o, o, -o, h)
+    _wall(B, "wall_right", -o, o, o, o, h)
+    _wall(B, "wall_back", -o, -o, -o, o, h)
+    # The cross wall, open in its middle.
+    _wall(B, "wall_cross_l", CROSS_X, -o, CROSS_X, -0.3, h)
+    _wall(B, "wall_cross_r", CROSS_X, 0.3, CROSS_X, o, h)
+    if under_way:
+        Z = YARD_Z
+        top = Z + 0.5
+        _scaffold_face(B, "wall_scaf_s", 0.2, 2.5, -o - 0.1, 'X', Z, top, (Z + 0.25, Z + 0.45), SCAF_R, 0.12, +1)
+        _scaffold_face(B, "wall_scaf_e", -2.5, -1.0, o + 0.1, 'Y', Z, top, (Z + 0.25, Z + 0.45), SCAF_R, 0.12, -1)
+        for x, y in ((1.6, -2.2), (1.85, -2.2), (-0.5, -2.2)):
+            _brick_pallet(B, x, y, Z, h=0.1)
+        _timber_stack(B, -1.4, 1.9, Z, 0.6, rows=2, per_row=4, axis='X')
+        return
+    Z = YARD_Z
+    # Lawns in each courtyard and a paved path down the axis.
+    for name, x0, x1 in (("lawn_front", CROSS_X + 0.1, o - 0.1), ("lawn_back", -o + 0.1, CROSS_X - 0.1)):
+        B.box(name, (x0 + x1) / 2, 0, Z, x1 - x0, 2 * o - 0.2, 0.01, "grass")
+    B.box("path", 0.0, 0, Z + 0.01, 2 * o - 0.1, 0.36, 0.012, "pave")
+    # Trees in the courtyards' corners.
+    for x, y, s in ((2.25, -2.3, 0.32), (2.25, 2.3, 0.3), (1.15, -2.35, 0.28), (1.15, 2.35, 0.3),
+                    (0.3, -2.4, 0.3), (0.3, 2.4, 0.3)):
+        B.tree(x, y, Z + 0.01, s)
+
+
+# ----------------------------------------------
+# The hall (stage 3)
+# ----------------------------------------------
+
+HALL_X, HALL_W, HALL_D = -1.45, 1.45, 2.7    # the great hall: its middle, depth along x and width along y
+
+
+def _hall(B, under_way=False):
+    """The great hall on its stone terrace, red columns along its front and a
+    double-eaved roof, an urn before it, and a long side hall either side; under
+    way, the terrace and the columns standing inside scaffolding."""
+    Z = YARD_Z
+    x, w, d = HALL_X, HALL_W, HALL_D
+    B.box("hall_terrace", x, 0, Z, w + 0.3, d + 0.3, 0.12, "stone")
+    B.box("hall_steps", x + w / 2 + 0.22, 0, Z, 0.16, 0.7, 0.07, "stone")
+    z0 = Z + 0.12
+    col_h = 0.42
+    cols_y = [-d / 2 + 0.1 + i * (d - 0.2) / 6 for i in range(7)]
+    for yy in cols_y:
+        B.cylinder("hall_col", x + w / 2 - 0.06, yy, z0, 0.035, col_h, "lacquer", verts=10)
+    if under_way:
+        for yy in cols_y[::3]:
+            B.cylinder("hall_col_back", x - w / 2 + 0.06, yy, z0, 0.035, col_h, "lacquer", verts=10)
+        _scaffold_round(B, "hall_scaf", x - w / 2, x + w / 2, -d / 2, d / 2, z0 + 0.95, (z0 + 0.4, z0 + 0.8))
+        _timber_stack(B, -0.4, -1.95, Z, 0.7, rows=3, per_row=5, axis='X')
+        _timber_stack(B, -0.4, 1.95, Z, 0.7, rows=2, per_row=4, axis='X')
+        for y in (-1.0, -0.7):
+            B.box("tiles", 0.0, y, Z, 0.16, 0.12, 0.09, "tiles")
+        return
+    # Walls behind the colonnade, doors on its front.
+    B.box("hall_body", x - 0.07, 0, z0, w - 0.2, d - 0.1, col_h, "woodDark")
+    for yy in (-0.62, 0.0, 0.62):
+        B.box("hall_door", x + w / 2 - 0.165, yy, z0, 0.02, 0.36, 0.3, "lacquer")
+    B.box("hall_beam", x + w / 2 - 0.06, 0, z0 + col_h - 0.05, 0.06, d - 0.1, 0.05, "lacquer")
+    zr = z0 + col_h
+    _roof(B, "hall_roof", x, 0, zr, w, d, 0.2, w * 0.62, d * 0.8, 0.14, tip=0.07)
+    zu = zr + 0.2
+    B.box("hall_clerestory", x, 0, zu, w * 0.62, d * 0.8, 0.12, "woodDark")
+    _roof(B, "hall_roof_upper", x, 0, zu + 0.12, w * 0.66, d * 0.84, 0.3, 0.04, d * 0.55, 0.1, tip=0.07)
+    # A bronze urn before the steps.
+    B.cylinder("urn_base", 0.15, 0, Z + 0.012, 0.09, 0.03, "stoneDark", verts=12)
+    B.cylinder("urn", 0.15, 0, Z + 0.042, 0.07, 0.12, "gold", verts=14, r2=0.09)
+    # The side halls along the back courtyard's sides, their doors facing the axis.
+    for side in (-1, 1):
+        y = side * 2.2
+        B.box("side_hall_base", -1.1, y, Z, 2.3, 0.6, 0.05, "stoneDark")
+        B.box("side_hall", -1.1, y, Z + 0.05, 2.2, 0.5, 0.3, "plaster")
+        for xx in (-2.0, -1.4, -0.8, -0.2):
+            B.box("side_hall_col", xx, y - side * 0.26, Z + 0.05, 0.035, 0.035, 0.3, "lacquer")
+        B.gable_roof("side_hall_roof", -1.1, y, Z + 0.35, 2.3, 0.62, 0.22, axis='X', overhang=0.06, m="roofSmallX")
+
+
+# ----------------------------------------------
+# The stele garden (stage 4)
+# ----------------------------------------------
+
+POND_X, POND_W, POND_D = 1.65, 0.8, 1.0      # the Well of Heavenly Clarity: its middle and size
+
+
+def _stele_house(B, name, y, under_way=False):
+    """A long open stele house along the pond's side: turtle steles in a row under
+    a tiled roof on posts; under way, the posts and the turtles' plinths only."""
+    Z = YARD_Z
+    x0, x1 = 1.05, 2.25
+    B.box(name + "_floor", (x0 + x1) / 2, y, Z, x1 - x0 + 0.1, 0.42, 0.04, "stone")
+    zf = Z + 0.04
+    for xx in (x0, (x0 + x1) / 2, x1):
+        for dy in (-0.17, 0.17):
+            B.box(name + "_post", xx, y + dy, zf, 0.035, 0.035, 0.3, "lacquer")
+    steles = [x0 + 0.12 + i * (x1 - x0 - 0.24) / 4 for i in range(5)]
+    for xx in steles:
+        B.box(name + "_turtle", xx, y, zf, 0.14, 0.1, 0.05, "stoneDark")
+        if not under_way:
+            B.box(name + "_stele", xx, y, zf + 0.05, 0.035, 0.12, 0.2, "stele")
+    if not under_way:
+        B.gable_roof(name + "_roof", (x0 + x1) / 2, y, zf + 0.3, x1 - x0 + 0.16, 0.5, 0.16, axis='X', overhang=0.05,
+                     m="roofSmallX")
+
+
+def _stele_garden(B, under_way=False):
+    """The square pond with its stone kerb, a stele house either side, and the
+    two-storey pavilion over the cross wall's gate; under way, the pond dug and
+    dry, the stele houses' posts up, the pavilion's base in scaffolding."""
+    Z = YARD_Z
+    x, w, d = POND_X, POND_W, POND_D
+    B.box("pond_kerb", x, 0, Z, w + 0.12, d + 0.12, 0.05, "stone")
+    B.box("pond", x, 0, Z + 0.035, w, d, 0.02, "earth" if under_way else "water")
+    for side in (-1, 1):
+        _stele_house(B, "stele_house_" + ("l" if side < 0 else "r"), side * 1.35, under_way)
+    # The pavilion over the cross wall's middle gate.
+    px = CROSS_X
+    B.box("pavilion_base", px, 0, Z, 0.42, 0.62, 0.34, "brick")
+    if under_way:
+        _scaffold_round(B, "pavilion_scaf", px - 0.21, px + 0.21, -0.31, 0.31, Z + 0.95, (Z + 0.4, Z + 0.75))
+        _stone_blocks(B, 2.0, -0.55)
+        _stone_blocks(B, 2.0, 0.42)
+        return
+    _arch(B, px + 0.215, 0, Z, 0.2, 0.24)
+    zp = Z + 0.34
+    B.box("pavilion_floor", px, 0, zp, 0.5, 0.7, 0.03, "woodDark")
+    B.box("pavilion", px, 0, zp + 0.03, 0.34, 0.5, 0.22, "lacquer")
+    for yy in (-0.12, 0.12):
+        B.cylinder("pavilion_window", px + 0.172, yy, zp + 0.1, 0.05, 0.01, "gold", verts=12, axis='X')
+    _roof(B, "pavilion_roof", px, 0, zp + 0.25, 0.4, 0.56, 0.2, 0.04, 0.3, 0.08)
+
+
+# ----------------------------------------------
+# The monument
+# ----------------------------------------------
+
+def build_temple_of_learning(B, stage=4, **_):
+    """6x6: the Temple of Learning after `stage` of its four stages, the next one
+    under way in scaffolding (stage 0: the ground laid out, the gate begun)."""
+    _materials(B)
+    # Bare earth while the ground is worked, paving once the courtyards are laid.
+    B.box("yard", 0, 0, 0, 6.0, 6.0, YARD_Z, "pave" if stage >= 2 else "earth")
+    builders = (_gate, _courtyards, _hall, _stele_garden)
+    for index, build in enumerate(builders):
+        if index < stage:
+            build(B)
+        elif index == stage:
+            build(B, under_way=True)
+    if stage == 0:
+        # The compound staked out: its outline and its axis.
+        o = OUTER
+        _stake_line(B, [(o, -o), (o, o), (-o, o), (-o, -o)])
+        _stake_line(B, [(CROSS_X, -o), (CROSS_X, o)])
+    return 6

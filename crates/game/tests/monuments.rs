@@ -1,10 +1,11 @@
 use std::collections::BTreeMap;
 
-use common::coords::Cell;
+use common::{Size, coords::Cell};
 use game::{
-    building::{BuildingKind, config::BuildingConfigs},
+    building::{BuildingKind, config::BuildingConfigs, construction::ConstructionMode},
     campaign::config::{CampaignConfigs, MissionGoal, MissionMonumentDef, MonumentSiteDef},
     faith::FaithConfigs,
+    menu::{PlaceOrClearResult, TilePlacement},
     monuments::{
         self,
         MonumentConfigs,
@@ -13,10 +14,13 @@ use game::{
     },
     realm::Realm,
     sim::{CityMonuments, resources::ResourceKind},
+    tile::{TileKind, TileMapLayerKind},
+    undo_redo,
     world::stats::WorldStats,
 };
 
 mod test_utils;
+use test_utils::TestEnvironment;
 
 // ----------------------------------------------
 // Integration tests for monuments and guilds
@@ -34,6 +38,11 @@ fn main() {
         test_utils::test_fn!(test_placing_and_stages),
         test_utils::test_fn!(test_the_goal_counts_stages_finished),
         test_utils::test_fn!(test_the_state_saves_and_loads),
+        // Phase 1: the monument on the map.
+        test_utils::test_fn!(test_the_tile_is_a_monument_building),
+        test_utils::test_fn!(test_placed_once_on_its_site),
+        test_utils::test_fn!(test_the_tile_shows_the_stages_finished),
+        test_utils::test_fn!(test_cleared_or_undone_it_is_forgotten),
     ]);
 }
 
@@ -63,7 +72,7 @@ fn test_every_realm_loads_without_errors() {
     let specialties: Vec<&str> = dailong.specialties.iter().map(|specialty| specialty.id.as_str()).collect();
     assert_eq!(specialties, ["carpenters", "masons"]);
     assert_eq!(temple().stages.len(), 4);
-    assert_eq!(configs.monument("imperial_citadel").unwrap().stages.len(), 5);
+    assert_eq!(temple().fee(), 400, "its tile's gold cost");
     assert_eq!(configs.realm_of("temple_of_learning"), Some(Realm::DaiLong));
     assert_eq!(monuments::stage_count("temple_of_learning"), 4);
     assert_eq!(monuments::stage_count("no_such_monument"), 0);
@@ -86,13 +95,17 @@ fn stage(id: &str, materials: &[(&str, u32)], work: &[(&str, u32)]) -> MonumentS
     }
 }
 
+// A monument on the Temple of Learning's tile, which has a variation for each of four stages.
 fn minimal_def() -> RealmMonumentsDef {
     RealmMonumentsDef {
         specialties: vec![SpecialtyDef { id: "masons".to_string() }],
         monuments: vec![MonumentDef {
             id: "pagoda".to_string(),
-            fee: 100,
-            stages: vec![stage("base", &[("Stone", 10)], &[("masons", 20)])],
+            tile: "temple_of_learning".to_string(),
+            stages: ["base", "walls", "roof", "spire"]
+                .iter()
+                .map(|id| stage(id, &[("Stone", 10)], &[("masons", 20)]))
+                .collect(),
             bonuses: MonumentBonusesDef { culture: 5.0, ..Default::default() },
         }],
     }
@@ -106,13 +119,15 @@ fn test_validation_finds_errors() {
     bad.specialties.push(SpecialtyDef { id: "Bad-Id".to_string() });
     let monument = &mut bad.monuments[0];
     monument.stages.push(stage("base", &[], &[])); // Twice, and needs nothing.
-    monument.stages.push(stage("roof", &[("Wood", 1), ("Bricks", 1), ("RoofTiles", 1), ("Metal", 1), ("Gold", 1)], &[
+    monument.stages.push(stage("top", &[("Wood", 1), ("Bricks", 1), ("RoofTiles", 1), ("Metal", 1), ("Gold", 1)], &[
         ("sculptors", 5),
         ("masons", 0),
     ]));
     monument.bonuses.per_stage.culture = -1.0;
     monument.bonuses.favour = Some(MonumentFavourDef { patron: "no_one".to_string(), amount: 0.0 });
     bad.monuments.push(MonumentDef { id: "empty".to_string(), ..Default::default() });
+    bad.monuments.push(MonumentDef { tile: "farmstead".to_string(), ..minimal_def().monuments[0].clone() });
+    bad.monuments.last_mut().unwrap().id = "farm_temple".to_string();
 
     let faith = FaithConfigs::get().for_realm(Realm::DaiLong);
     let errors = bad.validate(faith);
@@ -121,10 +136,16 @@ fn test_validation_finds_errors() {
         "specialty id 'Bad-Id' must be [a-z0-9_] and not empty.",
         "monument 'pagoda': stage 'base' is given twice.",
         "monument 'pagoda', stage 'base' needs neither materials nor work.",
-        "monument 'pagoda', stage 'roof' needs 5 goods: at most 4.",
-        "monument 'pagoda', stage 'roof': 'Gold' isn't a good it can be built from.",
-        "monument 'pagoda', stage 'roof': no specialty 'sculptors'.",
-        "monument 'pagoda', stage 'roof': 0 days of masons' work; leave it out instead.",
+        "monument 'pagoda', stage 'top' needs 5 goods: at most 4.",
+        "monument 'pagoda', stage 'top': 'Gold' isn't a good it can be built from.",
+        "monument 'pagoda', stage 'top': no specialty 'sculptors'.",
+        "monument 'pagoda', stage 'top': 0 days of masons' work; leave it out instead.",
+        "monument 'pagoda': its tile's variations are [stage_0, stage_1, stage_2, stage_3, stage_4], not \
+         [stage_0, stage_1, stage_2, stage_3, stage_4, stage_5, stage_6], a variation per stage.",
+        "monument 'empty': no tile ''.",
+        "monument 'farm_temple': its tile 'farmstead' isn't a Monument building's.",
+        "monument 'farm_temple': its tile's variations are [], not [stage_0, stage_1, stage_2, stage_3, stage_4], \
+         a variation per stage.",
         "monument 'pagoda': its bonuses must be 0 or more.",
         "monument 'pagoda': its favour must be more than 0.",
         "monument 'pagoda': its favour goes to no patron 'no_one'.",
@@ -132,7 +153,7 @@ fn test_validation_finds_errors() {
     ] {
         assert!(errors.iter().any(|error| error == expected), "missing \"{expected}\" in {errors:#?}");
     }
-    assert_eq!(errors.len(), 12, "{errors:#?}");
+    assert_eq!(errors.len(), 16, "{errors:#?}");
 
     // An id in two realms' files.
     let mut configs = MonumentConfigs::default();
@@ -185,7 +206,8 @@ fn test_the_shipped_monument_mission() {
     assert_eq!(mission.monuments[0].id, "temple_of_learning");
     let site = mission.monuments[0].site.expect("its site");
     assert!(site.is_valid());
-    assert!(site.contains(Cell::new(30, 30)) && !site.contains(Cell::new(10, 30)));
+    assert_eq!(site, MonumentSiteDef { from: [34, 24], to: [41, 31] }, "open ground beside the sample map's town");
+    assert!(site.contains(Cell::new(36, 26)) && !site.contains(Cell::new(33, 26)));
     assert_eq!(mission.requirements.goals, [MissionGoal::MonumentComplete {
         id: "temple_of_learning".to_string(),
         stage: None
@@ -321,4 +343,102 @@ fn test_the_state_saves_and_loads() {
     assert_eq!(synced.stages.len(), 4);
     assert_eq!(synced.stages[0], state.get("temple_of_learning").unwrap().stages[0]);
     assert_eq!(synced.stages[3].work, BTreeMap::new());
+}
+
+// ----------------------------------------------
+// Phase 1: the monument on the map
+// ----------------------------------------------
+
+// The temple's tile: a 6x6 Monument building with a variation per stage, found from its tile.
+fn test_the_tile_is_a_monument_building() {
+    let tile_def = test_utils::find_building_def("temple_of_learning");
+    assert_eq!(tile_def.size_in_cells(), Size::new(6, 6));
+    let names: Vec<&str> = tile_def.variations.iter().map(|variation| variation.name.as_str()).collect();
+    assert_eq!(names, ["stage_0", "stage_1", "stage_2", "stage_3", "stage_4"]);
+    let config = BuildingConfigs::get().find_service_config_for_tile(tile_def).expect("its service config");
+    assert!(config.kind == BuildingKind::Monument && config.max_workers == 0);
+    assert_eq!(monuments::monument_for_tile(tile_def).map(|def| def.id.as_str()), Some("temple_of_learning"));
+    assert!(monuments::monument_for_tile(test_utils::find_building_def("temple")).is_none());
+}
+
+fn temple_env() -> TestEnvironment {
+    let mut env = TestEnvironment::with_terrain(Size::new(40, 40), test_utils::find_terrain_def("grass"));
+    env.sim.monuments_mut().start(&[offer("temple_of_learning")]); // Its site: [10, 10] to [30, 30].
+    env
+}
+
+fn place_temple(env: &mut TestEnvironment, cell: Cell, undo_redo: bool) -> PlaceOrClearResult {
+    let tile_def = test_utils::find_building_def("temple_of_learning");
+    TilePlacement::place(&env.new_sim_context(0.0), cell, tile_def, true, undo_redo, ConstructionMode::Site)
+}
+
+fn failure(result: PlaceOrClearResult) -> String {
+    match result {
+        PlaceOrClearResult::Failed { message, .. } => message,
+        _ => panic!("placed where it should have been refused"),
+    }
+}
+
+fn variation_at(env: &TestEnvironment, cell: Cell) -> &'static str {
+    let tile = env.tile_map.try_tile_from_layer(cell, TileMapLayerKind::Objects).expect("the monument");
+    tile.tile_def().variations[tile.variation_index()].name.as_str()
+}
+
+// A monument goes only where the game offers it, inside its site, once; placed, it's recorded and
+// finished at once (not a construction site), showing its ground laid out.
+fn test_placed_once_on_its_site() {
+    let mut env = TestEnvironment::with_terrain(Size::new(40, 40), test_utils::find_terrain_def("grass"));
+    assert_eq!(failure(place_temple(&mut env, Cell::new(12, 12), false)), "Temple of Learning isn't offered in this game.");
+
+    let mut env = temple_env();
+    assert_eq!(
+        failure(place_temple(&mut env, Cell::new(26, 12), false)),
+        "Temple of Learning must stand on its site, from [10, 10] to [30, 30].",
+        "its footprint runs past the site"
+    );
+    assert!(place_temple(&mut env, Cell::new(12, 14), false).is_ok());
+    let monument = env.sim.monuments().get("temple_of_learning").expect("recorded").clone();
+    assert_eq!((monument.cell, monument.stages_finished()), (Cell::new(12, 14), 0));
+    assert_eq!(variation_at(&env, Cell::new(12, 14)), "stage_0");
+    let building = test_utils::find_building_id(&env, BuildingKind::Monument);
+    assert!(!test_utils::find_building(&env, building).is_under_construction(), "built in stages, not a site");
+    assert_eq!(
+        failure(place_temple(&mut env, Cell::new(20, 22), false)),
+        "Temple of Learning stands already: a monument is built once."
+    );
+}
+
+// Its tile's variation follows the stages finished.
+fn test_the_tile_shows_the_stages_finished() {
+    let mut env = temple_env();
+    assert!(place_temple(&mut env, Cell::new(12, 14), false).is_ok());
+    for finished in [1, 3, 4, 0] {
+        env.sim.monuments_mut().get_mut("temple_of_learning").unwrap().set_stages_finished(finished, 2);
+        monuments::show_stages(&env.new_sim_context(0.0));
+        assert_eq!(variation_at(&env, Cell::new(12, 14)), format!("stage_{finished}"));
+    }
+}
+
+// Cleared (demolished) or its placement undone, it's forgotten, and can be placed again; redone,
+// it's placed afresh.
+fn test_cleared_or_undone_it_is_forgotten() {
+    let mut env = temple_env();
+    assert!(place_temple(&mut env, Cell::new(12, 14), true).is_ok());
+    env.sim.monuments_mut().get_mut("temple_of_learning").unwrap().set_stages_finished(2, 3);
+    undo_redo::undo(&env.new_sim_context(0.0));
+    assert!(env.sim.monuments().get("temple_of_learning").is_none());
+    assert!(env.tile_map.try_tile_from_layer(Cell::new(12, 14), TileMapLayerKind::Objects).is_none());
+    undo_redo::redo(&env.new_sim_context(0.0));
+    assert_eq!(env.sim.monuments().stages_finished("temple_of_learning"), 0, "placed afresh");
+    assert_eq!(variation_at(&env, Cell::new(12, 14)), "stage_0");
+
+    // Cleared from any of its cells.
+    {
+        let context = env.new_sim_context(0.0);
+        let tile = context.find_tile(Cell::new(15, 17), TileKind::Building | TileKind::Blocker).expect("a cell of it");
+        let base = context.find_tile(tile.base_cell(), TileKind::Building).unwrap();
+        assert!(TilePlacement::clear(&context, base, false, false).is_ok());
+    }
+    assert!(env.sim.monuments().get("temple_of_learning").is_none());
+    assert!(env.sim.monuments().can_place("temple_of_learning"));
 }
