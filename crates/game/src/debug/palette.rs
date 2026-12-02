@@ -466,8 +466,14 @@ impl TilePaletteDevMenu {
 
         // Gather relevant tiles:
         // The bridges over a canal or a moat are the bridge's, drawn where it crosses one (tile::bridge).
+        // A defence laid as terrain (the moat) goes with the walls, in the buildings' Defence group.
         TileSets::get().for_each_tile_def(|tile_set, tile_category, tile_def| {
-            if tile_def.is(tile_kind) && !crate::tile::bridge::is_variant_def(tile_def) {
+            let in_section = if tile_def.is(TileKind::Terrain) && tile_def.sector == TileSector::Defence {
+                tile_kind.intersects(TileKind::Wall)
+            } else {
+                tile_def.is(tile_kind)
+            };
+            if in_section && !crate::tile::bridge::is_variant_def(tile_def) {
                 tile_defs.push((tile_set, tile_category, tile_def, TileGroup::of(tile_def)));
             }
             true
