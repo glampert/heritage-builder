@@ -41,6 +41,7 @@ pub mod defence;
 pub mod faith;
 pub mod floods;
 pub mod labour;
+pub mod monuments;
 pub mod ratings;
 pub mod risks;
 pub mod trade;
@@ -48,6 +49,7 @@ pub use defence::CityDefence;
 pub use faith::CityFaith;
 pub use floods::CityFloods;
 pub use labour::CityLabour;
+pub use monuments::CityMonuments;
 pub use ratings::CityRatings;
 pub use risks::CityRisks;
 pub use trade::CityTrade;
@@ -94,6 +96,7 @@ pub struct Simulation {
     ratings: CityRatings,
     labour: CityLabour,
     defence: CityDefence,
+    monuments: CityMonuments,
 
     // Path finding:
     #[serde(skip)]
@@ -126,6 +129,7 @@ impl Simulation {
             ratings: CityRatings::new(),
             labour: CityLabour::new(&configs.sim.labour),
             defence: CityDefence::new(),
+            monuments: CityMonuments::new(),
             search: Search::with_grid_size(map_size_in_cells),
             speed: configs.sim.default_speed.clamp(Self::MIN_SIM_SPEED, Self::MAX_SIM_SPEED),
             is_paused: false,
@@ -164,6 +168,7 @@ impl Simulation {
             ratings: &mut self.ratings,
             labour: &mut self.labour,
             defence: &mut self.defence,
+            monuments: &mut self.monuments,
             cmds: &mut self.cmds,
         }
     }
@@ -287,6 +292,16 @@ impl Simulation {
         &mut self.defence
     }
 
+    #[inline]
+    pub fn monuments(&self) -> &CityMonuments {
+        &self.monuments
+    }
+
+    #[inline]
+    pub fn monuments_mut(&mut self) -> &mut CityMonuments {
+        &mut self.monuments
+    }
+
     // The game's raids from its start, at `now` (an ordinal month): CityDefence::start with the
     // simulation's RNG.
     pub fn start_defence(
@@ -313,6 +328,7 @@ impl Simulation {
             floods: &self.floods,
             trade: &self.trade,
             defence: &self.defence,
+            monuments: &self.monuments,
             ratings: &self.ratings,
         }
     }
@@ -793,5 +809,6 @@ impl Load for Simulation {
         self.labour.post_load(&context.configs().sim.labour);
         self.faith.sync_patrons(&context.configs().sim.faith);
         crate::trade::sync_on_load(&mut self.trade);
+        self.monuments.sync_on_load(crate::monuments::MonumentConfigs::get_or_load());
     }
 }

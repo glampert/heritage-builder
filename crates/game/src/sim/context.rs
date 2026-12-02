@@ -20,6 +20,7 @@ use super::{
     CityFaith,
     CityFloods,
     CityLabour,
+    CityMonuments,
     CityRatings,
     CityRisks,
     CityTrade,
@@ -123,6 +124,9 @@ pub struct SimContext<'game> {
     // Raids, walls and the city's defenders:
     defence: RawPtr<CityDefence>,
 
+    // The monuments offered and their progress:
+    monuments: RawPtr<CityMonuments>,
+
     // Update delta time.
     delta_time_secs: Seconds,
 
@@ -164,6 +168,7 @@ pub(super) struct SimContextParts<'a> {
     pub ratings: &'a mut CityRatings,
     pub labour: &'a mut CityLabour,
     pub defence: &'a mut CityDefence,
+    pub monuments: &'a mut CityMonuments,
     pub cmds: &'a mut SimCmds,
 }
 
@@ -192,6 +197,7 @@ impl<'game> SimContext<'game> {
             ratings: RawPtr::from_ref(parts.ratings),
             labour: RawPtr::from_ref(parts.labour),
             defence: RawPtr::from_ref(parts.defence),
+            monuments: RawPtr::from_ref(parts.monuments),
             delta_time_secs,
             is_world_teardown,
             _borrow: PhantomData,
@@ -303,6 +309,11 @@ impl<'game> SimContext<'game> {
         &self.defence
     }
 
+    #[inline]
+    pub fn monuments(&self) -> &CityMonuments {
+        &self.monuments
+    }
+
     // What the world stats count of the simulation's state (World::refresh_stats).
     #[inline]
     pub fn stats_sources(&self) -> crate::world::StatsSources<'_> {
@@ -312,6 +323,7 @@ impl<'game> SimContext<'game> {
             floods: self.floods(),
             trade: self.trade(),
             defence: self.defence(),
+            monuments: self.monuments(),
             ratings: self.ratings(),
         }
     }
@@ -804,6 +816,11 @@ impl<'game> SimContextMut<'game> {
     #[inline]
     pub fn defence_mut(&self) -> &mut CityDefence {
         self.defence.mut_ref_cast()
+    }
+
+    #[inline]
+    pub fn monuments_mut(&self) -> &mut CityMonuments {
+        self.monuments.mut_ref_cast()
     }
 
     #[inline]

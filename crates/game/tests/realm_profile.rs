@@ -72,6 +72,7 @@ fn mission(name: &str) -> MissionDef {
         floods: None,
         trade: None,
         defence: None,
+        monuments: Vec::new(),
         city: None,
         choices: Vec::new(),
         choice_text: None,

@@ -60,6 +60,7 @@ fn setup(test_suite_name: &str) {
     BuildingConfigs::load();
     FaithConfigs::load(); // Every realm's patrons (sim::faith).
     RatingConfigs::load(); // Every realm's ratings (crate::ratings).
+    game::monuments::MonumentConfigs::load(); // Every realm's monuments (crate::monuments).
 
     // Register the runner/harvester/patrol completion callbacks so that producer
     // dispatch -> task -> on-completion routing works end-to-end in tests.

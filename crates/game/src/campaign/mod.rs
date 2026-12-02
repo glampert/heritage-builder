@@ -437,6 +437,18 @@ pub fn active_mission_defence() -> Option<config::MissionDefenceDef> {
     campaign.missions.get(active.mission_index)?.defence.clone()
 }
 
+// The monuments the active mission offers (docs/plans/monuments.md). Empty outside a campaign, or
+// for a mission without a `monuments` block.
+pub fn active_mission_monuments() -> Vec<config::MissionMonumentDef> {
+    let Some(active) = CampaignManager::get().progress.active.clone() else {
+        return Vec::new();
+    };
+    CampaignConfigs::get()
+        .campaign(active.campaign_id)
+        .and_then(|campaign| campaign.missions.get(active.mission_index))
+        .map_or_else(Vec::new, |mission| mission.monuments.clone())
+}
+
 // The trade block of the active mission, with the name of its campaign's world map, which names its
 // partners. None outside a campaign; the block is None for a mission without trade.
 pub fn active_mission_trade() -> Option<(String, Option<MissionTradeDef>)> {

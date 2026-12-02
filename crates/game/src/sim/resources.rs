@@ -48,9 +48,10 @@ bitflags_with_display! {
         const Bricks  = 1 << 8;
         const RoofTiles = 1 << 9;
         const Weapons = 1 << 10; // Spears and bows for the militia (docs/plans/defence.md, §6).
+        const Stone   = 1 << 11; // Quarried for monuments (docs/plans/monuments.md, §6).
 
         // Gold (used as currency only):
-        const Gold    = 1 << 11;
+        const Gold    = 1 << 12;
     }
 }
 
@@ -83,7 +84,8 @@ impl ResourceKind {
                 | Self::Clay.bits()
                 | Self::Bricks.bits()
                 | Self::RoofTiles.bits()
-                | Self::Weapons.bits(),
+                | Self::Weapons.bits()
+                | Self::Stone.bits(),
         )
     }
 

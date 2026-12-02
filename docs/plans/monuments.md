@@ -1,6 +1,6 @@
 # Monuments and guilds
 
-**Status (2026-12-01): drafted, not started. Its open decisions wait for the user's answers or a go-ahead on their defaults.** This plan adds heritage monuments (GDD 5.15): large projects placed on a chosen site and built stage by stage, each stage taking materials the storage yards deliver and work from specialists the guilds send, drawn growing on the map, and giving the city lasting bonuses once finished. It is milestone MG of the roadmap's Phase 2 ([roadmap](roadmap.md#phase-2-outline)), after defence (D). It covers Campaign I's two monuments, the Temple of Learning (mission 7, four stages) and the Imperial Citadel (mission 10, five stages), and the carpenters' and masons' guilds that build them ([campaigns.md](../design/campaigns.md), I-7 and I-10). Kambara's and Tampadesa's monuments and guilds (sculptors, stone carvers, gilders) come with their campaigns, as data on what this plan builds.
+**Status (2026-12-02): in progress. Phase 0 done (the data, the state, the goal and save v25); Phase 1, the monument on the map, next. The open decisions take their defaults (the user's go-ahead, 2026-12-02).** This plan adds heritage monuments (GDD 5.15): large projects placed on a chosen site and built stage by stage, each stage taking materials the storage yards deliver and work from specialists the guilds send, drawn growing on the map, and giving the city lasting bonuses once finished. It is milestone MG of the roadmap's Phase 2 ([roadmap](roadmap.md#phase-2-outline)), after defence (D). It covers Campaign I's two monuments, the Temple of Learning (mission 7, four stages) and the Imperial Citadel (mission 10, five stages), and the carpenters' and masons' guilds that build them ([campaigns.md](../design/campaigns.md), I-7 and I-10). Kambara's and Tampadesa's monuments and guilds (sculptors, stone carvers, gilders) come with their campaigns, as data on what this plan builds.
 
 ## How to resume this work
 
@@ -37,38 +37,36 @@
 
 ### 1. Monument data
 
-One file per realm, `assets/configs/game/monuments/<realm>.json` (`monuments::MonumentConfigs`, loaded at boot after the campaigns and checked), as faith's and ratings' are:
+One file per realm, `assets/configs/game/monuments/<realm>.json` (`monuments::MonumentConfigs`, [monuments/config.rs](../../crates/game/src/monuments/config.rs), loaded at boot after the campaigns and faith and checked), as faith's and ratings' are:
 
 ```json
 {
+  "specialties": [{ "id": "carpenters" }, { "id": "masons" }],
   "monuments": [{
     "id": "temple_of_learning",
-    "name": "monument.temple_of_learning",
-    "tile": "temple_of_learning",
     "fee": 400,
     "stages": [
-      { "id": "gate", "name": "monument.temple_of_learning.gate",
-        "materials": { "Wood": 60, "Stone": 40, "RoofTiles": 30 },
-        "work": { "carpenters": 30, "masons": 20 } },
+      { "id": "gate",
+        "materials": { "Wood": 40, "Bricks": 30, "RoofTiles": 20 },
+        "work": { "carpenters": 120, "masons": 60 } },
       { "id": "courtyards", "...": "..." },
       { "id": "hall", "...": "..." },
       { "id": "stele_garden", "...": "..." }
     ],
-    "bonuses": { "culture": 10, "legitimacy": 6, "per_stage": { "culture": 2 }, "favour": { "patron": "all", "amount": 15 } },
-    "stele_line": "monument.temple_of_learning.stele",
-    "world_map": { "city": "temple_of_learning" }
+    "bonuses": { "culture": 10, "legitimacy": 6, "per_stage": { "culture": 2 }, "favour": { "patron": "all", "amount": 15 } }
   }]
 }
 ```
 
-- `work` is in specialist-days (a specialist working one calendar day on the site does one), by specialty id. Specialties are data too (`specialties`: an id, a name key and the unit config a specialist walks as), so a realm adds sculptors or gilders without code.
-- Names are Realm keys, a stage's description and the stele line Story keys. `MonumentConfigs::validate` checks the ids, the goods (each a construction material, at most `MAX_CONSTRUCTION_MATERIALS` a stage), the specialties, the keys and the tile.
+- A monument's id is unique across every realm's file, so a mission and a goal name it alone. Its tile (Phase 1), its world map city (Phase 4) and a specialty's unit (Phase 3) join the file with the phases that use them.
+- `work` is in specialist-days (a specialist working one calendar day on the site does one), by specialty id. Specialties are data too, so a realm adds sculptors or gilders without code.
+- Names are keys worked out from the ids, as faith's are: a monument's `monument.<id>` and each stage's `monument.<id>.<stage>` (Realm), a specialty's `specialty.<realm>.<id>` (Realm), the stele line `monument.<id>.stele` (Story). `MonumentConfigs::validate` checks the ids (an id in two realms' files too), the goods (single goods, not gold, at most `MAX_CONSTRUCTION_MATERIALS` a stage, none at 0), each stage needing materials or work, the specialties, the bonuses (0 or more; favour to a patron of the realm's faith file, or `all`), and, against the campaigns (`campaign_problems`), each mission's `monuments` block (a monument of its realm, once, a site that's a rectangle) and every `MonumentComplete` goal or distinction (a monument its mission offers, a stage it has); `missing_text_keys` the strings.
 
 ### 2. The monument on the map
 
-- A monument is a building of a new archetype, `MonumentBuilding` (`BuildingKind::Monument`), on one tile def per monument: its footprint (the Temple of Learning 6 × 6, the Citadel larger, Q6), a variation per stage (`stage_0` the laid-out ground to `stage_N` finished), and no workers of its own.
+- A monument is a building (`BuildingKind::Monument`: a new archetype or a service with no workers, Phase 1 decides; its progress is `sim::CityMonuments`'s) on one tile def per monument: its footprint (the Temple of Learning 6 × 6, the Citadel larger, Q6), a variation per stage (`stage_0` the laid-out ground to `stage_N` finished), and no workers of its own.
 - **Placing:** the build palette's Culture grid offers the monuments the game allows (Q12: a mission's `monuments` block names them; a custom game none, at first). Each is placed once a game, paying its `fee` in gold only. A mission may mark a favourable site (Q7): a rectangle of cells, shown while the monument is picked; elsewhere is refused (`TilePlacementErrReason::NotOnSite`).
-- **Its state** (saved): the stage under way, each stage's materials delivered, its work done per specialty, the specialists on site, and when each stage finished.
+- **Its state** (saved, Phase 0): `sim::CityMonuments` ([sim/monuments.rs](../../crates/game/src/sim/monuments.rs), `SimContext::monuments()`), by the monument's id, as the garrisons' militia are kept in `CityDefence` by their building's cell: the monuments the mission offers (`MissionMonumentDef`, with its site), and for each placed one (`MonumentState`) its building's cell, the month it was placed and per stage (`MonumentStage`) the materials delivered (saved by good name), the work done per specialty and the month it was finished. The stages finished are the first ones with a month. A load fits each monument's stages to its def (`sync_on_load`). The specialists on site are runtime, from their tasks (Phase 3).
 - **Drawing:** its tile's variation is the last stage finished; the stage being built draws the scaffold overlay over its footprint (`TileFlags::UnderConstruction`, a monument stage frame). The renderer needs nothing new beyond footprints larger than 4 × 4 (Risks).
 - It isn't a construction site in M3's sense: it's operational from placement for deliveries and work, provides no service, holds no goods but its stage's materials, doesn't burn or collapse, and raiders don't go for it (Q8).
 
@@ -114,15 +112,27 @@ One file per realm, `assets/configs/game/monuments/<realm>.json` (`monuments::Mo
 
 ### Phase 0: Data, state and saves (medium)
 
-- [ ] `monuments::MonumentConfigs` and Đại Long's file with the Temple of Learning and the Imperial Citadel (placeholder numbers), its checks, the Realm and Story keys.
-- [ ] `ResourceKind::Stone` (goods plan's steps: no save bump), its group and storage.
-- [ ] `BuildingKind::Monument` and `Guild`; the `MonumentBuilding` archetype's state; the mission's `monuments` block (which monuments, an optional site); `MissionGoal::MonumentComplete`; `WorldStats::monuments`.
-- [ ] Save v25 and its migration script; the sample saves migrated.
-- [ ] `monuments.state` and `monuments.set` (a stage's delivered materials and work, the stage under way); a hidden test campaign `test_monument` on a sample map, with the Temple of Learning and a `MonumentComplete` goal.
-- [ ] Tests (`tests/monuments.rs`): the file and its checks, the goal, the state's save round trip.
+- [x] `monuments::MonumentConfigs` and Đại Long's file with the Temple of Learning and the Imperial Citadel (placeholder numbers), its checks, the Realm and Story keys.
+- [x] `ResourceKind::Stone` (goods plan's steps: no save bump), its group and storage.
+- [x] The monuments' state (`sim::CityMonuments`); the mission's `monuments` block (which monuments, an optional site); `MissionGoal::MonumentComplete`; `WorldStats::monuments`.
+- [x] Save v25 and its migration script; the sample saves migrated.
+- [x] `monuments.state` and `monuments.set` (the stages finished, a stage's delivered materials and work); a hidden test campaign `test_monument` on a sample map, with the Temple of Learning and a `MonumentComplete` goal.
+- [x] Tests (`tests/monuments.rs`): the file and its checks, the goal, the state's save round trip.
+
+Notes (2026-12-02):
+- **Deviation: no `MonumentBuilding` archetype's state, and no new building kinds yet.** A monument's progress lives in `sim::CityMonuments` by its id (above), not on its building, so the goal, the ratings and automation read it whether or not anything stands on the map, and Phase 0 is testable without placing one. `BuildingKind::Monument` comes with Phase 1, which decides whether the building is a new archetype or a service with no workers (as the gatehouse and river stakes are), and `Guild` with Phase 3.
+- **Data:** names are keys worked out from the ids (§1), not keys named in the file; a stage has no description key. The file has no `tile`, `world_map` or specialty `unit` yet: each comes with the phase that uses it, so nothing in it goes unchecked.
+- **The goal:** `MissionGoal::MonumentComplete { id, stage }` (`stage` optional, left out of its JSON when absent); its target is `stage`, else the monument's stage count (`monuments::stage_count`, from the configs); what it has, the monument's stages finished (`WorldStats::monuments`, `CityMonuments::tally`); its line "Temple of Learning: stages built". A goal's stage 0 is its own problem (`MissionGoal::problem`); the rest is `MonumentConfigs::campaign_problems`'s.
+- **The game's start:** a mission's start offers its `monuments` (`campaign::active_mission_monuments`, `CityMonuments::start`); a custom game offers none (Q12); a new map's state is empty. Monuments already on a mission's map would keep their progress.
+- **Automation:** `monuments.state` (the offer with each monument's stages, the realm's specialties, those placed and their stages' progress) and `monuments.set id=... [finished=N] [stage=<id>] [delivered={...}] [work={...}]` on a placed monument; until Phase 1 places one, the scenario checks the offer and the goal only.
+- **Stone:** a raw material (`ResourceKind::Stone`, between weapons and gold), in the storage yards. Its quarry is Phase 2's.
+- **The test campaign:** `test_monument`, after `test_defence`, on the 64 × 64 sample map, offering the Temple of Learning on the site [24, 24] to [39, 39] (Phase 1 checks it's open ground) with debt and Legitimacy failure off, so a long build can't lose it. It founds Phù Sa, as the other test campaigns do (the world map's test wants every mission to found a city).
+- **Stone and an old test:** the construction materials' unit test used "Stone" as a name that isn't a good; it uses "Marble" now.
+- **Verified:** `cargo test -p game --test monuments` (8 tests), `monuments.jsonl` headless (30 steps: the briefing's goal line, `monuments.state`, `goals.state`, a save and load, a new map), the save smoke test over the migrated saves, and the workspace's tests and both clippy runs.
 
 ### Phase 1: The monument on the map (medium to large)
 
+- [ ] `BuildingKind::Monument` and its building; the monument's `tile` in its realm's file, checked against the tile sets.
 - [ ] Placing it from the Culture grid, once a game, its fee, the favourable site and its refusal; undo and demolish.
 - [ ] Drawing it by its stage, the scaffold over the stage under way; footprints over 4 × 4 checked in the renderer (sorting, culling, picking, the minimap).
 - [ ] Blender art: the Temple of Learning's five variations and the scaffold; the palette glyph.
@@ -137,14 +147,14 @@ One file per realm, `assets/configs/game/monuments/<realm>.json` (`monuments::Mo
 
 ### Phase 3: Guilds and specialists (large)
 
-- [ ] The guild buildings (carpenters', masons'), their configs, labour sector and art; the carpenter and mason walkers.
+- [ ] `BuildingKind::Guild`, the guild buildings (carpenters', masons'), their configs, labour sector and art; the carpenter and mason walkers, each specialty's `unit` in the realm's file.
 - [ ] `UnitTaskBuildMonument`: sent while their specialty has work and the materials are on site; shifts, work spots, rest; a stage finishing and the next starting.
 - [ ] The guild's and specialist's panels; the monument's panel with work and who's at work.
 - [ ] Tests and scenario: a stage built by both guilds, a stage waiting for materials, a specialist killed in a raid.
 
 ### Phase 4: Finishing, ratings, goals and the UI (medium)
 
-- [ ] Stage and monument messages and the finished monument's popup; the `monuments` rating driver in each realm's files; favour; the stele line; the world map marker (Campaign I's file gains the Temple of Learning and the Citadel as monument cities).
+- [ ] Stage and monument messages and the finished monument's popup; the `monuments` rating driver in each realm's files; favour; the stele line; the world map marker (a monument's `world_map` city in its realm's file; Campaign I's world file gains the Temple of Learning and the Citadel as monument cities).
 - [ ] The Heritage page's Monument tab; the HUD's goal line; the minimap landmark.
 - [ ] Tests and scenario: the test campaign's monument finished end to end (the goal met, the debrief, the stele line, the world map marker, the ratings).
 

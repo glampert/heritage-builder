@@ -708,7 +708,8 @@
           "Pottery",
           "Bricks",
           "RoofTiles",
-          "Weapons"
+          "Weapons",
+          "Stone"
         ]
       },
       "num_slots": 8,

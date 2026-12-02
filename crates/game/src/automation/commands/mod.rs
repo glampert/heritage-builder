@@ -26,6 +26,7 @@ mod labour;
 mod messages;
 mod meta;
 mod minimap;
+mod monuments;
 mod observe;
 mod profile;
 mod ratings;
@@ -56,6 +57,7 @@ pub(super) const COMMAND_GROUPS: &[&[CommandDef]] = &[
     floods::COMMANDS,
     trade::COMMANDS,
     defence::COMMANDS,
+    monuments::COMMANDS,
     ratings::COMMANDS,
     labour::COMMANDS,
     camera::COMMANDS,

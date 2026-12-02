@@ -317,7 +317,7 @@ mod tests {
 
         assert!(serde_json::from_str::<ConstructionMaterials>(r#"{ "Gold": 1 }"#).is_err());
         assert!(serde_json::from_str::<ConstructionMaterials>(r#"{ "Wood": 0 }"#).is_err());
-        assert!(serde_json::from_str::<ConstructionMaterials>(r#"{ "Stone": 1 }"#).is_err());
+        assert!(serde_json::from_str::<ConstructionMaterials>(r#"{ "Marble": 1 }"#).is_err());
         assert!(
             serde_json::from_str::<ConstructionMaterials>(r#"{ "Wood": 1, "Clay": 1, "Metal": 1, "Bricks": 1, "Rice": 1 }"#)
                 .is_err()

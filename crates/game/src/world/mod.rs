@@ -19,7 +19,18 @@ use crate::{
     debug::DebugUiMode,
     prop::{Prop, PropId, config::PropConfigs},
     save_context::*,
-    sim::{CityDefence, CityFaith, CityFloods, CityRatings, CityTrade, Finance, SimCmds, SimContext, SimContextMut},
+    sim::{
+        CityDefence,
+        CityFaith,
+        CityFloods,
+        CityMonuments,
+        CityRatings,
+        CityTrade,
+        Finance,
+        SimCmds,
+        SimContext,
+        SimContextMut,
+    },
     tile::{
         Tile,
         TileGameObjectHandle,
@@ -55,6 +66,7 @@ pub struct StatsSources<'a> {
     pub floods: &'a CityFloods,
     pub trade: &'a CityTrade,
     pub defence: &'a CityDefence,
+    pub monuments: &'a CityMonuments,
     pub ratings: &'a CityRatings,
 }
 
@@ -65,6 +77,7 @@ impl StatsSources<'_> {
         self.floods.tally(stats);
         self.trade.tally(stats);
         self.defence.tally(stats);
+        self.monuments.tally(stats);
         self.ratings.tally(stats);
     }
 }

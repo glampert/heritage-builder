@@ -98,6 +98,25 @@ pub struct DefenceStats {
     pub repelled: u32, // And those that destroyed and took nothing: RaidsRepelled.
 }
 
+// What the city's monuments add to the stats (sim::CityMonuments::tally).
+#[derive(Default)]
+pub struct MonumentStats {
+    pub placed: Vec<MonumentProgress>,
+}
+
+pub struct MonumentProgress {
+    pub id: String,
+    pub stages_finished: u32,
+    pub stages: u32,
+}
+
+impl MonumentStats {
+    // A monument's stages finished, 0 for one not placed (MissionGoal::MonumentComplete).
+    pub fn stages_finished(&self, id: &str) -> u32 {
+        self.placed.iter().find(|monument| monument.id == id).map_or(0, |monument| monument.stages_finished)
+    }
+}
+
 pub struct HousingStats {
     pub total: u32,
     pub lowest_level: HouseLevel,
@@ -161,6 +180,7 @@ pub struct WorldStats {
     pub floods: FloodStats,
     pub trade: TradeStats,
     pub defence: DefenceStats,
+    pub monuments: MonumentStats,
     pub ratings: RatingStats,
 
     // Housing stats:
@@ -180,6 +200,7 @@ impl Default for WorldStats {
             floods: FloodStats::default(),
             trade: TradeStats::default(),
             defence: DefenceStats::default(),
+            monuments: MonumentStats::default(),
             ratings: RatingStats::default(),
             houses: HousingStats {
                 total: 0,

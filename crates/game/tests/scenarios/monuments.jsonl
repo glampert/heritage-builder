@@ -1,0 +1,42 @@
+# Monuments and guilds (docs/plans/monuments.md). Phase 0: the hidden test campaign's monument mission
+# (test_monument, on the 64 x 64 sample map: it needs the sample saves extracted) offers the Temple of
+# Learning on its site, nothing placed yet; its goal of finishing it (the briefing's goal line, its
+# target the temple's four stages); a save keeps the offer; and a new map offers none.
+# From the repository root:
+#   cargo run -p HeritageBuilder -- --headless --script crates/game/tests/scenarios/monuments.jsonl --default-configs --fresh-profile
+{"method": "time.fixed_dt", "params": {"dt": 0.016667}}
+{"method": "config.set", "params": {"path": "/display/event_popups", "value": false}}
+{"method": "ui.tree", "params": {"fields": ["path"]}}
+
+# ---- Phase 0: the offer and the goal ----
+{"method": "session.start_mission", "params": {"campaign": "test_monument"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionBriefing", "timeout_frames": 60}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/goals", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["Temple of Learning: stages built", "4"]]}}
+{"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
+{"method": "sim.pause"}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/realm", "value": "dailong"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/id", "value": "temple_of_learning"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/name", "value": "Temple of Learning"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/site", "value": {"from": [24, 24], "to": [39, 39]}}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/can_place", "value": true}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/fee", "value": 400}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/stages/1/name", "value": "The courtyards"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/stages/1/materials", "value": {"Bricks": 40, "Stone": 40}}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/specialties", "value": [{"id": "carpenters", "name": "Carpenters"}, {"id": "masons", "name": "Masons"}]}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed", "value": []}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/def", "value": {"MonumentComplete": {"id": "temple_of_learning"}}}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/goal", "value": "Temple of Learning: stages built"}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/target", "value": 4}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/achieved", "value": 0}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/met", "value": false}}
+
+# A save keeps the offer.
+{"method": "session.save", "params": {"name": "scenario_monuments"}}
+{"method": "session.load_save", "params": {"name": "scenario_monuments"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/site", "value": {"from": [24, 24], "to": [39, 39]}}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/target", "value": 4}}
+{"method": "session.delete_save", "params": {"name": "scenario_monuments"}}
+
+# A new map offers none.
+{"method": "session.new_map", "params": {"size": [32, 32]}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered", "value": []}}

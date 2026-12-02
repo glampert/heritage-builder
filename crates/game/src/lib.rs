@@ -24,6 +24,7 @@ pub mod labour;
 pub mod launch;
 pub mod menu;
 pub mod messages;
+pub mod monuments;
 pub mod pathfind;
 pub mod profile;
 pub mod prop;

@@ -571,6 +571,9 @@ impl GameLoop {
         crate::ratings::RatingConfigs::load();
         log::info!(log::channel!("game"), "RatingConfigs loaded.");
 
+        crate::monuments::MonumentConfigs::load(); // After the campaigns and faith: missions offer them, patrons favour them.
+        log::info!(log::channel!("game"), "MonumentConfigs loaded.");
+
         let tex_cache = engine.texture_cache_mut();
         TileSets::load(tex_cache, configs.engine.use_packed_texture_atlas, configs.debug.skip_loading_tile_sets, false);
         log::info!(log::channel!("game"), "TileSets loaded.");

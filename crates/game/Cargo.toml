@@ -154,3 +154,7 @@ harness = false
 [[test]]
 name    = "defence"
 harness = false
+
+[[test]]
+name    = "monuments"
+harness = false

@@ -828,6 +828,8 @@ impl GameSession {
         if campaign::active_mission().is_some() {
             self.start_defence(campaign::active_mission_defence().as_ref(), false);
         }
+        // The monuments it offers, if any (docs/plans/monuments.md, Q12).
+        self.sim.monuments_mut().start(&campaign::active_mission_monuments());
         // A new city, rated from its start. A campaign mission can be lost as its `failure` block
         // says (both ways unless it turns one off); any other game can't.
         let fails_on = campaign::active_mission_failure().unwrap_or(FailureSwitches::OFF);
@@ -872,6 +874,8 @@ impl GameSession {
         }
         // Raids at random with its Raids switch on (docs/plans/defence.md, Q9).
         self.start_defence(None, settings.raids);
+        // No monuments in a custom game yet (docs/plans/monuments.md, Q12).
+        self.sim.monuments_mut().start(&[]);
         // TODO(realm-ui): the difficulty, once M4 and M9 read it. Stored with the game until then
         // (CustomGameRecord).
         custom_game::set_active(Some(ActiveCustomGame::from_settings(settings)));
@@ -1145,7 +1149,7 @@ impl Load for GameSession {
 // Save file format version. Bumped whenever the serialized layout changes in a
 // way that older saves cannot be deserialized directly. Old saves must be run
 // through the matching script in crates/tools/save-migration-scripts/.
-const CURRENT_SAVE_VERSION: u32 = 24;
+const CURRENT_SAVE_VERSION: u32 = 25;
 
 // What the menus show of a save without loading it (the home menu's Continue, the Load / Save
 // dialog): whether this game can load it (its save version is this game's) and its header (blank

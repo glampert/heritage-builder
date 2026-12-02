@@ -336,6 +336,38 @@
           }
         }
       ]
+    },
+    {
+      "id": "test_monument",
+      "name": "Test: Monument",
+      "realm": "dailong",
+      "stele_title": "stele.dragon_legacy.title",
+      "stele_closing": "stele.dragon_legacy.closing",
+      "hidden": true,
+      "world_map": "dragon_legacy",
+      "eras": [
+        { "name": "Long Thái", "start_year": 1 }
+      ],
+      "missions": [
+        {
+          "name": "Test: The Temple of Learning",
+          "description": "A hidden test mission for monuments (docs/plans/monuments.md): only automation reaches this campaign.",
+          "stele_line": "mission.test_monument.1.stele",
+          "lead_in": "mission.test_monument.1.lead_in",
+          "briefing": "mission.test_monument.1.briefing",
+          "map": { "SaveGame": { "save_file": "test_map_64x64" } },
+          "city": { "id": "phu_sa", "name": "city.phu_sa", "position": [690, 120], "label": "above" },
+          "monuments": [
+            { "id": "temple_of_learning", "site": { "from": [24, 24], "to": [39, 39] } }
+          ],
+          "failure": { "debt": false, "legitimacy": false },
+          "requirements": {
+            "goals": [
+              { "MonumentComplete": { "id": "temple_of_learning" } }
+            ]
+          }
+        }
+      ]
     }
   ]
 }

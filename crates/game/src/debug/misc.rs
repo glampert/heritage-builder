@@ -266,6 +266,10 @@ impl CampaignConfigs {
                     MissionGoal::HousesAtLevel { level, count } => {
                         ui::bullet_text(ui_sys, format_small!("Houses at level {level} or above >= {count}"))
                     }
+                    MissionGoal::MonumentComplete { id, stage } => match stage {
+                        Some(stage) => ui::bullet_text(ui_sys, format_small!("Monument {id}: stage {stage} finished")),
+                        None => ui::bullet_text(ui_sys, format_small!("Monument {id} finished")),
+                    },
                 }
             }
         }

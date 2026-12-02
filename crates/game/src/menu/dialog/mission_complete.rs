@@ -350,6 +350,10 @@ pub(crate) fn goal_text(goal: &MissionGoal, realm: realm::Realm) -> String {
         MissionGoal::HousesAtLevel { level, .. } => {
             ui::text::format(UiTextCategory::Menu, "debrief.goal.houses_at_level", &[("level", &level.to_string())])
         }
+        MissionGoal::MonumentComplete { id, .. } => ui::text::format(UiTextCategory::Menu, "debrief.goal.monument", &[(
+            "monument",
+            &crate::monuments::monument_name(id),
+        )]),
     }
 }
 

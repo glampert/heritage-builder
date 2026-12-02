@@ -1,0 +1,410 @@
+// Each realm's monuments and the specialists who build them (docs/plans/monuments.md, §1): one file
+// per realm, assets/configs/game/monuments/<realm>.json, loaded once at boot after the campaigns
+// and faith (MonumentConfigs::load) and checked, as faith's and the ratings' are. Names are keys in
+// en.json: a monument's `monument.<id>` and each stage's `monument.<id>.<stage>` (Realm), a
+// specialty's `specialty.<realm>.<id>` (Realm), and a monument's stele line `monument.<id>.stele`
+// (Story). A monument's id is unique across the realms, so a mission's `monuments` block and the
+// `MonumentComplete` goal name it alone.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use engine::{
+    file_sys::paths::PathRef,
+    log,
+    ui::text::{self, UiTextCategory},
+};
+use serde::{Deserialize, Serialize};
+use strum::IntoEnumIterator;
+
+use crate::{
+    building::construction::MAX_CONSTRUCTION_MATERIALS,
+    campaign::config::{CampaignConfigs, DistinctionCondition, MissionDef, MissionGoal},
+    faith::FaithConfigs,
+    realm::Realm,
+    sim::resources::ResourceKind,
+};
+
+const MONUMENTS_DIR: &str = "game/monuments";
+
+// ----------------------------------------------
+// SpecialtyDef
+// ----------------------------------------------
+
+// A kind of specialist a guild sends to work on a monument (§4): Campaign I's carpenters and
+// masons; the later realms' sculptors, stone carvers and gilders.
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct SpecialtyDef {
+    // Unique in its realm, `[a-z0-9_]`: a stage's `work` names it, and saves keep work done by it.
+    pub id: String,
+}
+
+// ----------------------------------------------
+// MonumentDef
+// ----------------------------------------------
+
+// A stage of a monument, built in order (§1): its materials, delivered to the site before its work
+// starts (decision Q2), and its work, in specialist-days by specialty (a specialist working one
+// calendar day on the site does one).
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct MonumentStageDef {
+    pub id: String,
+    pub materials: BTreeMap<String, u32>, // By good name.
+    pub work: BTreeMap<String, u32>,      // Specialist-days, by specialty id.
+}
+
+impl MonumentStageDef {
+    // Its materials, by kind; a name that isn't a good is left out (validate reports it).
+    pub fn materials(&self) -> Vec<(ResourceKind, u32)> {
+        self.materials.iter().filter_map(|(name, count)| ResourceKind::from_name(name).map(|kind| (kind, *count))).collect()
+    }
+}
+
+// Culture and Legitimacy points a monument gives (decision Q10): the monuments rating driver reads
+// them (game Phase 4).
+#[derive(Copy, Clone, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct MonumentPointsDef {
+    pub culture: f32,
+    pub legitimacy: f32,
+}
+
+// A one-off rise in favour once it's finished: its patron's, or every patron's for "all"
+// (faith::EVERY_PATRON).
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct MonumentFavourDef {
+    pub patron: String,
+    pub amount: f32,
+}
+
+// What a monument gives (§5): its points once finished, more for each stage finished, and favour.
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct MonumentBonusesDef {
+    pub culture: f32,
+    pub legitimacy: f32,
+    pub per_stage: MonumentPointsDef,
+    pub favour: Option<MonumentFavourDef>,
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct MonumentDef {
+    // Unique across every realm's file, `[a-z0-9_]`.
+    pub id: String,
+    // The gold placing it costs; its materials are delivered stage by stage (GDD 5.1.1).
+    pub fee: u32,
+    pub stages: Vec<MonumentStageDef>,
+    pub bonuses: MonumentBonusesDef,
+}
+
+impl MonumentDef {
+    pub fn stage(&self, id: &str) -> Option<&MonumentStageDef> {
+        self.stages.iter().find(|stage| stage.id == id)
+    }
+
+    pub fn stage_index(&self, id: &str) -> Option<usize> {
+        self.stages.iter().position(|stage| stage.id == id)
+    }
+}
+
+// ----------------------------------------------
+// RealmMonumentsDef
+// ----------------------------------------------
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct RealmMonumentsDef {
+    pub specialties: Vec<SpecialtyDef>,
+    pub monuments: Vec<MonumentDef>,
+}
+
+impl RealmMonumentsDef {
+    pub fn monument(&self, id: &str) -> Option<&MonumentDef> {
+        self.monuments.iter().find(|monument| monument.id == id)
+    }
+
+    pub fn specialty(&self, id: &str) -> Option<&SpecialtyDef> {
+        self.specialties.iter().find(|specialty| specialty.id == id)
+    }
+
+    // The file's errors, without its realm's name. Checks a favour's patron against `faith`'s file
+    // for the realm when it's given.
+    pub fn validate(&self, faith: Option<&crate::faith::config::RealmFaithDef>) -> Vec<String> {
+        let mut errors = Vec::new();
+        check_unique(&mut errors, "specialty", self.specialties.iter().map(|specialty| specialty.id.as_str()));
+        check_unique(&mut errors, "monument", self.monuments.iter().map(|monument| monument.id.as_str()));
+
+        for monument in &self.monuments {
+            let id = &monument.id;
+            if monument.stages.is_empty() {
+                errors.push(format!("monument '{id}' has no stages."));
+            }
+            let mut stage_errors = Vec::new();
+            check_unique(&mut stage_errors, "stage", monument.stages.iter().map(|stage| stage.id.as_str()));
+            errors.extend(stage_errors.into_iter().map(|error| format!("monument '{id}': {error}")));
+
+            for stage in &monument.stages {
+                let at = format!("monument '{id}', stage '{}'", stage.id);
+                if stage.materials.is_empty() && stage.work.is_empty() {
+                    errors.push(format!("{at} needs neither materials nor work."));
+                }
+                if stage.materials.len() > MAX_CONSTRUCTION_MATERIALS {
+                    errors
+                        .push(format!("{at} needs {} goods: at most {MAX_CONSTRUCTION_MATERIALS}.", stage.materials.len()));
+                }
+                for (name, count) in &stage.materials {
+                    match ResourceKind::from_name(name) {
+                        Some(kind) if kind.is_single_resource() && kind != ResourceKind::Gold => {}
+                        _ => errors.push(format!("{at}: '{name}' isn't a good it can be built from.")),
+                    }
+                    if *count == 0 {
+                        errors.push(format!("{at}: needs 0 {name}; leave it out instead."));
+                    }
+                }
+                for (specialty, days) in &stage.work {
+                    if self.specialty(specialty).is_none() {
+                        errors.push(format!("{at}: no specialty '{specialty}'."));
+                    }
+                    if *days == 0 {
+                        errors.push(format!("{at}: 0 days of {specialty}' work; leave it out instead."));
+                    }
+                }
+            }
+
+            let bonuses = &monument.bonuses;
+            let points = [bonuses.culture, bonuses.legitimacy, bonuses.per_stage.culture, bonuses.per_stage.legitimacy];
+            if points.iter().any(|points| *points < 0.0) {
+                errors.push(format!("monument '{id}': its bonuses must be 0 or more."));
+            }
+            if let Some(favour) = &bonuses.favour {
+                if favour.amount <= 0.0 {
+                    errors.push(format!("monument '{id}': its favour must be more than 0."));
+                }
+                let is_patron = favour.patron == crate::faith::config::EVERY_PATRON
+                    || faith.is_none_or(|faith| faith.patron(&favour.patron).is_some());
+                if !is_patron {
+                    errors.push(format!("monument '{id}': its favour goes to no patron '{}'.", favour.patron));
+                }
+            }
+        }
+        errors
+    }
+
+    // Every text key the file names, with its category.
+    pub fn text_keys(&self, realm: Realm) -> Vec<(UiTextCategory, String)> {
+        let mut keys = Vec::new();
+        for specialty in &self.specialties {
+            keys.push((UiTextCategory::Realm, specialty_name_key(realm, &specialty.id)));
+        }
+        for monument in &self.monuments {
+            keys.push((UiTextCategory::Realm, monument_name_key(&monument.id)));
+            keys.push((UiTextCategory::Story, stele_line_key(&monument.id)));
+            for stage in &monument.stages {
+                keys.push((UiTextCategory::Realm, stage_name_key(&monument.id, &stage.id)));
+            }
+        }
+        keys
+    }
+}
+
+fn is_valid_id(id: &str) -> bool {
+    !id.is_empty() && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+
+fn check_unique<'a>(errors: &mut Vec<String>, what: &str, ids: impl Iterator<Item = &'a str>) {
+    let mut seen = BTreeSet::new();
+    for id in ids {
+        if !is_valid_id(id) {
+            errors.push(format!("{what} id '{id}' must be [a-z0-9_] and not empty."));
+        }
+        if !seen.insert(id) {
+            errors.push(format!("{what} '{id}' is given twice."));
+        }
+    }
+}
+
+// ----------------------------------------------
+// Text keys
+// ----------------------------------------------
+
+pub fn monument_name_key(id: &str) -> String {
+    format!("monument.{id}")
+}
+
+pub fn stage_name_key(monument: &str, stage: &str) -> String {
+    format!("monument.{monument}.{stage}")
+}
+
+pub fn stele_line_key(monument: &str) -> String {
+    format!("monument.{monument}.stele")
+}
+
+pub fn specialty_name_key(realm: Realm, id: &str) -> String {
+    format!("specialty.{realm}.{id}")
+}
+
+// ----------------------------------------------
+// MonumentConfigs
+// ----------------------------------------------
+
+// Every realm's monuments file. A realm whose file doesn't load has none.
+#[derive(Default)]
+pub struct MonumentConfigs {
+    pub realms: BTreeMap<Realm, RealmMonumentsDef>,
+}
+
+impl MonumentConfigs {
+    // The file `assets/configs/game/monuments/<realm>.json` is.
+    pub fn file_path(realm: Realm) -> String {
+        format!("{MONUMENTS_DIR}/{realm}")
+    }
+
+    // Loads every realm's file and checks them; errors are logged on the monuments channel. Checks
+    // the missions' `monuments` blocks and monument goals against the campaigns when they're
+    // loaded, and favour against the faith files when they are.
+    pub fn load_files() -> Self {
+        let mut realms = BTreeMap::new();
+        for realm in Realm::iter() {
+            let def: RealmMonumentsDef = engine::config::load_asset_file(PathRef::from_str(&Self::file_path(realm)));
+            realms.insert(realm, def);
+        }
+        let configs = Self { realms };
+        let campaigns = CampaignConfigs::is_initialized().then(CampaignConfigs::get);
+        let faith = FaithConfigs::is_initialized().then(FaithConfigs::get);
+        for error in configs.validate(campaigns, faith).into_iter().chain(configs.missing_text_keys()) {
+            log::error!(log::channel!("monuments"), "Monuments {error}");
+        }
+        configs
+    }
+
+    // Each file's errors, prefixed with its realm, then the ids given in two realms, then the
+    // campaigns' problems with their monuments.
+    pub fn validate(&self, campaigns: Option<&CampaignConfigs>, faith: Option<&FaithConfigs>) -> Vec<String> {
+        let mut errors: Vec<String> = self
+            .realms
+            .iter()
+            .flat_map(|(realm, def)| {
+                let faith = faith.and_then(|faith| faith.for_realm(*realm));
+                def.validate(faith).into_iter().map(move |error| format!("{realm}: {error}"))
+            })
+            .collect();
+
+        let mut seen = BTreeMap::new();
+        for (realm, def) in &self.realms {
+            for monument in &def.monuments {
+                if let Some(other) = seen.insert(monument.id.as_str(), *realm)
+                    && other != *realm
+                {
+                    errors.push(format!("monument '{}' is in both {other}'s and {realm}'s files.", monument.id));
+                }
+            }
+        }
+
+        if let Some(campaigns) = campaigns {
+            errors.extend(self.campaign_problems(campaigns));
+        }
+        errors
+    }
+
+    // What's wrong with the campaigns' monuments: a mission's `monuments` block naming a monument
+    // its realm doesn't have, or one twice, or a site that isn't a rectangle on the map; a
+    // MonumentComplete goal or distinction naming a monument its mission doesn't offer, or a stage
+    // it hasn't.
+    pub fn campaign_problems(&self, campaigns: &CampaignConfigs) -> Vec<String> {
+        let mut errors = Vec::new();
+        for campaign in &campaigns.campaigns {
+            let realm_def = self.for_realm(campaign.realm);
+            for (index, mission) in campaign.missions.iter().enumerate() {
+                let at = format!("campaign '{}', mission {}", campaign.id, index + 1);
+                for (position, offer) in mission.monuments.iter().enumerate() {
+                    if realm_def.and_then(|def| def.monument(&offer.id)).is_none() {
+                        errors.push(format!("{at}: {} has no monument '{}'.", campaign.realm, offer.id));
+                    }
+                    if mission.monuments[..position].iter().any(|other| other.id == offer.id) {
+                        errors.push(format!("{at}: offers monument '{}' twice.", offer.id));
+                    }
+                    if let Some(site) = &offer.site
+                        && !site.is_valid()
+                    {
+                        errors.push(format!(
+                            "{at}: monument '{}''s site [{}, {}] to [{}, {}] isn't a rectangle on the map.",
+                            offer.id, site.from[0], site.from[1], site.to[0], site.to[1]
+                        ));
+                    }
+                }
+                for goal in mission_goals(mission) {
+                    if let MissionGoal::MonumentComplete { id, stage } = goal {
+                        match (mission.monuments.iter().any(|offer| offer.id == *id), self.monument(id)) {
+                            (true, Some(def)) => {
+                                if let Some(stage) = stage
+                                    && (*stage == 0 || *stage as usize > def.stages.len())
+                                {
+                                    errors.push(format!(
+                                        "{at}: a goal of monument '{id}''s stage {stage}: it has stages 1 to {}.",
+                                        def.stages.len()
+                                    ));
+                                }
+                            }
+                            _ => {
+                                errors.push(format!("{at}: a goal names monument '{id}', which the mission doesn't offer."))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        errors
+    }
+
+    // The text keys en.json (or the current language) lacks, as errors.
+    pub fn missing_text_keys(&self) -> Vec<String> {
+        self.realms
+            .iter()
+            .flat_map(|(realm, def)| def.text_keys(*realm))
+            .filter(|(category, key)| text::peek(*category, key, None).1.is_none())
+            .map(|(category, key)| format!("text: no {category} '{key}' in the strings."))
+            .collect()
+    }
+
+    pub fn for_realm(&self, realm: Realm) -> Option<&RealmMonumentsDef> {
+        self.realms.get(&realm)
+    }
+
+    // A monument by its id, whichever realm's it is.
+    pub fn monument(&self, id: &str) -> Option<&MonumentDef> {
+        self.realms.values().find_map(|def| def.monument(id))
+    }
+
+    // The realm whose file has the monument.
+    pub fn realm_of(&self, id: &str) -> Option<Realm> {
+        self.realms.iter().find(|(_, def)| def.monument(id).is_some()).map(|(realm, _)| *realm)
+    }
+
+    pub fn load() -> &'static Self {
+        Self::initialize(Self::load_files());
+        Self::get()
+    }
+
+    // The configs, loaded first if they weren't (tests that don't load them at setup).
+    pub fn get_or_load() -> &'static Self {
+        if !Self::is_initialized() {
+            Self::load();
+        }
+        Self::get()
+    }
+}
+
+// A mission's goals and the goals its distinctions name.
+fn mission_goals(mission: &MissionDef) -> impl Iterator<Item = &MissionGoal> {
+    mission.requirements.goals.iter().chain(mission.distinctions.iter().filter_map(
+        |distinction| match &distinction.condition {
+            DistinctionCondition::Goal(goal) => Some(goal),
+            _ => None,
+        },
+    ))
+}
+
+common::singleton_late_init! { MONUMENT_CONFIGS_SINGLETON, MonumentConfigs }

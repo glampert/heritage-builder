@@ -226,6 +226,10 @@ pub struct MissionDef {
     // The raids sent against the city (docs/plans/defence.md, §2). None: no raids.
     #[serde(default)]
     pub defence: Option<MissionDefenceDef>,
+    // The monuments the player may build, each once, and where (docs/plans/monuments.md, §2,
+    // decision Q12): monuments::MonumentConfigs checks them. Empty: none.
+    #[serde(default)]
+    pub monuments: Vec<MissionMonumentDef>,
     // The city the mission founds, on its campaign's world map: the player's once the mission is
     // finished, and while it's played. None: it founds none.
     #[serde(default)]
@@ -521,6 +525,36 @@ impl MissionFloodsDef {
     }
 }
 
+// A monument a mission offers (docs/plans/monuments.md, §2): its id (a monument of the campaign's
+// realm, monuments::MonumentConfigs) and the favourable site it must stand in, if the mission marks
+// one (decision Q7).
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MissionMonumentDef {
+    pub id: String,
+    #[serde(default)]
+    pub site: Option<MonumentSiteDef>,
+}
+
+// A rectangle of cells, its corners included: a monument's footprint must lie within it.
+#[derive(Copy, Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MonumentSiteDef {
+    pub from: [i32; 2],
+    pub to: [i32; 2],
+}
+
+impl MonumentSiteDef {
+    // On the map's side of 0, its `from` corner no further than its `to`.
+    pub fn is_valid(&self) -> bool {
+        self.from[0] >= 0 && self.from[1] >= 0 && self.from[0] <= self.to[0] && self.from[1] <= self.to[1]
+    }
+
+    pub fn contains(&self, cell: common::coords::Cell) -> bool {
+        (self.from[0]..=self.to[0]).contains(&cell.x) && (self.from[1]..=self.to[1]).contains(&cell.y)
+    }
+}
+
 // A mission's raids (docs/plans/defence.md, §2): each arrives `month` months after the mission's
 // start, from a side of the map or a cell, with `warning_months` of warning (DefenceRules'
 // `warning_months` when left out).
@@ -677,33 +711,68 @@ pub struct MissionRequirements {
 // A single completion goal. Extend by adding a variant + a match arm in `is_met`.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub enum MissionGoal {
-    Population { min: u32 },
-    Employment { min_employed: u32 },
-    Treasury { min_gold: u32 },
+    Population {
+        min: u32,
+    },
+    Employment {
+        min_employed: u32,
+    },
+    Treasury {
+        min_gold: u32,
+    },
     // A good held in the storage yards and granaries (GDD 7's Stockpile: "400 bricks in storage").
-    Resource { kind: ResourceKind, min: u32 },
+    Resource {
+        kind: ResourceKind,
+        min: u32,
+    },
     // Festivals held in the mission's city (faith, docs/plans/faith.md §4): I-3's "one festival".
-    FestivalsHeld { min: u32 },
+    FestivalsHeld {
+        min: u32,
+    },
     // The river's floods since the mission's start that breached no dyke, not necessarily in a row
     // (docs/plans/seasons-floods.md, §4): I-4's "survive 3 flood seasons without a breach".
-    FloodsSurvived { min: u32 },
+    FloodsSurvived {
+        min: u32,
+    },
     // The gold the city's exports earned in a calendar year, this one or the last, whichever is
     // higher (docs/plans/trade.md, §6): I-5's "trade income 1,000 a year".
-    TradeIncome { per_year: u32 },
+    TradeIncome {
+        per_year: u32,
+    },
     // Requests met since the mission's start (docs/plans/trade.md, §6): I-5's "fulfil 3 court
     // requests".
-    RequestsFulfilled { min: u32 },
+    RequestsFulfilled {
+        min: u32,
+    },
     // Raids since the mission's start that ended without the palace lost (docs/plans/defence.md, §6):
     // I-6's "survive 2 raids".
-    SurviveAttacks { min: u32 },
+    SurviveAttacks {
+        min: u32,
+    },
     // Raids since the mission's start that destroyed and took nothing (RaidRecord::repelled).
-    RaidsRepelled { min: u32 },
+    RaidsRepelled {
+        min: u32,
+    },
     // A rating at `min` or above (docs/plans/ratings.md, §3): I-3's "Culture 25", I-5's "Mandate 30".
     // The fourth is `legitimacy`, whatever its realm calls it.
-    Rating { rating: RatingKind, min: u32 },
+    Rating {
+        rating: RatingKind,
+        min: u32,
+    },
     // `count` finished houses at `level` or above, the level as the player reads it, from 1 (Q5):
     // I-2's "15 houses at level 2".
-    HousesAtLevel { level: u32, count: u32 },
+    HousesAtLevel {
+        level: u32,
+        count: u32,
+    },
+    // A monument's stages finished, `stage` of them, or every stage without one (docs/plans/
+    // monuments.md, §5): I-7's "complete the Temple of Learning". Its id names a monument the
+    // mission offers (monuments::MonumentConfigs::campaign_problems).
+    MonumentComplete {
+        id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        stage: Option<u32>,
+    },
 }
 
 impl MissionGoal {
@@ -728,6 +797,9 @@ impl MissionGoal {
             Self::Treasury { min_gold } => i64::from(*min_gold),
             Self::TradeIncome { per_year } => i64::from(*per_year),
             Self::HousesAtLevel { count, .. } => i64::from(*count),
+            Self::MonumentComplete { id, stage } => {
+                i64::from(stage.unwrap_or_else(|| crate::monuments::stage_count(id).max(1)))
+            }
         }
     }
 
@@ -741,6 +813,7 @@ impl MissionGoal {
             Self::HousesAtLevel { level, .. } if *level == 0 || *level as usize > HouseLevel::count() => {
                 Some(format!("houses at level {level}: levels run from 1 to {}", HouseLevel::count()))
             }
+            Self::MonumentComplete { id, stage: Some(0) } => Some(format!("monument '{id}''s stage 0: stages run from 1")),
             _ => None,
         }
     }
@@ -760,6 +833,7 @@ impl MissionGoal {
             Self::RaidsRepelled { .. } => i64::from(stats.defence.repelled),
             Self::Rating { rating, .. } => i64::from(stats.ratings.value(*rating)),
             Self::HousesAtLevel { level, .. } => i64::from(stats.houses.at_or_above(*level)),
+            Self::MonumentComplete { id, .. } => i64::from(stats.monuments.stages_finished(id)),
         }
     }
 }
