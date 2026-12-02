@@ -152,6 +152,20 @@ impl MonumentState {
         MonumentProgressMark { stages_finished: self.stages_finished(), delivered, work_days: work.floor() as u32 }
     }
 
+    // Every stage built in `now`: its materials delivered and its work done in full (the
+    // instant_monuments cheat).
+    pub fn build_all(&mut self, def: &MonumentDef, now: u32) {
+        for (stage, stage_def) in self.stages.iter_mut().zip(&def.stages) {
+            for (kind, count) in stage_def.materials() {
+                stage.delivered[kind.index()] = count;
+            }
+            for (specialty, days) in &stage_def.work {
+                stage.work.insert(specialty.clone(), *days as f32);
+            }
+            stage.finished = Some(now);
+        }
+    }
+
     // Marks its first `count` stages finished in `now` (those finished before keep their month) and
     // the others not, keeping what was delivered and done (automation's monuments.set).
     pub fn set_stages_finished(&mut self, count: usize, now: u32) {

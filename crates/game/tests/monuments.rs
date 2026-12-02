@@ -71,6 +71,8 @@ fn main() {
         // Phase 5: the Imperial Citadel.
         test_utils::test_fn!(test_the_imperial_citadel),
         test_utils::test_fn!(test_the_citadel_is_placed_and_built),
+        // The instant_monuments cheat.
+        test_utils::test_fn!(test_the_instant_monuments_cheat),
     ]);
 }
 
@@ -1202,4 +1204,36 @@ fn test_the_citadel_is_placed_and_built() {
         assert_eq!(variation_at(&env, Cell::new(16, 16)), format!("stage_{finished}"));
     }
     assert!(env.sim.monuments().get("imperial_citadel").unwrap().is_finished());
+}
+
+// ----------------------------------------------
+// The instant_monuments cheat
+// ----------------------------------------------
+
+// Under the cheat a monument stands anywhere in any game, every stage built at once (its materials
+// and work all in), quietly; it's still placed once.
+fn test_the_instant_monuments_cheat() {
+    let mut env = TestEnvironment::with_terrain(Size::new(40, 40), test_utils::find_terrain_def("grass"));
+    cheats::get_mut().instant_monuments = true;
+    let tile_def = test_utils::find_building_def("temple_of_learning");
+    assert!(monuments::site_for_tile(&env.sim, tile_def).is_none());
+    assert!(place_temple(&mut env, Cell::new(30, 2), false).is_ok(), "offered nowhere, off any site");
+    let monument = env.sim.monuments().get("temple_of_learning").expect("recorded").clone();
+    assert!(monument.is_finished());
+    assert_eq!(variation_at(&env, Cell::new(30, 2)), "stage_4");
+    for (stage, stage_def) in monument.stages.iter().zip(&temple().stages) {
+        assert!(stage.has_materials(stage_def) && stage.has_work(stage_def));
+    }
+    assert!(take_notices(&mut env).is_empty(), "built quietly");
+    assert_eq!(
+        failure(place_temple(&mut env, Cell::new(10, 20), false)),
+        "Temple of Learning stands already: a monument is built once."
+    );
+    cheats::get_mut().instant_monuments = false;
+
+    // Without it, the same game refuses one it doesn't offer.
+    let citadel = test_utils::find_building_def("imperial_citadel");
+    let placed =
+        TilePlacement::place(&env.new_sim_context(0.0), Cell::new(10, 20), citadel, true, false, ConstructionMode::Site);
+    assert_eq!(failure(placed), "Imperial Citadel isn't offered in this game.");
 }

@@ -305,3 +305,18 @@
 # A new map offers none.
 {"method": "session.new_map", "params": {"size": [32, 32]}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered", "value": []}}
+
+# The instant_monuments cheat: in the developer editor, a monument the game doesn't offer, picked
+# from the palette's Monuments group and placed with a click (its fee waived by ignore_tile_cost),
+# stands finished.
+{"method": "menus.mode", "params": {"mode": "DevEditor"}}
+{"method": "cheats.set", "params": {"name": "instant_monuments", "value": true}}
+{"method": "cheats.set", "params": {"name": "ignore_tile_cost", "value": true}}
+{"method": "ui.click", "params": {"path": "Tile Selection/Buildings/Temple Of Learning"}}
+{"method": "input.click", "params": {"cell": [10, 10]}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/finished", "value": true}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/tile_variation", "value": "stage_4"}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/monuments/instant_monument.png"}}
+{"method": "cheats.set", "params": {"name": "instant_monuments", "value": false}}
+{"method": "cheats.set", "params": {"name": "ignore_tile_cost", "value": false}}

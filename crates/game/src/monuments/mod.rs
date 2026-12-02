@@ -32,17 +32,21 @@ pub fn monument_for_tile(tile_def: &TileDef) -> Option<&'static MonumentDef> {
 
 // Why the player can't place a monument's tile at `cell` (docs/plans/monuments.md, §2), if they
 // can't: the game doesn't offer it (decision Q12), it stands already (once a game), or its footprint
-// isn't within the site its offer marks (Q7). None for any other tile.
+// isn't within the site its offer marks (Q7). None for any other tile. The `instant_monuments`
+// cheat lets one stand anywhere in any game, once.
 pub fn placement_refusal(context: &SimContext, tile_def: &TileDef, cell: Cell) -> Option<String> {
     let def = monument_for_tile(tile_def)?;
     let monuments = context.monuments();
     let name = monument_name(&def.id);
-    let Some(offer) = monuments.offer(&def.id) else {
-        return Some(format!("{name} isn't offered in this game."));
-    };
     if monuments.get(&def.id).is_some() {
         return Some(format!("{name} stands already: a monument is built once."));
     }
+    if crate::cheats::get().instant_monuments {
+        return None;
+    }
+    let Some(offer) = monuments.offer(&def.id) else {
+        return Some(format!("{name} isn't offered in this game."));
+    };
     if let Some(site) = offer.site
         && !tile_def.cell_range(cell).iter().all(|cell| site.contains(cell))
     {
@@ -59,17 +63,24 @@ pub fn placement_refusal(context: &SimContext, tile_def: &TileDef, cell: Cell) -
 pub fn site_for_tile(sim: &crate::sim::Simulation, tile_def: &TileDef) -> Option<MonumentSiteDef> {
     let def = monument_for_tile(tile_def)?;
     let monuments = sim.monuments();
-    if monuments.get(&def.id).is_some() { None } else { monuments.site(&def.id) }
+    if monuments.get(&def.id).is_some() || crate::cheats::get().instant_monuments { None } else { monuments.site(&def.id) }
 }
 
 // A monument's tile placed at `cell`: the monument is recorded as placed this month, and its tile
-// shows its stages finished (none).
+// shows its stages finished: none, or, under the `instant_monuments` cheat, every one, built
+// quietly (its materials and work all in; no notice, no favour), as monuments.set builds them.
 pub fn on_placed(context: &SimContextMut, tile_def: &TileDef, cell: Cell) {
     let Some(def) = monument_for_tile(tile_def) else {
         return;
     };
     let now = context.calendar().ordinal_month();
-    let monument = context.monuments_mut().place(def, cell, now).clone();
+    let monument = {
+        let monument = context.monuments_mut().place(def, cell, now);
+        if crate::cheats::get().instant_monuments {
+            monument.build_all(def, now);
+        }
+        monument.clone()
+    };
     show_stage(context.tile_map_mut(), &monument);
 }
 

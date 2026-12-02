@@ -12,7 +12,7 @@ use engine::{
 use smallvec::SmallVec;
 
 use crate::{
-    building::{BuildingArchetypeKind, config::BuildingConfigs},
+    building::{BuildingArchetypeKind, BuildingKind, config::BuildingConfigs},
     menu::{self, HeightBrush, TilePalette, TilePaletteSelection},
     tile::{
         TileKind,
@@ -43,20 +43,24 @@ pub struct TilePaletteDevMenu {
     terrace_level: i32,         // The Height section's Terrace level.
 }
 
-// A named group of buttons in a section of the palette: the buildings by archetype, and the
-// city's defences (its walls, gatehouses and towers) on their own.
+// A named group of buttons in a section of the palette: the buildings by archetype, the city's
+// defences (its walls, gatehouses and towers) on their own, and the monuments.
 #[derive(Copy, Clone, PartialEq, Eq)]
 enum TileGroup {
     Archetype(BuildingArchetypeKind),
     Defence,
+    Monuments,
 }
 
 impl TileGroup {
-    const COUNT: usize = 5;
+    const COUNT: usize = 6;
 
     fn of(tile_def: &TileDef) -> Option<Self> {
         if tile_def.is(TileKind::Wall) || tile_def.sector == TileSector::Defence {
             return Some(Self::Defence);
+        }
+        if is_monument(tile_def) {
+            return Some(Self::Monuments);
         }
         // A farmstead's field goes with the producers, beside the farms.
         if tile_def.is(TileKind::Field) {
@@ -73,6 +77,7 @@ impl TileGroup {
             Self::Archetype(BuildingArchetypeKind::StorageBuilding) => 2,
             Self::Archetype(BuildingArchetypeKind::HouseBuilding) => 3,
             Self::Defence => 4,
+            Self::Monuments => 5,
         }
     }
 
@@ -83,8 +88,14 @@ impl TileGroup {
             Self::Archetype(BuildingArchetypeKind::ServiceBuilding) => "Services",
             Self::Archetype(BuildingArchetypeKind::HouseBuilding) => "Houses",
             Self::Defence => "Defence",
+            Self::Monuments => "Monuments",
         }
     }
+}
+
+// A monument's tile: a Monument building's (crate::monuments), drawn in the palette finished.
+fn is_monument(tile_def: &TileDef) -> bool {
+    BuildingConfigs::get().find_service_config_for_tile(tile_def).is_some_and(|config| config.kind == BuildingKind::Monument)
 }
 
 // The Height section's tools, in the order their buttons show (docs/plans/terrain-height.md, §8).
@@ -529,7 +540,10 @@ impl TilePaletteDevMenu {
             || self.variations.is_some_and(|popup| popup.tile_kind == tile_kind && popup.tile_index == tile_index);
         let button_top = ui::available_rect(ui_sys).min.y;
 
-        let tile_sprite = tile_def.texture_by_index(0, 0, 0);
+        // A monument's button shows it finished, its last stage's variation (its first is the ground
+        // laid out); the tile is placed as any other, at its first.
+        let shown_variation = if is_monument(tile_def) { tile_def.variations.len().saturating_sub(1) } else { 0 };
+        let tile_sprite = tile_def.texture_by_index(shown_variation, 0, 0);
 
         let btn_id = common::fixed_string::snake_case_to_title::<64>(&tile_def.name);
         let btn_tooltip_buf;

@@ -106,6 +106,9 @@ game_cheats! {
     instant_construction = false,
     // The developer editor places construction sites, as the player does, instead of finished buildings.
     build_sites_in_editor = false,
+    // Monuments are placed finished, every stage built, in any game: the game's offer and its site
+    // don't hold, though each is still placed once a game (docs/plans/monuments.md).
+    instant_monuments = false,
     // Fire and collapse risks don't build up (docs/plans/city-risks.md); the test harness turns it on.
     no_city_risks = false,
     // Workers stay where they are: the labour allocation doesn't run (crate::labour); the test
