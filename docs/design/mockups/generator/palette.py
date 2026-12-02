@@ -40,7 +40,7 @@ SECTORS = [
      ["lumberyard", "clay_pit", "mine", "quarry", "brick_maker", "pottery_kiln", "roof_tile_kiln", "distillery", "weapons_workshop", "storage_yard"]),
     ("services", "Services", "Guards, taxes, health and fire",
      ["police_station", "tax_office", "fire_watch", "builders_guild", "apothecary", "hospital"]),
-    ("infrastructure", "Infrastructure", "Water and government", ["small_well", "large_well", "governor_palace", "citadel"]),
+    ("infrastructure", "Infrastructure", "Water and government", ["small_well", "large_well", "governor_palace", "citadel", "carpenters_guild", "masons_guild"]),
     ("culture", "Culture and religion", "Faith, learning and theatre",
      ["shrine", "temple", "festival_square", "theater", "university", "temple_of_learning"]),
     ("trade", "Trade and economy", "Docks for the river and sea routes", ["dock"]),
@@ -82,6 +82,8 @@ COSTS = {
     "bridge": (30, {}, "1×1"), "moat": (4, {}, "1×1"), "river_stakes": (12, {"Wood": 4}, "1×1"),
     "temple_of_learning": (400, {}, "6×6"),
     "quarry": (12, {"Wood": 4}, "2×2"),
+    "carpenters_guild": (30, {"Wood": 8, "Bricks": 4}, "2×2"),
+    "masons_guild": (30, {"Wood": 4, "Bricks": 6}, "2×2"),
 }
 STOCK = {"Wood": 140, "Bricks": 2, "Roof Tiles": 42, "Metal": 0}
 

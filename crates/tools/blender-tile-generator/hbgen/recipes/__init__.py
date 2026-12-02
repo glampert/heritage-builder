@@ -8,7 +8,7 @@ whose recipes live in it.
 """
 
 from . import (bridges, defence, disease, faith, farms, floods, fortress, heights, militia, monuments, naval, overlays, raids, risks,
-               services, test, towers, trade, walkers, workshop)
+               services, specialists, test, towers, trade, walkers, workshop)
 
 RECIPES = {
     "fortress": fortress.build_fortress,
@@ -58,6 +58,10 @@ RECIPES = {
     "raider_boat": naval.build_raider_boat,
     "temple_of_learning": monuments.build_temple_of_learning,
     "quarry": monuments.build_quarry,
+    "carpenters_guild": monuments.build_carpenters_guild,
+    "masons_guild": monuments.build_masons_guild,
+    "carpenter": specialists.build_carpenter,
+    "mason": specialists.build_mason,
 }
 
 # The fortress studies predate the engine camera and keep the original one (--cells, 6 px pad).

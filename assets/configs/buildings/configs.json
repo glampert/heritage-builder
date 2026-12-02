@@ -363,6 +363,26 @@
       "requires_road_access": false
     },
     {
+      "kind": "Guild",
+      "name": "Carpenters' Guild",
+      "tile_def_name": "carpenters_guild",
+      "risks": { "fire": 4.0, "collapse": 2.0 },
+      "min_workers": 4,
+      "max_workers": 8,
+      "effect_radius": 50,
+      "requires_road_access": true
+    },
+    {
+      "kind": "Guild",
+      "name": "Masons' Guild",
+      "tile_def_name": "masons_guild",
+      "risks": { "fire": 2.0, "collapse": 3.0 },
+      "min_workers": 4,
+      "max_workers": 8,
+      "effect_radius": 50,
+      "requires_road_access": true
+    },
+    {
       "kind": "Monument",
       "name": "Temple of Learning",
       "tile_def_name": "temple_of_learning",

@@ -1743,6 +1743,64 @@
               ]
             }
           ]
+        },
+        {
+          "name": "carpenters_guild",
+          "cost": 30,
+          "materials": { "Wood": 8, "Bricks": 4 },
+          "upkeep": 10,
+          "construction": "Civic",
+          "sector": "Infrastructure",
+          "logical_size": {
+            "width": 128,
+            "height": 64
+          },
+          "draw_size": {
+            "width": 128,
+            "height": 99
+          },
+          "variations": [
+            {
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "carpenters_guild"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "masons_guild",
+          "cost": 30,
+          "materials": { "Wood": 4, "Bricks": 6 },
+          "upkeep": 10,
+          "construction": "Civic",
+          "sector": "Infrastructure",
+          "logical_size": {
+            "width": 128,
+            "height": 64
+          },
+          "draw_size": {
+            "width": 128,
+            "height": 99
+          },
+          "variations": [
+            {
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "masons_guild"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -4617,6 +4675,410 @@
                   "mirror": true,
                   "frames_source": {
                     "CopyAllFrom": "idle_e"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "carpenter",
+          "occludes_terrain": false,
+          "draw_size": {
+            "width": 64,
+            "height": 69
+          },
+          "variations": [
+            {
+              "iso_offset": {
+                "x": 0,
+                "y": 16
+              },
+              "anim_sets": [
+                {
+                  "name": "idle",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_se"
+                  }
+                },
+                {
+                  "name": "idle_ne",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_nw",
+                  "duration": 1.0,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_ne"
+                  }
+                },
+                {
+                  "name": "idle_se",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_sw",
+                  "duration": 1.0,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_se"
+                  }
+                },
+                {
+                  "name": "idle_n",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_s",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_e",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_w",
+                  "duration": 1.0,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_e"
+                  }
+                },
+                {
+                  "name": "walk_ne",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_nw",
+                  "duration": 0.6,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "walk_ne"
+                  }
+                },
+                {
+                  "name": "walk_se",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_sw",
+                  "duration": 0.6,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "walk_se"
+                  }
+                },
+                {
+                  "name": "walk_n",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_s",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_e",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_w",
+                  "duration": 0.6,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "walk_e"
+                  }
+                },
+                {
+                  "name": "work_ne",
+                  "duration": 0.8,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "work_nw",
+                  "duration": 0.8,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "work_ne"
+                  }
+                },
+                {
+                  "name": "work_se",
+                  "duration": 0.8,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "work_sw",
+                  "duration": 0.8,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "work_se"
+                  }
+                },
+                {
+                  "name": "work_n",
+                  "duration": 0.8,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "work_s",
+                  "duration": 0.8,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "work_e",
+                  "duration": 0.8,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "work_w",
+                  "duration": 0.8,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "work_e"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "mason",
+          "occludes_terrain": false,
+          "draw_size": {
+            "width": 64,
+            "height": 64
+          },
+          "variations": [
+            {
+              "iso_offset": {
+                "x": 0,
+                "y": 16
+              },
+              "anim_sets": [
+                {
+                  "name": "idle",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_se"
+                  }
+                },
+                {
+                  "name": "idle_ne",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_nw",
+                  "duration": 1.0,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_ne"
+                  }
+                },
+                {
+                  "name": "idle_se",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_sw",
+                  "duration": 1.0,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_se"
+                  }
+                },
+                {
+                  "name": "idle_n",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_s",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_e",
+                  "duration": 1.0,
+                  "frames_source": {
+                    "Files": 2
+                  }
+                },
+                {
+                  "name": "idle_w",
+                  "duration": 1.0,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "idle_e"
+                  }
+                },
+                {
+                  "name": "walk_ne",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_nw",
+                  "duration": 0.6,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "walk_ne"
+                  }
+                },
+                {
+                  "name": "walk_se",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_sw",
+                  "duration": 0.6,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "walk_se"
+                  }
+                },
+                {
+                  "name": "walk_n",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_s",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_e",
+                  "duration": 0.6,
+                  "frames_source": {
+                    "Files": 8
+                  }
+                },
+                {
+                  "name": "walk_w",
+                  "duration": 0.6,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "walk_e"
+                  }
+                },
+                {
+                  "name": "work_ne",
+                  "duration": 0.8,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "work_nw",
+                  "duration": 0.8,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "work_ne"
+                  }
+                },
+                {
+                  "name": "work_se",
+                  "duration": 0.8,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "work_sw",
+                  "duration": 0.8,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "work_se"
+                  }
+                },
+                {
+                  "name": "work_n",
+                  "duration": 0.8,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "work_s",
+                  "duration": 0.8,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "work_e",
+                  "duration": 0.8,
+                  "frames_source": {
+                    "Files": 4
+                  }
+                },
+                {
+                  "name": "work_w",
+                  "duration": 0.8,
+                  "mirror": true,
+                  "frames_source": {
+                    "CopyAllFrom": "work_e"
                   }
                 }
               ]

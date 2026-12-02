@@ -381,6 +381,29 @@ def quarry(realm):
     return out
 
 
+def carpenters_guild(realm):
+    """The carpenters' guild: a roof truss on its trestles, its rafters pegged to the tie beam and
+    king post, an adze leaning on it."""
+    out = ground_line(-42, 42)
+    out += [P("M-38,10 L0,-30 L38,10", True, 5), R(-40, 8, 80, 5), R(-2, -28, 4, 38)]
+    out += [P("M-20,-10 L-2,8 M20,-10 L2,8", True, 3.4)]
+    out += [R(-30, 13, 6, 21), R(24, 13, 6, 21), R(-34, 18, 14, 3), R(20, 18, 14, 3)]
+    out += [Ci(-16, -2, 1.8, False), Ci(16, -2, 1.8, False), Ci(0, 3, 1.8, False)]
+    out += [P("M8,34 L16,18", True, 2.6), R(14, 13, 8, 6)]
+    return out
+
+
+def masons_guild(realm):
+    """The masons' guild: a stele on its turtle, half carved, a mallet and a chisel crossed before
+    it."""
+    out = ground_line(-42, 42)
+    out += [P("M-30,34 Q-30,22 -16,20 H16 Q30,22 30,34Z"), Ci(-30, 26, 5)]
+    out += [P("M-12,20 V-22 Q-12,-32 0,-32 Q12,-32 12,-22 V20Z")]
+    out += [P("M-6,-20 H6 M-6,-12 H6 M-6,-4 H2", False, 2)]
+    out += [P("M20,4 L40,-16", True, 3), R(34, -24, 12, 8), P("M22,-14 L40,4", True, 2.4)]
+    return out
+
+
 def _stakes(x0, x1, base, top, n):
     """A row of n sharpened stakes standing from `base` up to `top` across x0..x1."""
     w = (x1 - x0) / n
@@ -793,6 +816,8 @@ BUILDINGS = {
     "river_stakes": ("River stakes", river_stakes),
     "temple_of_learning": ("Temple of Learning", temple_of_learning),
     "quarry": ("Quarry", quarry),
+    "carpenters_guild": ("Carpenters' guild", carpenters_guild),
+    "masons_guild": ("Masons' guild", masons_guild),
 }
 
 

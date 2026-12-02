@@ -63,9 +63,19 @@ impl UnitAnimSets {
     // A fighter falling, played once, lying on its last frame.
     pub const FALL: UnitAnimSetKey = UnitAnimSetKey::from_str("fall");
 
+    // A specialist at work on a monument's site (docs/plans/monuments.md, §4).
+    pub const WORK_NE: UnitAnimSetKey = UnitAnimSetKey::from_str("work_ne");
+    pub const WORK_NW: UnitAnimSetKey = UnitAnimSetKey::from_str("work_nw");
+    pub const WORK_SE: UnitAnimSetKey = UnitAnimSetKey::from_str("work_se");
+    pub const WORK_SW: UnitAnimSetKey = UnitAnimSetKey::from_str("work_sw");
+    pub const WORK_N: UnitAnimSetKey = UnitAnimSetKey::from_str("work_n");
+    pub const WORK_S: UnitAnimSetKey = UnitAnimSetKey::from_str("work_s");
+    pub const WORK_E: UnitAnimSetKey = UnitAnimSetKey::from_str("work_e");
+    pub const WORK_W: UnitAnimSetKey = UnitAnimSetKey::from_str("work_w");
+
     // Every set the game plays by name, with the direction a walk, directional idle, strike or shot
     // faces.
-    const KNOWN: [(UnitAnimSetKey, UnitDirection); 34] = [
+    const KNOWN: [(UnitAnimSetKey, UnitDirection); 42] = [
         (Self::IDLE, UnitDirection::Idle),
         (Self::IDLE_NE, UnitDirection::NE),
         (Self::IDLE_NW, UnitDirection::NW),
@@ -100,6 +110,14 @@ impl UnitAnimSets {
         (Self::SHOOT_E, UnitDirection::E),
         (Self::SHOOT_W, UnitDirection::W),
         (Self::FALL, UnitDirection::Idle),
+        (Self::WORK_NE, UnitDirection::NE),
+        (Self::WORK_NW, UnitDirection::NW),
+        (Self::WORK_SE, UnitDirection::SE),
+        (Self::WORK_SW, UnitDirection::SW),
+        (Self::WORK_N, UnitDirection::N),
+        (Self::WORK_S, UnitDirection::S),
+        (Self::WORK_E, UnitDirection::E),
+        (Self::WORK_W, UnitDirection::W),
     ];
 
     // The strike set facing `direction` (a generic idle facing it, an idle unit's: SE).
@@ -113,6 +131,20 @@ impl UnitAnimSets {
             UnitDirection::S => Self::STRIKE_S,
             UnitDirection::E => Self::STRIKE_E,
             UnitDirection::W => Self::STRIKE_W,
+        }
+    }
+
+    // The work set facing `direction` (an idle unit's: SE).
+    pub fn work_for_direction(direction: UnitDirection) -> UnitAnimSetKey {
+        match direction {
+            UnitDirection::NE => Self::WORK_NE,
+            UnitDirection::NW => Self::WORK_NW,
+            UnitDirection::SE | UnitDirection::Idle => Self::WORK_SE,
+            UnitDirection::SW => Self::WORK_SW,
+            UnitDirection::N => Self::WORK_N,
+            UnitDirection::S => Self::WORK_S,
+            UnitDirection::E => Self::WORK_E,
+            UnitDirection::W => Self::WORK_W,
         }
     }
 

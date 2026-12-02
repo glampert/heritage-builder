@@ -25,9 +25,11 @@ pub(super) const COMMANDS: &[CommandDef] = &[
                be placed now, its fee and its stages: their materials and work in specialist-days by specialty), \
                the game's realm's specialties, and the monuments placed: where, the month they were placed, the \
                stages finished, the stage under way, the stage their tile shows (tile_variation), the loads on their way to them by good (on_the_way), whether they're finished \
-               and, per stage, the materials \
+               the specialists out to them (each one's unit, specialty, guild, state: going, working or returning, \
+               cell and spot) and those at work by specialty (at_work), and, per stage, the materials \
                delivered, the work done by specialty, whether its materials are all on site and its work all done, \
-               and the month it was finished.",
+               and the month it was finished. Then the guilds: each one's cell, specialty, whether it's ready, its reach, how \
+               many specialists it may have out (allowed) and has (out, at_work).",
         params: &[],
         run: cmd_state,
     },
@@ -112,6 +114,7 @@ pub(super) fn state_json(context: &CommandContext) -> Value {
         .collect();
 
     let tile_map = context.session.tile_map();
+    let specialists = monuments::specialists_out(context.session.world(), sim.task_manager());
     let placed: Vec<Value> = state
         .placed()
         .iter()
@@ -138,6 +141,21 @@ pub(super) fn state_json(context: &CommandContext) -> Value {
                 }
             }
             value["on_the_way"] = Value::Object(on_the_way);
+            // The specialists out to it: each one's state, and those at work by specialty.
+            let mut at_work = Map::new();
+            let mine: Vec<Value> = specialists
+                .iter()
+                .filter(|specialist| specialist.monument == monument.cell)
+                .map(|specialist| {
+                    if specialist.working {
+                        let count = at_work.get(&specialist.specialty).and_then(Value::as_u64).unwrap_or(0);
+                        at_work.insert(specialist.specialty.clone(), json!(count + 1));
+                    }
+                    specialist_json(context, specialist)
+                })
+                .collect();
+            value["specialists"] = json!(mine);
+            value["at_work"] = Value::Object(at_work);
             // The stage its tile shows (its variation's name).
             value["tile_variation"] = tile_map
                 .try_tile_from_layer(monument.cell, TileMapLayerKind::Objects)
@@ -147,11 +165,49 @@ pub(super) fn state_json(context: &CommandContext) -> Value {
         })
         .collect();
 
+    // The guilds: each one's specialty, whether it's ready, how many it may have out and has.
+    let mut guilds: Vec<Value> = Vec::new();
+    context.session.world().for_each_building(crate::building::BuildingKind::Guild, |building| {
+        let mine = || specialists.iter().filter(|specialist| specialist.guild == building.kind_and_id());
+        guilds.push(json!({
+            "cell": cell_json(building.base_cell()),
+            "specialty": monuments::guild_specialty_in(tile_map, building).map(|specialty| specialty.id.clone()),
+            "ready": monuments::guild_is_ready(building),
+            "reach": monuments::guild_reach_in(tile_map, building),
+            "allowed": monuments::specialists_allowed(building),
+            "out": mine().count(),
+            "at_work": mine().filter(|specialist| specialist.working).count(),
+        }));
+        true
+    });
+
     json!({
         "realm": realm.to_string(),
         "offered": offered,
         "specialties": specialties,
         "placed": placed,
+        "guilds": guilds,
+    })
+}
+
+fn specialist_json(context: &CommandContext, specialist: &monuments::SpecialistOut) -> Value {
+    let guild = context
+        .session
+        .world()
+        .find_building(specialist.guild.kind, specialist.guild.id)
+        .map(|building| cell_json(building.base_cell()));
+    let state = match specialist.state {
+        crate::unit::task::UnitTaskBuildMonumentState::Going => "going",
+        crate::unit::task::UnitTaskBuildMonumentState::Working => "working",
+        crate::unit::task::UnitTaskBuildMonumentState::Returning => "returning",
+    };
+    json!({
+        "unit": super::ObjectId::Unit(specialist.unit).to_json(),
+        "specialty": specialist.specialty,
+        "guild": guild,
+        "state": state,
+        "cell": cell_json(specialist.cell),
+        "spot": cell_json(specialist.spot),
     })
 }
 

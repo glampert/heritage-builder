@@ -348,3 +348,92 @@ def build_quarry(B, **_):
         B.box("tool_head", x + 0.03, -0.84, Z + 0.22, 0.06 if i == 0 else 0.03, 0.015, 0.03, "stoneDark")
     B.box("chips", 0.0, 0.0, Z, 0.5, 0.4, 0.012, "cutStone")
     return 2
+
+
+# ----------------------------------------------
+# The guilds (docs/plans/monuments.md, §4)
+# ----------------------------------------------
+
+def _guild_hall(B, roof_m, wall_m):
+    """The guild's hall at the back (-x): a plastered hall on a stone base under a tile gable roof,
+    its door and windows on its front face (+x), a signboard over the door."""
+    Z = YARD_Z
+    hx, hy, hw, hd, hh = -0.5, 0.25, 0.8, 1.3, 0.44
+    B.box("hall_base", hx, hy, Z, hw + 0.06, hd + 0.06, 0.05, "stoneDark")
+    B.box("hall", hx, hy, Z + 0.05, hw, hd, hh, wall_m)
+    for yy in (hy - hd / 2 + 0.02, hy + hd / 2 - 0.02):
+        for xx in (hx - hw / 2 + 0.02, hx + hw / 2 - 0.02):
+            B.box("hall_post", xx, yy, Z + 0.05, 0.05, 0.05, hh, "woodDark")
+    B.box("door", hx + hw / 2 + 0.005, hy - 0.2, Z + 0.05, 0.02, 0.22, 0.29, "archDark")
+    B.box("sign", hx + hw / 2 + 0.02, hy - 0.2, Z + 0.37, 0.02, 0.3, 0.08, "lacquer")
+    for wy in (hy + 0.25, hy - 0.55):
+        B.box("window", hx + hw / 2 + 0.005, wy, Z + 0.2, 0.02, 0.14, 0.1, "archDark")
+    B.gable_roof("hall_roof", hx, hy, Z + 0.05 + hh, hw, hd, 0.34, axis='Y', overhang=0.08, m=roof_m)
+
+
+def build_carpenters_guild(B, **_):
+    """2x2: the carpenters' guild. Its hall at the back; in the yard an open shed over stacked beams,
+    a sawhorse with a log being sawn, and the frame of a roof truss under assembly, its joints
+    pegged, the guild's test piece."""
+    _materials(B)
+    Z = YARD_Z
+    B.box("yard", 0, 0, 0, 2.0, 2.0, Z, "yard")
+    _guild_hall(B, "roofSmallY", "plaster")
+    # The open shed along the back right edge (+y), beams stacked under it.
+    sx0, sx1, sy = 0.05, 0.92, 0.75
+    for xx in (sx0, (sx0 + sx1) / 2, sx1):
+        for yy in (sy - 0.17, sy + 0.18):
+            B.box("shed_post", xx, yy, Z, 0.045, 0.045, 0.36 if yy > sy else 0.3, "woodDark")
+    roof = B.box("shed_roof", (sx0 + sx1) / 2, sy + 0.01, Z + 0.33, sx1 - sx0 + 0.14, 0.46, 0.03, "roofSmallX")
+    roof.rotation_euler = (math.radians(-8), 0, 0)
+    _timber_stack(B, (sx0 + sx1) / 2, sy, Z, 0.66, rows=3, per_row=5, axis='X')
+    # The roof truss under assembly: two rafters on a tie beam and a king post, on trestles.
+    tx, ty, tz = 0.45, -0.2, Z + 0.12
+    for yy in (ty - 0.3, ty + 0.3):
+        B.box("trestle", tx, yy, Z, 0.05, 0.08, 0.12, "woodDark")
+    B.pole("tie_beam", (tx, ty - 0.42, tz), (tx, ty + 0.42, tz), 0.02, "wood")
+    B.pole("rafter", (tx, ty - 0.42, tz), (tx, ty, tz + 0.3), 0.018, "wood")
+    B.pole("rafter", (tx, ty + 0.42, tz), (tx, ty, tz + 0.3), 0.018, "wood")
+    B.pole("king_post", (tx, ty, tz), (tx, ty, tz + 0.3), 0.016, "wood")
+    # A sawhorse with a log, a saw on it, by the front left edge.
+    for sx in (-0.15, 0.05):
+        for sy_ in (-1, 1):
+            B.pole("sawhorse", (sx, -0.7 + sy_ * 0.05, Z), (sx, -0.7, Z + 0.12), 0.01, "woodDark")
+    B.cylinder("sawlog", -0.05, -0.7, Z + 0.1, 0.03, 0.4, "trunk", verts=8, axis='X')
+    B.box("saw", -0.02, -0.66, Z + 0.15, 0.16, 0.01, 0.04, "stoneDark")
+    return 2
+
+
+def build_masons_guild(B, **_):
+    """2x2: the masons' guild. Its hall at the back; in the yard cut blocks on pallets, a small
+    derrick, and a stele being carved on its turtle, the guild's test piece, under a little roof."""
+    _materials(B)
+    B.M.noise("cutStone", "8c8676", "b0aa98", scale=14, bump_s=0.2)
+    Z = YARD_Z
+    B.box("yard", 0, 0, 0, 2.0, 2.0, Z, "pave")
+    _guild_hall(B, "roofSmallY", "stone")
+    # The stele on its turtle, under a small open roof, by the front corner.
+    px, py = 0.55, -0.45
+    B.box("stele_turtle", px, py, Z, 0.24, 0.16, 0.07, "stoneDark")
+    B.box("stele", px, py, Z + 0.07, 0.05, 0.14, 0.3, "stele")
+    for dx in (-0.15, 0.15):
+        for dy in (-0.15, 0.15):
+            B.box("stele_post", px + dx, py + dy, Z, 0.03, 0.03, 0.42, "lacquer")
+    B.gable_roof("stele_roof", px, py, Z + 0.42, 0.34, 0.34, 0.12, axis='Y', overhang=0.04, m="roofSmallY")
+    # Cut blocks on pallets along the back right edge (+y).
+    for x, y, layers in ((0.1, 0.72, 2), (0.36, 0.72, 3), (0.62, 0.72, 1), (0.62, 0.42, 2)):
+        B.box("pallet", x, y, Z, 0.24, 0.24, 0.02, "woodDark")
+        for k in range(layers):
+            B.box("block", x, y, Z + 0.02 + k * 0.1, 0.2, 0.2, 0.1, "cutStone")
+    # A small derrick lifting a block.
+    mx, my = 0.15, 0.1
+    B.pole("derrick_mast", (mx, my, Z), (mx, my, Z + 0.8), 0.02, "woodDark")
+    tip = (mx + 0.32, my + 0.1, Z + 0.72)
+    B.pole("derrick_jib", (mx, my, Z + 0.25), tip, 0.016, "wood")
+    B.pole("derrick_rope", tip, (tip[0], tip[1], Z + 0.38), 0.005, "rope", verts=6)
+    B.box("lifted_block", tip[0], tip[1], Z + 0.27, 0.14, 0.14, 0.11, "cutStone")
+    # Tools on a bench by the front left edge.
+    B.box("bench", -0.1, -0.75, Z, 0.5, 0.14, 0.1, "wood")
+    for i, x in enumerate((-0.25, -0.12, 0.02)):
+        B.box("tool", x, -0.75, Z + 0.1, 0.08 if i != 1 else 0.03, 0.03, 0.02, "stoneDark")
+    return 2

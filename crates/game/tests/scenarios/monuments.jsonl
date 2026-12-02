@@ -6,7 +6,9 @@
 # already), its tile following the stages finished, kept by a save, drawn close up with its base
 # cell off the screen, and demolished from its panel. Phase 2: placed again, the town's storage yard's
 # bricks and roof tiles carried to it by its runner, the panel's materials, and a quarry beside
-# rubble; and a new map offers none. Screenshots go to out/monuments/.
+# rubble. Phase 3: a carpenters' and a masons' guild sending their specialists to work on the
+# gate, their panels, a save while they work, and the gate finished; and a new map offers none.
+# Screenshots go to out/monuments/.
 # From the repository root:
 #   cargo run -p HeritageBuilder -- --headless --script crates/game/tests/scenarios/monuments.jsonl --default-configs --fresh-profile
 {"method": "time.fixed_dt", "params": {"dt": 0.016667}}
@@ -131,6 +133,55 @@
 {"method": "world.place", "params": {"tile": "quarry", "cell": [42, 26]}}
 {"method": "assert.eq", "params": {"query": "world.building_at", "args": {"cell": [42, 26]}, "path": "/name", "value": "Quarry"}}
 
+# ---- Phase 3: guilds and specialists ----
+# The gate's materials all on site (set by command, with most of its work done), a carpenters' guild
+# placed across the road east of the temple and a masons' guild in the town south of it (their wood
+# and bricks from the town's yard), and built: staffed by the labour
+# allocation, each sends its specialists to spots round the site, one at a time, who work there.
+{"method": "monuments.set", "params": {"id": "temple_of_learning", "delivered": {"Wood": 40, "Bricks": 30, "RoofTiles": 20}, "work": {"carpenters": 110, "masons": 52}}}
+{"method": "world.add_stock", "params": {"cell": [30, 33], "resources": {"Wood": 12, "Bricks": 10}}}
+{"method": "world.place", "params": {"tile": "carpenters_guild", "cell": [34, 21]}}
+{"method": "world.place", "params": {"tile": "masons_guild", "cell": [34, 32]}}
+{"method": "sim.resume"}
+{"method": "time.fast_forward", "params": {"sim_secs": 45}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/guilds/0/specialty", "value": "carpenters"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/guilds/1/specialty", "value": "masons"}}
+{"method": "wait.until", "params": {"query": "monuments.state", "path": "/guilds/1/ready", "op": "eq", "value": true, "timeout_frames": 1200}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/guilds/1/reach", "value": 50}}
+{"method": "wait.until", "params": {"query": "monuments.state", "path": "/placed/0/at_work/masons", "op": "ge", "value": 1, "timeout_frames": 3600}}
+{"method": "wait.until", "params": {"query": "monuments.state", "path": "/placed/0/at_work/carpenters", "op": "ge", "value": 1, "timeout_frames": 3600}}
+{"method": "sim.pause"}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/status/word", "value": "Building"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/sections/2/title", "value": "Work · The gate"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/sections/2/rows/1/label", "value": "Masons"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [34, 32]}, "path": "/name", "value": "Masons' guild"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [34, 32]}, "path": "/status/summary", "value": "Sends its masons to work on the monuments"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [34, 32]}, "path": "/sections/1/rows/3/value", "value": "Temple of Learning"}}
+{"method": "camera.teleport", "params": {"cell": [36, 27]}}
+{"method": "camera.zoom", "params": {"zoom": 2}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/monuments/specialists.png", "include_ui": false}}
+{"method": "camera.zoom", "params": {"zoom": 1}}
+{"method": "input.click", "params": {"cell": [34, 32]}}
+{"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
+{"method": "screenshot", "params": {"path": "out/monuments/guild_panel.png"}}
+{"method": "input.key", "params": {"key": "Escape"}}
+{"method": "sim.pause"}
+# A save while they work keeps them at it.
+{"method": "session.save", "params": {"name": "scenario_monuments"}}
+{"method": "session.load_save", "params": {"name": "scenario_monuments"}}
+{"method": "session.delete_save", "params": {"name": "scenario_monuments"}}
+{"method": "assert.ne", "params": {"query": "monuments.state", "path": "/placed/0/specialists", "value": []}}
+# The gate's work done, it's finished and the temple shows it; the courtyards wait for their stone,
+# so the specialists walk home.
+{"method": "sim.resume"}
+{"method": "wait.until", "params": {"query": "monuments.state", "path": "/placed/0/stages_finished", "op": "eq", "value": 1, "timeout_frames": 7200}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/tile_variation", "value": "stage_1"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/stages/0/work", "value": {"carpenters": 120.0, "masons": 60.0}}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/achieved", "value": 1}}
+{"method": "wait.until", "params": {"query": "monuments.state", "path": "/placed/0/specialists", "op": "eq", "value": [], "timeout_frames": 7200}}
+{"method": "sim.pause"}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/status/word", "value": "Waiting for materials"}}
 # A new map offers none.
 {"method": "session.new_map", "params": {"size": [32, 32]}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered", "value": []}}

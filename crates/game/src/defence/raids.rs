@@ -66,7 +66,9 @@ use crate::{
             LOOTED_STORES,
             RAIDER_NODE_KINDS,
             TREASURY_BUILDINGS,
+            UnitTaskBuildMonument,
             UnitTaskDefend,
+            UnitTaskDeliverToBuilding,
             UnitTaskDeliverToStorage,
             UnitTaskFallen,
             UnitTaskFetchFromStorage,
@@ -796,6 +798,8 @@ fn walker_origin(context: &SimContextMut, unit: &Unit) -> Option<BuildingKindAnd
         .or_else(|| unit.current_task_as::<UnitTaskHarvestWood>(tasks).map(|task| task.origin_building))
         .or_else(|| unit.current_task_as::<UnitTaskRespond>(tasks).map(|task| task.origin_building))
         .or_else(|| unit.current_task_as::<UnitTaskDefend>(tasks).map(|task| task.origin_building))
+        .or_else(|| unit.current_task_as::<UnitTaskDeliverToBuilding>(tasks).map(|task| task.origin_building))
+        .or_else(|| unit.current_task_as::<UnitTaskBuildMonument>(tasks).map(|task| task.origin_building))
         .filter(|origin| context.find_building(origin.kind, origin.id).is_some())
 }
 

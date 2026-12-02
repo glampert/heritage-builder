@@ -41,6 +41,18 @@ const MONUMENTS_DIR: &str = "game/monuments";
 pub struct SpecialtyDef {
     // Unique in its realm, `[a-z0-9_]`: a stage's `work` names it, and saves keep work done by it.
     pub id: String,
+    // The guild that sends its specialists: a Guild building's tile (decision Q3: one Guild kind,
+    // the specialty in the data).
+    pub guild: String,
+    // What its specialists walk as: a unit config's tile name ("carpenter").
+    pub unit: String,
+}
+
+impl SpecialtyDef {
+    // Its specialists' unit config.
+    pub fn unit_key(&self) -> Option<crate::unit::config::UnitConfigKey> {
+        crate::unit::config::UnitConfigKey::try_from(common::hash::fnv1a_from_str(&self.unit)).ok()
+    }
 }
 
 // ----------------------------------------------
@@ -164,6 +176,11 @@ impl RealmMonumentsDef {
         self.specialties.iter().find(|specialty| specialty.id == id)
     }
 
+    // The specialty whose guild's tile is `tile`.
+    pub fn specialty_of_guild(&self, tile: &str) -> Option<&SpecialtyDef> {
+        self.specialties.iter().find(|specialty| specialty.guild == tile)
+    }
+
     // The file's errors, without its realm's name. Checks a favour's patron against `faith`'s file
     // for the realm when it's given.
     pub fn validate(&self, faith: Option<&crate::faith::config::RealmFaithDef>) -> Vec<String> {
@@ -171,6 +188,33 @@ impl RealmMonumentsDef {
         let tiles_loaded = TileSets::is_initialized() && BuildingConfigs::is_initialized();
         check_unique(&mut errors, "specialty", self.specialties.iter().map(|specialty| specialty.id.as_str()));
         check_unique(&mut errors, "monument", self.monuments.iter().map(|monument| monument.id.as_str()));
+
+        if tiles_loaded {
+            for specialty in &self.specialties {
+                let guild = TileSets::get().find_tile_def_by_name(
+                    TileMapLayerKind::Objects,
+                    OBJECTS_BUILDINGS_CATEGORY.string,
+                    &specialty.guild,
+                );
+                let kind = guild.and_then(|def| BuildingConfigs::get().find_service_config_for_tile(def)).map(|c| c.kind);
+                if kind != Some(BuildingKind::Guild) {
+                    errors.push(format!(
+                        "specialty '{}': its guild '{}' isn't a Guild building's tile.",
+                        specialty.id, specialty.guild
+                    ));
+                }
+                if specialty.unit_key().is_none() {
+                    errors.push(format!("specialty '{}': no unit '{}'.", specialty.id, specialty.unit));
+                }
+            }
+        }
+        let mut guilds = BTreeSet::new();
+        for specialty in &self.specialties {
+            if !specialty.guild.is_empty() && !guilds.insert(specialty.guild.as_str()) {
+                errors
+                    .push(format!("specialty '{}': guild '{}' sends another specialty too.", specialty.id, specialty.guild));
+            }
+        }
 
         for monument in &self.monuments {
             let id = &monument.id;
@@ -439,6 +483,16 @@ impl MonumentConfigs {
     // A monument by its id, whichever realm's it is.
     pub fn monument(&self, id: &str) -> Option<&MonumentDef> {
         self.realms.values().find_map(|def| def.monument(id))
+    }
+
+    // The specialty whose guild's tile is `tile`, whichever realm's it is.
+    pub fn specialty_of_guild(&self, tile: &str) -> Option<&SpecialtyDef> {
+        self.realms.values().find_map(|def| def.specialty_of_guild(tile))
+    }
+
+    // The realm whose file has the specialty, the first of them for an id two realms share.
+    pub fn realm_of_specialty(&self, id: &str) -> Option<Realm> {
+        self.realms.iter().find(|(_, def)| def.specialty(id).is_some()).map(|(realm, _)| *realm)
     }
 
     // The realm whose file has the monument.

@@ -4,10 +4,12 @@
 // is each realm's file (config.rs); the game's state is sim::CityMonuments.
 
 pub mod config;
+mod guilds;
 
 use common::coords::Cell;
-pub use config::{MonumentConfigs, MonumentDef, MonumentStageDef, RealmMonumentsDef, stage_variation_name};
+pub use config::{MonumentConfigs, MonumentDef, MonumentStageDef, RealmMonumentsDef, SpecialtyDef, stage_variation_name};
 use engine::ui::text::{self, UiTextCategory};
+pub use guilds::*;
 
 use crate::{
     building::{Building, BuildingKind, BuildingKindAndId, BuildingTileInfo, BuildingVisitResult},

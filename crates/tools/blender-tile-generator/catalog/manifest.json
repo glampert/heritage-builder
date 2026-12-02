@@ -22,6 +22,28 @@
       "tile": "builders_guild",
       "variation": ""
     },
+    "assets/tiles/objects/buildings/carpenters_guild/carpenters_guild.png": {
+      "category": "buildings",
+      "density": 8,
+      "draw_size": {
+        "height": 99,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "carpenters_guild",
+      "hash": "5a1be6df1142f7f2",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        792
+      ],
+      "tile": "carpenters_guild",
+      "variation": ""
+    },
     "assets/tiles/objects/buildings/dock/east_bank/dock.png": {
       "category": "buildings",
       "density": 8,
@@ -351,6 +373,28 @@
       ],
       "tile": "gatehouse",
       "variation": "rampart_ns"
+    },
+    "assets/tiles/objects/buildings/masons_guild/masons_guild.png": {
+      "category": "buildings",
+      "density": 8,
+      "draw_size": {
+        "height": 99,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "masons_guild",
+      "hash": "84acfbdca885fe65",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        792
+      ],
+      "tile": "masons_guild",
+      "variation": ""
     },
     "assets/tiles/objects/buildings/quarry/quarry.png": {
       "category": "buildings",
@@ -5434,6 +5478,1546 @@
       "tile": "buffalo",
       "variation": "walk_s"
     },
+    "assets/tiles/objects/units/carpenter/idle_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "8d9e47b5ef3ff040",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "idle_e"
+    },
+    "assets/tiles/objects/units/carpenter/idle_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "f1c98963d7230149",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "idle_e"
+    },
+    "assets/tiles/objects/units/carpenter/idle_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "ff4947047c07b882",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "idle_n"
+    },
+    "assets/tiles/objects/units/carpenter/idle_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "e0b58a88daf32d77",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "idle_n"
+    },
+    "assets/tiles/objects/units/carpenter/idle_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "8dac9f8dca89e1b2",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "idle_ne"
+    },
+    "assets/tiles/objects/units/carpenter/idle_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "a47bbb2e91bf8426",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "idle_ne"
+    },
+    "assets/tiles/objects/units/carpenter/idle_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "ba025a91dab5a22b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "idle_s"
+    },
+    "assets/tiles/objects/units/carpenter/idle_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "171418b6520935e7",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "idle_s"
+    },
+    "assets/tiles/objects/units/carpenter/idle_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "9551054f6541c82c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "idle_se"
+    },
+    "assets/tiles/objects/units/carpenter/idle_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "8e0ed796f5c6b8ee",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "idle_se"
+    },
+    "assets/tiles/objects/units/carpenter/walk_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "7ff21e5e097a5fdb",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/carpenter/walk_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "0f9b23da5063d887",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/carpenter/walk_e/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "d3a699c9be8a4482",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/carpenter/walk_e/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "a6557d2a5b51755d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/carpenter/walk_e/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "dd699878b043e08d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/carpenter/walk_e/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "98fc82631d49b23e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/carpenter/walk_e/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "c18eb6261c6d56b3",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/carpenter/walk_e/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "5cdca89501c75e89",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/carpenter/walk_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "742683b3698b5f56",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/carpenter/walk_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "cd735e17058c49ef",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/carpenter/walk_n/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "1f448073bf7ecb3d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/carpenter/walk_n/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "28d0fdba1e527f1b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/carpenter/walk_n/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "38a22c67490a185b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/carpenter/walk_n/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "fcd3c08ea526fd68",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/carpenter/walk_n/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "e5a7c8b91c1503a6",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/carpenter/walk_n/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "69226c1958252a42",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/carpenter/walk_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "afa76c474ccc4e06",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/carpenter/walk_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "edfad826d8fc57aa",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/carpenter/walk_ne/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "615c2299d7d53a91",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/carpenter/walk_ne/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "d205bc7fe16da43d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/carpenter/walk_ne/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "d7889a52b85e5b35",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/carpenter/walk_ne/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "4a4db42ff5326511",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/carpenter/walk_ne/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "3e727bf184d96a6a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/carpenter/walk_ne/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "446053f87a67bb40",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/carpenter/walk_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "5b11371f7e3900a0",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/carpenter/walk_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "9aad4a8189030ae7",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/carpenter/walk_s/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "ab0925b175c17186",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/carpenter/walk_s/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "ad3b9b2a5254cbff",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/carpenter/walk_s/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "6fbf6d9e0a1b88d4",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/carpenter/walk_s/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "998ce07a33267150",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/carpenter/walk_s/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "427f641f1f1cecc8",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/carpenter/walk_s/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "fc81638b930e7f30",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/carpenter/walk_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "98a8e80c6007b8bd",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/carpenter/walk_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "48deadb04d2370a0",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/carpenter/walk_se/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "35c373c6440bb714",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/carpenter/walk_se/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "acccf83e8556ac82",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/carpenter/walk_se/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "93ada16eda8f186e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/carpenter/walk_se/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "eaceba4250d2e0b2",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/carpenter/walk_se/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "e81e85c12b1c9c1e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/carpenter/walk_se/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "b209315e3c188085",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/carpenter/work_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "6d3eac8b42595331",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_e"
+    },
+    "assets/tiles/objects/units/carpenter/work_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "f722abf5655ae427",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_e"
+    },
+    "assets/tiles/objects/units/carpenter/work_e/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "03147ef7a4f1ae67",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_e"
+    },
+    "assets/tiles/objects/units/carpenter/work_e/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "19a380a5ffb55a67",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_e"
+    },
+    "assets/tiles/objects/units/carpenter/work_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "cde5895d6968f926",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_n"
+    },
+    "assets/tiles/objects/units/carpenter/work_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "c0f167827d65244e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_n"
+    },
+    "assets/tiles/objects/units/carpenter/work_n/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "1496140386f91c71",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_n"
+    },
+    "assets/tiles/objects/units/carpenter/work_n/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "467e69d46cf3f483",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_n"
+    },
+    "assets/tiles/objects/units/carpenter/work_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "6752fd4b135748e3",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_ne"
+    },
+    "assets/tiles/objects/units/carpenter/work_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "4acf02c4fc83e79c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_ne"
+    },
+    "assets/tiles/objects/units/carpenter/work_ne/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "d9e7fd38599c953b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_ne"
+    },
+    "assets/tiles/objects/units/carpenter/work_ne/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "bdb5e858c527481e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_ne"
+    },
+    "assets/tiles/objects/units/carpenter/work_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "733568e87360cd59",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_s"
+    },
+    "assets/tiles/objects/units/carpenter/work_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "2721aad08dc25be9",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_s"
+    },
+    "assets/tiles/objects/units/carpenter/work_s/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "11d143f036687851",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_s"
+    },
+    "assets/tiles/objects/units/carpenter/work_s/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "53658a613ba877b9",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_s"
+    },
+    "assets/tiles/objects/units/carpenter/work_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "33bd621c5d5d126e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_se"
+    },
+    "assets/tiles/objects/units/carpenter/work_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "930bf469b3eb6e31",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_se"
+    },
+    "assets/tiles/objects/units/carpenter/work_se/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "1e20adb2f842231a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_se"
+    },
+    "assets/tiles/objects/units/carpenter/work_se/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 69,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "0acae38b15423555",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        552
+      ],
+      "tile": "carpenter",
+      "variation": "work_se"
+    },
     "assets/tiles/objects/units/dog/idle_e/frame0.png": {
       "category": "units",
       "density": 8,
@@ -6577,6 +8161,1546 @@
       ],
       "tile": "fire_watcher",
       "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/mason/idle_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "691428b3e6fde710",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "idle_e"
+    },
+    "assets/tiles/objects/units/mason/idle_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "fecdd639165e42fa",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "idle_e"
+    },
+    "assets/tiles/objects/units/mason/idle_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "01af0f428895907c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "idle_n"
+    },
+    "assets/tiles/objects/units/mason/idle_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "c4003d60bc472c7a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "idle_n"
+    },
+    "assets/tiles/objects/units/mason/idle_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "79efc51b673655dd",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "idle_ne"
+    },
+    "assets/tiles/objects/units/mason/idle_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "9f91bdfce221cade",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "idle_ne"
+    },
+    "assets/tiles/objects/units/mason/idle_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "1ddeffc8de49aaf7",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "idle_s"
+    },
+    "assets/tiles/objects/units/mason/idle_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "319b9548bcf82546",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "idle_s"
+    },
+    "assets/tiles/objects/units/mason/idle_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "6176f40915e435f7",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "idle_se"
+    },
+    "assets/tiles/objects/units/mason/idle_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "ff872f4393a089c9",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "idle_se"
+    },
+    "assets/tiles/objects/units/mason/walk_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "ea4d5382e19c1325",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/mason/walk_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "ba613a0d7ec89d1c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/mason/walk_e/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "6c7dac77b3f4f08b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/mason/walk_e/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "7e1150aa39c854b6",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/mason/walk_e/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "8523451178210112",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/mason/walk_e/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "8f77f937c875af8c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/mason/walk_e/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "79d2126a2049cb2a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/mason/walk_e/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "52e040a9c71c9d79",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_e"
+    },
+    "assets/tiles/objects/units/mason/walk_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "48d98c581bbaafff",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/mason/walk_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "4c0ee9cf6f4880b6",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/mason/walk_n/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "198f232662b734af",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/mason/walk_n/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "197332bf48caf448",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/mason/walk_n/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "c50adbc88b0413c4",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/mason/walk_n/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "7a104a72e4538cfe",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/mason/walk_n/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "422994f1623f4d87",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/mason/walk_n/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "e956ac7d1f8bb94e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_n"
+    },
+    "assets/tiles/objects/units/mason/walk_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "69c5bbe773f8e01e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/mason/walk_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "ea810d749b8be6f2",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/mason/walk_ne/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "6ea7904d0427d39b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/mason/walk_ne/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "b0f40c8a716d165f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/mason/walk_ne/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "323ec9632c14b384",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/mason/walk_ne/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "200c62e7e203181f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/mason/walk_ne/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "c4a0c4c89b0e5451",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/mason/walk_ne/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "929c7ea1383b71c0",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_ne"
+    },
+    "assets/tiles/objects/units/mason/walk_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "274ed3be40e8dcc1",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/mason/walk_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "221a0aac0878fd63",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/mason/walk_s/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "defd783df24a9d0a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/mason/walk_s/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "19bca7c5d71bdabe",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/mason/walk_s/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "32bd601ae26b5f23",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/mason/walk_s/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "3cb0e130528121c7",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/mason/walk_s/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "1b7204896d452d99",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/mason/walk_s/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "ae1b32ac88750db0",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_s"
+    },
+    "assets/tiles/objects/units/mason/walk_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "915626bffa725885",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/mason/walk_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "f3a84b5f61bb35be",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/mason/walk_se/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "58d80c014e8cf302",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/mason/walk_se/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "027869f6b5eb83c1",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/mason/walk_se/frame4.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame4",
+      "hash": "fd2f51c74ff1112a",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/mason/walk_se/frame5.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame5",
+      "hash": "85cc59a03a9a10c3",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/mason/walk_se/frame6.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame6",
+      "hash": "ab39644bead750c6",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/mason/walk_se/frame7.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame7",
+      "hash": "f5db09e3725c1fd9",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "walk_se"
+    },
+    "assets/tiles/objects/units/mason/work_e/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "b043b0951b561f6c",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_e"
+    },
+    "assets/tiles/objects/units/mason/work_e/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "af83f74954674747",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_e"
+    },
+    "assets/tiles/objects/units/mason/work_e/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "38d732fdca56ee79",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_e"
+    },
+    "assets/tiles/objects/units/mason/work_e/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "17a55b074fd45f0b",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_e"
+    },
+    "assets/tiles/objects/units/mason/work_n/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "4cdabe63ff18eb4d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_n"
+    },
+    "assets/tiles/objects/units/mason/work_n/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "089d10e621290aa1",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_n"
+    },
+    "assets/tiles/objects/units/mason/work_n/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "9270ea6e972b35a2",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_n"
+    },
+    "assets/tiles/objects/units/mason/work_n/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "87e23550f564fbd9",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_n"
+    },
+    "assets/tiles/objects/units/mason/work_ne/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "67f470ea8658305e",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_ne"
+    },
+    "assets/tiles/objects/units/mason/work_ne/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "9672b5df25061d90",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_ne"
+    },
+    "assets/tiles/objects/units/mason/work_ne/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "0a9f48bd4ca1bb71",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_ne"
+    },
+    "assets/tiles/objects/units/mason/work_ne/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "4e45fe787c2dce36",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_ne"
+    },
+    "assets/tiles/objects/units/mason/work_s/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "d00e0a82361ad8c7",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_s"
+    },
+    "assets/tiles/objects/units/mason/work_s/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "f2750fff5aaf0576",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_s"
+    },
+    "assets/tiles/objects/units/mason/work_s/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "c6f362979c6e1a19",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_s"
+    },
+    "assets/tiles/objects/units/mason/work_s/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "ce777c803df53d78",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_s"
+    },
+    "assets/tiles/objects/units/mason/work_se/frame0.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame0",
+      "hash": "3ecd90683b0d3544",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_se"
+    },
+    "assets/tiles/objects/units/mason/work_se/frame1.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame1",
+      "hash": "e2f66c6b0ca20e93",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_se"
+    },
+    "assets/tiles/objects/units/mason/work_se/frame2.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame2",
+      "hash": "ca50edf9d91473e4",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_se"
+    },
+    "assets/tiles/objects/units/mason/work_se/frame3.png": {
+      "category": "units",
+      "density": 8,
+      "draw_size": {
+        "height": 64,
+        "width": 64
+      },
+      "fast": false,
+      "frame": "frame3",
+      "hash": "8eced94224397d5d",
+      "layer": "objects",
+      "logical_size": {
+        "height": 32,
+        "width": 64
+      },
+      "png_size": [
+        512,
+        512
+      ],
+      "tile": "mason",
+      "variation": "work_se"
     },
     "assets/tiles/objects/units/medic/idle_e/frame0.png": {
       "category": "units",

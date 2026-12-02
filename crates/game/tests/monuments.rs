@@ -4,7 +4,9 @@ use common::{Size, coords::Cell};
 use game::{
     building::{BuildingKind, BuildingKindAndId, config::BuildingConfigs, construction::ConstructionMode},
     campaign::config::{CampaignConfigs, MissionGoal, MissionMonumentDef, MonumentSiteDef},
+    cheats,
     faith::FaithConfigs,
+    inspect::{self, InspectReport, InspectTarget, Section, ValueRow},
     menu::{PlaceOrClearResult, TilePlacement},
     monuments::{
         self,
@@ -49,6 +51,12 @@ fn main() {
         test_utils::test_fn!(test_a_load_comes_back_when_the_monument_goes),
         test_utils::test_fn!(test_a_quarry_stands_near_rocks),
         test_utils::test_fn!(test_a_quarrys_stone_reaches_the_site),
+        // Phase 3: guilds and specialists.
+        test_utils::test_fn!(test_the_guilds_and_their_specialists),
+        test_utils::test_fn!(test_both_guilds_build_a_stage),
+        test_utils::test_fn!(test_a_stage_waits_for_its_materials),
+        test_utils::test_fn!(test_a_specialist_killed_in_a_raid),
+        test_utils::test_fn!(test_instant_construction_skips_the_work),
     ]);
 }
 
@@ -104,7 +112,7 @@ fn stage(id: &str, materials: &[(&str, u32)], work: &[(&str, u32)]) -> MonumentS
 // A monument on the Temple of Learning's tile, which has a variation for each of four stages.
 fn minimal_def() -> RealmMonumentsDef {
     RealmMonumentsDef {
-        specialties: vec![SpecialtyDef { id: "masons".to_string() }],
+        specialties: vec![specialty("masons", "masons_guild", "mason")],
         monuments: vec![MonumentDef {
             id: "pagoda".to_string(),
             tile: "temple_of_learning".to_string(),
@@ -117,12 +125,16 @@ fn minimal_def() -> RealmMonumentsDef {
     }
 }
 
+fn specialty(id: &str, guild: &str, unit: &str) -> SpecialtyDef {
+    SpecialtyDef { id: id.to_string(), guild: guild.to_string(), unit: unit.to_string() }
+}
+
 fn test_validation_finds_errors() {
     assert_eq!(minimal_def().validate(None), Vec::<String>::new());
 
     let mut bad = minimal_def();
-    bad.specialties.push(SpecialtyDef { id: "masons".to_string() });
-    bad.specialties.push(SpecialtyDef { id: "Bad-Id".to_string() });
+    bad.specialties.push(specialty("masons", "masons_guild", "mason"));
+    bad.specialties.push(specialty("Bad-Id", "temple", "no_one"));
     let monument = &mut bad.monuments[0];
     monument.stages.push(stage("base", &[], &[])); // Twice, and needs nothing.
     monument.stages.push(stage("top", &[("Wood", 1), ("Bricks", 1), ("RoofTiles", 1), ("Metal", 1), ("Gold", 1)], &[
@@ -140,6 +152,9 @@ fn test_validation_finds_errors() {
     for expected in [
         "specialty 'masons' is given twice.",
         "specialty id 'Bad-Id' must be [a-z0-9_] and not empty.",
+        "specialty 'masons': guild 'masons_guild' sends another specialty too.",
+        "specialty 'Bad-Id': its guild 'temple' isn't a Guild building's tile.",
+        "specialty 'Bad-Id': no unit 'no_one'.",
         "monument 'pagoda': stage 'base' is given twice.",
         "monument 'pagoda', stage 'base' needs neither materials nor work.",
         "monument 'pagoda', stage 'top' needs 5 goods: at most 4.",
@@ -159,7 +174,7 @@ fn test_validation_finds_errors() {
     ] {
         assert!(errors.iter().any(|error| error == expected), "missing \"{expected}\" in {errors:#?}");
     }
-    assert_eq!(errors.len(), 16, "{errors:#?}");
+    assert_eq!(errors.len(), 19, "{errors:#?}");
 
     // An id in two realms' files.
     let mut configs = MonumentConfigs::default();
@@ -459,6 +474,9 @@ const TICK: f32 = 0.1;
 // The temple at [12, 14] on its site, a road along y = 13 from x = 1 to 30, and a storage yard at
 // each end of it, south of the road; the harness staffs the stores.
 fn temple_city() -> (TestEnvironment, BuildingKindAndId, BuildingKindAndId) {
+    // Its stages wait for their work: the harness's instant_construction would finish each once
+    // its materials are on site (test_instant_construction_skips_the_work turns it back on).
+    cheats::get_mut().instant_construction = false;
     let mut env = temple_env();
     let road: Vec<Cell> = (1..=30).map(|x| Cell::new(x, ROAD_Y)).collect();
     test_utils::place_road(&mut env, &road);
@@ -590,4 +608,265 @@ fn test_a_quarrys_stone_reaches_the_site() {
     game::labour::set_paused(&env.new_sim_context(0.0), quarry, true);
     test_utils::tick_until(&mut env, 3000, TICK, no_runners);
     let _ = west;
+}
+
+// ----------------------------------------------
+// Phase 3: guilds and specialists
+// ----------------------------------------------
+
+// The guilds are Guild buildings with a config each, in the Infrastructure sector, and Đại Long's
+// specialties name them and their walkers.
+fn test_the_guilds_and_their_specialists() {
+    for (guild, specialty, unit) in
+        [("carpenters_guild", "carpenters", UnitConfigKey::Carpenter), ("masons_guild", "masons", UnitConfigKey::Mason)]
+    {
+        let tile_def = test_utils::find_building_def(guild);
+        assert_eq!(tile_def.size_in_cells(), Size::new(2, 2));
+        let config = BuildingConfigs::get().find_service_config_for_tile(tile_def).expect("its service config");
+        assert!(config.kind == BuildingKind::Guild && (config.min_workers, config.max_workers) == (4, 8), "{guild}");
+        let def = MonumentConfigs::get().specialty_of_guild(guild).expect("its specialty");
+        assert_eq!((def.id.as_str(), def.unit_key()), (specialty, Some(unit)));
+    }
+    assert!(MonumentConfigs::get().specialty_of_guild("temple").is_none());
+}
+
+// The temple city with a carpenters' guild west of the temple and a masons' guild east of it, each
+// staffed in full by a house of its own far off (so each may send four). The masons' house last.
+fn temple_guilds() -> (TestEnvironment, BuildingKindAndId, BuildingKindAndId, BuildingKindAndId) {
+    let (mut env, _west, _east) = temple_city();
+    let carpenters = test_utils::spawn_building(&mut env, Cell::new(7, ROAD_Y + 1), "carpenters_guild");
+    let masons = test_utils::spawn_building(&mut env, Cell::new(19, ROAD_Y + 1), "masons_guild");
+    let mut house = carpenters;
+    for (guild, x) in [(carpenters, 28), (masons, 33)] {
+        house = house_with(&mut env, Cell::new(x, 34), 8);
+        assert_eq!(test_utils::find_building_mut(&mut env, guild).add_workers(8, house), 8, "8 workers for the guild");
+    }
+    (env, carpenters, masons, house)
+}
+
+fn house_with(env: &mut TestEnvironment, cell: Cell, population: u32) -> BuildingKindAndId {
+    use game::{debug::game_object_debug::GameObjectDebugVarRef, sim::SimCmdQueue};
+    let house = test_utils::spawn_building(env, cell, "house2");
+    for name in ["freeze_upgrade_update", "freeze_population_update", "freeze_stock_update", "freeze_deprivation"] {
+        let mut value = true;
+        let ok = test_utils::find_building_mut(env, house)
+            .debug_options()
+            .set_debug_option_by_name(name, GameObjectDebugVarRef::Bool(&mut value));
+        assert!(ok, "houses have a '{name}' debug option");
+    }
+    let context = env.new_sim_context(0.0);
+    let cmds = context.cmds_mut();
+    let added = context.find_building_mut(house.kind, house.id).unwrap().add_population(cmds, &context, population);
+    cmds.execute(&context);
+    assert_eq!(added, population, "the house should take {population}");
+    house
+}
+
+fn specialists(env: &TestEnvironment) -> Vec<monuments::SpecialistOut> {
+    monuments::specialists_out(&env.world, env.sim.task_manager())
+}
+
+fn out_of(env: &TestEnvironment, specialty: &str) -> usize {
+    specialists(env).iter().filter(|specialist| specialist.specialty == specialty).count()
+}
+
+fn work_done(env: &TestEnvironment, stage: usize, specialty: &str) -> f32 {
+    env.sim.monuments().get("temple_of_learning").unwrap().stages[stage].work_done(specialty)
+}
+
+fn set_work(env: &mut TestEnvironment, stage: usize, specialty: &str, days: f32) {
+    let monument = env.sim.monuments_mut().get_mut("temple_of_learning").unwrap();
+    monument.stages[stage].work.insert(specialty.to_string(), days);
+}
+
+// The gate's materials on site, both guilds send their specialists, four each at most, to spots
+// round the temple; they work until the gate's carpentry and masonry are done (no more than it
+// needs), the gate is finished and the temple shows it, and with nothing for them in the courtyards
+// (their materials aren't there) they walk home.
+fn test_both_guilds_build_a_stage() {
+    let (mut env, carpenters, masons, _house) = temple_guilds();
+    // Their workers count in Infrastructure (Q5).
+    for guild in [carpenters, masons] {
+        let context = env.new_sim_context(0.0);
+        let building = context.find_building(guild.kind, guild.id).unwrap();
+        assert_eq!(game::labour::sector_of(&context, building), game::sim::labour::LabourSector::Infrastructure);
+    }
+    deliver_all_but(&mut env, 0, &[]);
+    set_work(&mut env, 0, "carpenters", 110.0); // Of 120.
+    set_work(&mut env, 0, "masons", 54.0); // Of 60.
+
+    let mut most = 0;
+    test_utils::tick_until(&mut env, 3000, TICK, |env| {
+        let out = specialists(env);
+        most = most.max(out.iter().filter(|specialist| specialist.guild == masons).count());
+        assert!(out.iter().filter(|specialist| specialist.guild == carpenters).count() <= 4);
+        out.iter().any(|specialist| specialist.working && specialist.specialty == "carpenters")
+            && out.iter().any(|specialist| specialist.working && specialist.specialty == "masons")
+    });
+    // Each at his own spot on the site's edge, beside the temple's footprint (12..17, 14..19).
+    let out = specialists(&env);
+    let mut spots: Vec<Cell> = out.iter().map(|specialist| specialist.spot).collect();
+    spots.sort_by_key(|cell| (cell.x, cell.y));
+    spots.dedup();
+    assert_eq!(spots.len(), out.len(), "no two share a spot");
+    for spot in spots {
+        assert!((11..=18).contains(&spot.x) && (13..=20).contains(&spot.y), "{spot} beside the temple");
+        assert!(!((12..=17).contains(&spot.x) && (14..=19).contains(&spot.y)), "{spot} off its footprint");
+    }
+    assert_eq!(variation_at(&env, Cell::new(12, 14)), "stage_0");
+    check_panels(&mut env, masons);
+
+    test_utils::tick_until(&mut env, 6000, TICK, |env| env.sim.monuments().stages_finished("temple_of_learning") == 1);
+    assert!(most <= 4, "a guild has four out at most");
+    assert_eq!((work_done(&env, 0, "carpenters"), work_done(&env, 0, "masons")), (120.0, 60.0), "no more than it needs");
+    assert_eq!(variation_at(&env, Cell::new(12, 14)), "stage_1", "the temple shows the gate built");
+    assert_eq!(work_done(&env, 1, "masons"), 0.0, "the courtyards wait for their materials");
+
+    test_utils::tick_until(&mut env, 3000, TICK, |env| specialists(env).is_empty());
+    test_utils::tick_n(&mut env, 100, TICK);
+    assert!(specialists(&env).is_empty(), "no one goes out with nothing to build");
+}
+
+// Without its stage's materials no specialist goes out; once they're on site the guilds send theirs,
+// one at a time, and a guild short of workers sends fewer.
+fn test_a_stage_waits_for_its_materials() {
+    let (mut env, carpenters, _masons, _house) = temple_guilds();
+    deliver_all_but(&mut env, 0, &[(ResourceKind::Wood, 1)]);
+    test_utils::tick_n(&mut env, 200, TICK);
+    assert!(specialists(&env).is_empty(), "the gate is short of a wood");
+    let monument = env.sim.monuments().get("temple_of_learning").unwrap().cell;
+    assert!(!monuments::has_work_for(&env.new_sim_context(0.0), monument, "carpenters"));
+
+    // The carpenters' guild loses half its workers: it may send two.
+    let workers = test_utils::find_building(&env, carpenters).workers_count();
+    assert_eq!(workers, 8);
+    {
+        let building = test_utils::find_building(&env, carpenters);
+        assert_eq!(monuments::specialists_allowed(building), 4);
+    }
+    remove_workers(&mut env, carpenters, 4);
+    assert_eq!(monuments::specialists_allowed(test_utils::find_building(&env, carpenters)), 2);
+
+    deliver_all_but(&mut env, 0, &[]);
+    assert!(monuments::has_work_for(&env.new_sim_context(0.0), monument, "carpenters"));
+    tick(&mut env); // The first goes out alone: the next waits until he has left the door.
+    assert_eq!((out_of(&env, "carpenters"), out_of(&env, "masons")), (1, 1));
+    test_utils::tick_until(&mut env, 2000, TICK, |env| out_of(env, "masons") == 4 && out_of(env, "carpenters") == 2);
+    test_utils::tick_n(&mut env, 100, TICK);
+    assert_eq!(out_of(&env, "carpenters"), 2, "no more than its staffing allows");
+    send_everyone_home(&mut env);
+}
+
+// The temple finished by hand: its specialists find no work and walk home, and a fallen body goes
+// in time (the harness checks no task is left).
+fn send_everyone_home(env: &mut TestEnvironment) {
+    env.sim.monuments_mut().get_mut("temple_of_learning").unwrap().set_stages_finished(4, 0);
+    test_utils::tick_until(env, 4000, TICK, |env| {
+        specialists(env).is_empty() && test_utils::find_unit_by_config(env, UnitConfigKey::Fallen).is_none()
+    });
+}
+
+fn tick(env: &mut TestEnvironment) {
+    test_utils::tick(env, TICK);
+}
+
+fn remove_workers(env: &mut TestEnvironment, building: BuildingKindAndId, count: u32) {
+    let mut households = Vec::new();
+    {
+        let world = &mut env.world;
+        let employer = world.find_building(building.kind, building.id).unwrap();
+        let workers = employer.workers().and_then(|workers| workers.as_employer()).unwrap().clone();
+        workers.for_each_employee_household(world, |household, _| {
+            households.push(household.kind_and_id());
+            true
+        });
+    }
+    let removed = test_utils::find_building_mut(env, building).remove_workers(count, households[0]);
+    assert_eq!(removed, count);
+}
+
+// A specialist the raiders strike down is a resident lost from the house that gives his guild its
+// workers, and his guild a worker (decision Q16, through his task's guild); his guild sends another.
+fn test_a_specialist_killed_in_a_raid() {
+    let (mut env, _carpenters, masons, house) = temple_guilds();
+    deliver_all_but(&mut env, 0, &[]);
+    test_utils::tick_until(&mut env, 200, TICK, |env| out_of(env, "masons") != 0);
+    let mason = specialists(&env).into_iter().find(|specialist| specialist.guild == masons).unwrap().unit;
+    let population = test_utils::find_building(&env, house).population_count();
+
+    game::defence::raids::fall(&env.new_sim_context(0.0), mason, None);
+    assert!(env.world.find_unit(mason).is_none(), "he's gone, a body in his place");
+    assert!(test_utils::find_unit_by_config(&env, UnitConfigKey::Fallen).is_some());
+    assert_eq!(test_utils::find_building(&env, masons).workers_count(), 7, "his guild lost him");
+    assert_eq!(test_utils::find_building(&env, house).population_count(), population - 1, "a resident lost");
+    assert!(specialists(&env).iter().all(|specialist| specialist.unit != mason));
+
+    test_utils::tick_until(&mut env, 400, TICK, |env| out_of(env, "masons") == 4);
+    send_everyone_home(&mut env);
+}
+
+fn values_section<'a>(report: &'a InspectReport, title: &str) -> &'a [ValueRow] {
+    report
+        .sections
+        .iter()
+        .find_map(|section| match section {
+            Section::Values { title: found, rows, .. } if found == title => Some(rows.as_slice()),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no '{title}' section in the panel"))
+}
+
+// The panels while both trades work: the temple's work by trade and who's at work, the masons'
+// guild's specialists, and a mason's errand.
+fn check_panels(env: &mut TestEnvironment, masons: BuildingKindAndId) {
+    let temple = test_utils::find_building_id(env, BuildingKind::Monument);
+    let guild_cell = test_utils::find_building(env, masons).base_cell();
+    let mason = specialists(env).into_iter().find(|specialist| specialist.working && specialist.guild == masons).unwrap();
+    let at_work = |specialty: &str| {
+        specialists(env).iter().filter(|specialist| specialist.working && specialist.specialty == specialty).count()
+    };
+    let (carpenters_at_work, masons_at_work) = (at_work("carpenters"), at_work("masons"));
+    let context = env.new_sim_context(0.0);
+
+    let target = InspectTarget::Building { building: BuildingKind::Monument, handle: temple, cell: Cell::new(12, 14) };
+    let report = inspect::inspect_target(&context, &target, Realm::DaiLong).expect("the temple's panel");
+    assert_eq!(report.status.as_ref().unwrap().word, "Building");
+    let rows = values_section(&report, "Work · The gate");
+    let carpenters = context.monuments().get("temple_of_learning").unwrap().stages[0].work_done("carpenters").floor();
+    assert_eq!(rows[0].label, "Carpenters");
+    assert_eq!(rows[0].value, format!("{carpenters} of 120 days · {carpenters_at_work} at work"));
+    assert_eq!((rows[1].label.as_str(), rows[1].value.ends_with(&format!("{masons_at_work} at work"))), ("Masons", true));
+
+    let target = InspectTarget::Building { building: BuildingKind::Guild, handle: masons, cell: guild_cell };
+    let report = inspect::inspect_target(&context, &target, Realm::DaiLong).expect("the guild's panel");
+    assert_eq!(report.name, "Masons' guild");
+    assert_eq!(report.status.as_ref().unwrap().summary, "Sends its masons to work on the monuments");
+    let rows = values_section(&report, "Its specialists");
+    let values: Vec<&str> = rows.iter().map(|row| row.value.as_str()).collect();
+    let out = specialists_of(&context, masons);
+    assert_eq!(values, ["Masons", &format!("{out} of 4"), &masons_at_work.to_string(), "Temple of Learning"]);
+
+    let target = InspectTarget::Unit { id: mason.unit, cell: mason.cell };
+    let report = inspect::inspect_target(&context, &target, Realm::DaiLong).expect("the mason's panel");
+    assert_eq!(report.status.as_ref().unwrap().word, "At work");
+    assert_eq!(report.subtitle, "Walker · from the Masons' guild");
+}
+
+fn specialists_of(context: &game::sim::SimContextMut, guild: BuildingKindAndId) -> usize {
+    monuments::specialists_out(context.world(), context.task_manager())
+        .iter()
+        .filter(|specialist| specialist.guild == guild)
+        .count()
+}
+
+// The instant_construction cheat finishes a stage once its materials are on site, no one sent
+// (decision Q15).
+fn test_instant_construction_skips_the_work() {
+    let (mut env, _west, _east) = temple_city();
+    cheats::get_mut().instant_construction = true;
+    deliver_all_but(&mut env, 0, &[]);
+    tick(&mut env);
+    assert_eq!(env.sim.monuments().stages_finished("temple_of_learning"), 1);
+    assert_eq!(variation_at(&env, Cell::new(12, 14)), "stage_1");
+    assert_eq!(work_done(&env, 0, "masons"), 0.0, "no one worked on it");
 }

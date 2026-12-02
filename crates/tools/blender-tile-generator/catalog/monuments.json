@@ -2,7 +2,7 @@
   "realm": "daiLong",
   "palette": "viet",
   "density": 4,
-  "notes": "Heritage monuments (docs/plans/monuments.md, Phase 1): a tile per monument with a variation per stage, stage_0 (the ground laid out) to stage_N (finished), each showing the stages finished and the next under way in scaffolding (decision Q6). Rendered at 4 px per logical px, not 8, so a 6x6 stage's sprite is a 3x3's size in the atlas. The quarry, a 2x2 producer of stone, is at the usual 8.",
+  "notes": "Heritage monuments (docs/plans/monuments.md, Phase 1): a tile per monument with a variation per stage, stage_0 (the ground laid out) to stage_N (finished), each showing the stages finished and the next under way in scaffolding (decision Q6). Rendered at 4 px per logical px, not 8, so a 6x6 stage's sprite is a 3x3's size in the atlas. The quarry, a 2x2 producer of stone, and the specialists, units, are at the usual 8.",
   "entries": [
     {
       "tile": "temple_of_learning",
@@ -68,6 +68,1642 @@
         "sector": "IndustryAndResources",
         "requires_rocks": true
       }
+    },
+    {
+      "tile": "carpenters_guild",
+      "recipe": "carpenters_guild",
+      "density": 8,
+      "notes": "A 2x2 guild (service config 'Carpenters' Guild', kind Guild) that sends carpenters to the monuments' sites (docs/plans/monuments.md, §4).",
+      "tile_set": {
+        "cost": 30,
+        "materials": {
+          "Wood": 8,
+          "Bricks": 4
+        },
+        "upkeep": 10,
+        "construction": "Civic",
+        "sector": "Infrastructure"
+      }
+    },
+    {
+      "tile": "masons_guild",
+      "recipe": "masons_guild",
+      "density": 8,
+      "notes": "A 2x2 guild (service config 'Masons' Guild', kind Guild) that sends masons to the monuments' sites (docs/plans/monuments.md, §4).",
+      "tile_set": {
+        "cost": 30,
+        "materials": {
+          "Wood": 4,
+          "Bricks": 6
+        },
+        "upkeep": 10,
+        "construction": "Civic",
+        "sector": "Infrastructure"
+      }
+    },
+    {
+      "tile": "carpenter",
+      "category": "units",
+      "recipe": "carpenter",
+      "density": 8,
+      "tile_set": {
+        "occludes_terrain": false
+      },
+      "validate": {
+        "ground": false
+      },
+      "variations": [
+        {
+          "name": "idle_ne",
+          "seed": 1,
+          "params": {
+            "facing": "ne"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_se",
+          "seed": 2,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_n",
+          "seed": 3,
+          "params": {
+            "facing": "n"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_s",
+          "seed": 4,
+          "params": {
+            "facing": "s"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_e",
+          "seed": 5,
+          "params": {
+            "facing": "e"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_ne",
+          "seed": 6,
+          "params": {
+            "facing": "ne"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_se",
+          "seed": 7,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_n",
+          "seed": 8,
+          "params": {
+            "facing": "n"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_s",
+          "seed": 9,
+          "params": {
+            "facing": "s"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_e",
+          "seed": 10,
+          "params": {
+            "facing": "e"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "work_ne",
+          "seed": 11,
+          "params": {
+            "facing": "ne"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "work": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "work": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "work": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "work": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "work_se",
+          "seed": 12,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "work": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "work": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "work": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "work": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "work_n",
+          "seed": 13,
+          "params": {
+            "facing": "n"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "work": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "work": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "work": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "work": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "work_s",
+          "seed": 14,
+          "params": {
+            "facing": "s"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "work": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "work": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "work": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "work": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "work_e",
+          "seed": 15,
+          "params": {
+            "facing": "e"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "work": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "work": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "work": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "work": 3
+              }
+            }
+          ]
+        }
+      ],
+      "unit": {
+        "iso_offset": {
+          "x": 0,
+          "y": 16
+        },
+        "anim_sets": [
+          {
+            "name": "idle",
+            "duration": 1.0,
+            "frames_source": {
+              "CopyAllFrom": "idle_se"
+            }
+          },
+          {
+            "name": "idle_ne",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_nw",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "idle_ne"
+            }
+          },
+          {
+            "name": "idle_se",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_sw",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "idle_se"
+            }
+          },
+          {
+            "name": "idle_n",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_s",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_e",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_w",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "idle_e"
+            }
+          },
+          {
+            "name": "walk_ne",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_nw",
+            "duration": 0.6,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "walk_ne"
+            }
+          },
+          {
+            "name": "walk_se",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_sw",
+            "duration": 0.6,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "walk_se"
+            }
+          },
+          {
+            "name": "walk_n",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_s",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_e",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_w",
+            "duration": 0.6,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "walk_e"
+            }
+          },
+          {
+            "name": "work_ne",
+            "duration": 0.8,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "work_nw",
+            "duration": 0.8,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "work_ne"
+            }
+          },
+          {
+            "name": "work_se",
+            "duration": 0.8,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "work_sw",
+            "duration": 0.8,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "work_se"
+            }
+          },
+          {
+            "name": "work_n",
+            "duration": 0.8,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "work_s",
+            "duration": 0.8,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "work_e",
+            "duration": 0.8,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "work_w",
+            "duration": 0.8,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "work_e"
+            }
+          }
+        ]
+      },
+      "notes": "Monuments Phase 3: the carpenters' guild's specialist (unit config 'Carpenter'): walk, idle and work (his adze swung down at a beam), the five directions rendered and mirrored."
+    },
+    {
+      "tile": "mason",
+      "category": "units",
+      "recipe": "mason",
+      "density": 8,
+      "tile_set": {
+        "occludes_terrain": false
+      },
+      "validate": {
+        "ground": false
+      },
+      "variations": [
+        {
+          "name": "idle_ne",
+          "seed": 1,
+          "params": {
+            "facing": "ne"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_se",
+          "seed": 2,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_n",
+          "seed": 3,
+          "params": {
+            "facing": "n"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_s",
+          "seed": 4,
+          "params": {
+            "facing": "s"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "idle_e",
+          "seed": 5,
+          "params": {
+            "facing": "e"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "breath": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "breath": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_ne",
+          "seed": 6,
+          "params": {
+            "facing": "ne"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_se",
+          "seed": 7,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_n",
+          "seed": 8,
+          "params": {
+            "facing": "n"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_s",
+          "seed": 9,
+          "params": {
+            "facing": "s"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "walk_e",
+          "seed": 10,
+          "params": {
+            "facing": "e"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "step": 0,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "step": 1,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "step": 2,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "step": 3,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame4",
+              "params": {
+                "step": 4,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame5",
+              "params": {
+                "step": 5,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame6",
+              "params": {
+                "step": 6,
+                "steps": 8
+              }
+            },
+            {
+              "name": "frame7",
+              "params": {
+                "step": 7,
+                "steps": 8
+              }
+            }
+          ]
+        },
+        {
+          "name": "work_ne",
+          "seed": 11,
+          "params": {
+            "facing": "ne"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "work": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "work": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "work": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "work": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "work_se",
+          "seed": 12,
+          "params": {
+            "facing": "se"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "work": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "work": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "work": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "work": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "work_n",
+          "seed": 13,
+          "params": {
+            "facing": "n"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "work": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "work": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "work": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "work": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "work_s",
+          "seed": 14,
+          "params": {
+            "facing": "s"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "work": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "work": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "work": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "work": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "work_e",
+          "seed": 15,
+          "params": {
+            "facing": "e"
+          },
+          "frames": [
+            {
+              "name": "frame0",
+              "params": {
+                "work": 0
+              }
+            },
+            {
+              "name": "frame1",
+              "params": {
+                "work": 1
+              }
+            },
+            {
+              "name": "frame2",
+              "params": {
+                "work": 2
+              }
+            },
+            {
+              "name": "frame3",
+              "params": {
+                "work": 3
+              }
+            }
+          ]
+        }
+      ],
+      "unit": {
+        "iso_offset": {
+          "x": 0,
+          "y": 16
+        },
+        "anim_sets": [
+          {
+            "name": "idle",
+            "duration": 1.0,
+            "frames_source": {
+              "CopyAllFrom": "idle_se"
+            }
+          },
+          {
+            "name": "idle_ne",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_nw",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "idle_ne"
+            }
+          },
+          {
+            "name": "idle_se",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_sw",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "idle_se"
+            }
+          },
+          {
+            "name": "idle_n",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_s",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_e",
+            "duration": 1.0,
+            "frames_source": {
+              "Files": 2
+            }
+          },
+          {
+            "name": "idle_w",
+            "duration": 1.0,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "idle_e"
+            }
+          },
+          {
+            "name": "walk_ne",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_nw",
+            "duration": 0.6,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "walk_ne"
+            }
+          },
+          {
+            "name": "walk_se",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_sw",
+            "duration": 0.6,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "walk_se"
+            }
+          },
+          {
+            "name": "walk_n",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_s",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_e",
+            "duration": 0.6,
+            "frames_source": {
+              "Files": 8
+            }
+          },
+          {
+            "name": "walk_w",
+            "duration": 0.6,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "walk_e"
+            }
+          },
+          {
+            "name": "work_ne",
+            "duration": 0.8,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "work_nw",
+            "duration": 0.8,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "work_ne"
+            }
+          },
+          {
+            "name": "work_se",
+            "duration": 0.8,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "work_sw",
+            "duration": 0.8,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "work_se"
+            }
+          },
+          {
+            "name": "work_n",
+            "duration": 0.8,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "work_s",
+            "duration": 0.8,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "work_e",
+            "duration": 0.8,
+            "frames_source": {
+              "Files": 4
+            }
+          },
+          {
+            "name": "work_w",
+            "duration": 0.8,
+            "mirror": true,
+            "frames_source": {
+              "CopyAllFrom": "work_e"
+            }
+          }
+        ]
+      },
+      "notes": "Monuments Phase 3: the masons' guild's specialist (unit config 'Mason'): walk, idle and work (his mallet brought down on his chisel), the five directions rendered and mirrored."
     }
   ]
 }

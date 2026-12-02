@@ -140,6 +140,18 @@
       "traversable_node_kinds": "EmptyLand | Road | VacantLot | SettlersSpawnPoint",
       "movement_speed": 1.9,
       "max_health": 80
+    },
+    {
+      "name": "Carpenter",
+      "tile_def_name": "carpenter",
+      "traversable_node_kinds": "EmptyLand | Road | VacantLot | SettlersSpawnPoint",
+      "movement_speed": 1.66
+    },
+    {
+      "name": "Mason",
+      "tile_def_name": "mason",
+      "traversable_node_kinds": "EmptyLand | Road | VacantLot | SettlersSpawnPoint",
+      "movement_speed": 1.66
     }
   ]
 }

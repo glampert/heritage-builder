@@ -214,6 +214,10 @@ pub struct SimConfigs {
     #[debug_ui(nested)]
     pub defence: DefenceRules,
 
+    // The guilds' specialists who build the monuments (docs/plans/monuments.md, §4).
+    #[debug_ui(nested)]
+    pub monuments: MonumentRules,
+
     // Workers/Population: how far along the roads an employer's workers may live.
     pub workers_search_radius: i32,
 
@@ -252,6 +256,7 @@ impl Default for SimConfigs {
             ratings: RatingRules::default(),
             labour: LabourRules::default(),
             defence: DefenceRules::default(),
+            monuments: MonumentRules::default(),
             // Workers/Population:
             workers_search_radius: 20,
             storage_errand_secs: 10.0,
@@ -513,6 +518,25 @@ impl Default for FloodRules {
             wear_jitter: 0.25,
             worn_wear: 50.0,
         }
+    }
+}
+
+// How the guilds' specialists build the monuments (docs/plans/monuments.md, §4, decision Q4). To be
+// balanced in M13.
+#[derive(DrawDebugUi, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MonumentRules {
+    // A specialist's shift on the site, in calendar days: he works it, walks home and his guild
+    // sends someone again.
+    pub shift_days: f32,
+    // The specialists a fully staffed guild has out at once; fewer as it has fewer workers. It sends
+    // them one at a time, each once the last has left its door.
+    pub specialists_per_guild: u32,
+}
+
+impl Default for MonumentRules {
+    fn default() -> Self {
+        Self { shift_days: 15.0, specialists_per_guild: 4 }
     }
 }
 

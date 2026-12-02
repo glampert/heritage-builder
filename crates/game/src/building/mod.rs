@@ -140,6 +140,7 @@ bitflags_with_display! {
 
         // Monuments (docs/plans/monuments.md): a config per monument, by its tile (per_tile_configs).
         const Monument       = 1 << 33; // Built in stages from materials delivered and specialists' work.
+        const Guild          = 1 << 34; // Sends its specialty's specialists to work on the monuments.
     }
 }
 
@@ -213,15 +214,16 @@ impl BuildingKind {
                 | Self::Garrison.bits()
                 | Self::Fortress.bits()
                 | Self::RiverStakes.bits()
-                | Self::Monument.bits(),
+                | Self::Monument.bits()
+                | Self::Guild.bits(),
         )
     }
 
     // Kinds whose buildings each have a config of their own, found by their tile, not by their kind:
-    // every monument is a Monument (docs/plans/monuments.md).
+    // every monument is a Monument and every guild a Guild (docs/plans/monuments.md).
     #[inline]
     pub const fn per_tile_configs() -> Self {
-        Self::Monument
+        Self::from_bits_retain(Self::Monument.bits() | Self::Guild.bits())
     }
 
     // The defence's buildings (docs/plans/defence.md).

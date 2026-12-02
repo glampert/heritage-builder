@@ -552,6 +552,30 @@
       "source_hash": "2277087f1ad7ba8c",
       "state": "pressed"
     },
+    "assets/ui/skins/dailong/hud/glyphs/building/carpenters_guild_idle.png": {
+      "catalog_hash": "3c3fcb0cf85a0efb",
+      "id": "glyph_building_carpenters_guild",
+      "png_hash": "fe326d6be37e6f1f",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "c695df9dcf46560a",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/carpenters_guild_pressed.png": {
+      "catalog_hash": "74412697e1c5eb65",
+      "id": "glyph_building_carpenters_guild",
+      "png_hash": "a11535c0fb37e408",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "b7b3a70adac7d093",
+      "state": "pressed"
+    },
     "assets/ui/skins/dailong/hud/glyphs/building/citadel_idle.png": {
       "catalog_hash": "9e41fb7c5895b6cc",
       "id": "glyph_building_citadel",
@@ -1054,6 +1078,30 @@
       ],
       "realm": "dailong",
       "source_hash": "a7f387028907fa73",
+      "state": "pressed"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/masons_guild_idle.png": {
+      "catalog_hash": "026be7c980c79275",
+      "id": "glyph_building_masons_guild",
+      "png_hash": "ef87f7a731022f02",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "50813627780860a7",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/masons_guild_pressed.png": {
+      "catalog_hash": "f1e8828adf73c5b4",
+      "id": "glyph_building_masons_guild",
+      "png_hash": "bbb3375a18f9e82a",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "38d03664a960e439",
       "state": "pressed"
     },
     "assets/ui/skins/dailong/hud/glyphs/building/mine_idle.png": {
@@ -3972,6 +4020,30 @@
       "source_hash": "8f674162c7212b55",
       "state": "pressed"
     },
+    "assets/ui/skins/kambara/hud/glyphs/building/carpenters_guild_idle.png": {
+      "catalog_hash": "aca179beb331806b",
+      "id": "glyph_building_carpenters_guild",
+      "png_hash": "a7fd1a474fa8737a",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "703384cde2121dc6",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/carpenters_guild_pressed.png": {
+      "catalog_hash": "aee6c37bb83f4382",
+      "id": "glyph_building_carpenters_guild",
+      "png_hash": "c4ae7a7744e5d2c6",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "733e763a1c5a38ca",
+      "state": "pressed"
+    },
     "assets/ui/skins/kambara/hud/glyphs/building/citadel_idle.png": {
       "catalog_hash": "c24e03531056cc76",
       "id": "glyph_building_citadel",
@@ -4474,6 +4546,30 @@
       ],
       "realm": "kambara",
       "source_hash": "72834c7e3edb93ff",
+      "state": "pressed"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/masons_guild_idle.png": {
+      "catalog_hash": "12a447c67150a28b",
+      "id": "glyph_building_masons_guild",
+      "png_hash": "27e2c46298b4fa58",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "ae64ad334d4b86e6",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/masons_guild_pressed.png": {
+      "catalog_hash": "6f1a2b3c200caf83",
+      "id": "glyph_building_masons_guild",
+      "png_hash": "81df62e48ca73460",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "e3a8bc52c2f19c24",
       "state": "pressed"
     },
     "assets/ui/skins/kambara/hud/glyphs/building/mine_idle.png": {
@@ -7428,6 +7524,30 @@
       "source_hash": "fd7c92659ce5182e",
       "state": "pressed"
     },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/carpenters_guild_idle.png": {
+      "catalog_hash": "6f67d6aeb9edd61d",
+      "id": "glyph_building_carpenters_guild",
+      "png_hash": "e0cf031ad6fdee20",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "269f1f9d2852286e",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/carpenters_guild_pressed.png": {
+      "catalog_hash": "b02a2d83dc2626f3",
+      "id": "glyph_building_carpenters_guild",
+      "png_hash": "b13f6a28ea6840e1",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "fcee010e81251150",
+      "state": "pressed"
+    },
     "assets/ui/skins/tampadesa/hud/glyphs/building/citadel_idle.png": {
       "catalog_hash": "67dca52de721d707",
       "id": "glyph_building_citadel",
@@ -7930,6 +8050,30 @@
       ],
       "realm": "tampadesa",
       "source_hash": "7d5eadde11c55c4d",
+      "state": "pressed"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/masons_guild_idle.png": {
+      "catalog_hash": "73788e3405a54887",
+      "id": "glyph_building_masons_guild",
+      "png_hash": "48f5d2736ab735fb",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "cf16194fdcbea9b7",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/masons_guild_pressed.png": {
+      "catalog_hash": "a1a29c02d040fe6f",
+      "id": "glyph_building_masons_guild",
+      "png_hash": "a25fefea5c960172",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "d9d13555d479ff7f",
       "state": "pressed"
     },
     "assets/ui/skins/tampadesa/hud/glyphs/building/mine_idle.png": {

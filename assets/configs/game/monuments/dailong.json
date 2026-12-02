@@ -1,7 +1,7 @@
 {
   "specialties": [
-    { "id": "carpenters" },
-    { "id": "masons" }
+    { "id": "carpenters", "guild": "carpenters_guild", "unit": "carpenter" },
+    { "id": "masons", "guild": "masons_guild", "unit": "mason" }
   ],
   "monuments": [
     {

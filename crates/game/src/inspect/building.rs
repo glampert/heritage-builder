@@ -534,7 +534,13 @@ fn read_service(
         return;
     }
     let service = building.as_service();
-    let config = BuildingConfigs::get().find_service_config(building.kind());
+    let config = match tile_def {
+        Some(tile_def) if building.is(BuildingKind::per_tile_configs()) => BuildingConfigs::get()
+            .find_service_config_for_tile(tile_def)
+            .unwrap_or_else(|| BuildingConfigs::get().find_service_config(building.kind())),
+        _ => BuildingConfigs::get().find_service_config(building.kind()),
+    };
+    let guild = crate::monuments::guild_specialty(context, building);
     let market = service.service_stock.is_stock() && !building.is(crate::defence::militia::GARRISON_BUILDINGS);
     let houses = count_in_reach(context, building, BuildingKind::House, config.effect_radius);
 
@@ -561,6 +567,10 @@ fn read_service(
         }
         let summary = if building.is(BuildingKind::FestivalSquare) {
             t("summary.hosts_festivals")
+        } else if let Some(specialty) = guild {
+            let realm = crate::monuments::MonumentConfigs::get_or_load().realm_of_specialty(&specialty.id).unwrap_or(realm);
+            let name = crate::monuments::specialty_name(realm, &specialty.id).to_lowercase();
+            tf("summary.guild", &[("specialty", &name)])
         } else if building.is(crate::defence::militia::GARRISON_BUILDINGS) {
             tf("summary.garrison", &[("cells", &config.effect_radius.to_string())])
         } else if building.is(BuildingKind::Tower) {
@@ -602,6 +612,8 @@ fn read_service(
         report.sections.push(Section::Stock { title: t("market.stalls"), note: None, rows, footer: None, warn_empty: true });
     } else if building.is(crate::defence::militia::GARRISON_BUILDINGS) {
         report.sections.push(militia_section(context, building, config.effect_radius));
+    } else if let Some(specialty) = guild {
+        report.sections.push(guild_section(context, building, specialty, config.effect_radius, realm));
     } else if config.effect_radius > 0 {
         let note = tf("patrol.within", &[("distance", &super::distance_text(config.effect_radius as usize).to_lowercase())]);
         let mut rows = Vec::new();
@@ -682,6 +694,7 @@ fn read_monument(context: &SimContext, building: &Building, tile_def: Option<&Ti
     };
     let stage_name = |index: usize| crate::monuments::stage_name(&def.id, &def.stages[index].id);
     let count = def.stages.len();
+    let specialists = crate::monuments::specialists_out(context.world(), context.task_manager());
     report.status = Some(match monument.stage_under_way() {
         None => Status {
             word: t("monument.finished"),
@@ -695,7 +708,10 @@ fn read_monument(context: &SimContext, building: &Building, tile_def: Option<&Ti
                 ("number", &(index + 1).to_string()),
                 ("count", &count.to_string()),
             ]);
-            if has_materials {
+            let specialists_out = specialists.iter().filter(|specialist| specialist.monument == monument.cell).count();
+            if has_materials && specialists_out == 0 && !monument.stages[index].has_work(&def.stages[index]) {
+                Status { word: t("monument.waiting_specialists"), tone: Tone::Pending, summary }
+            } else if has_materials {
                 Status { word: t("monument.building"), tone: Tone::Good, summary }
             } else {
                 Status { word: t("monument.waiting_materials"), tone: Tone::Pending, summary }
@@ -725,6 +741,38 @@ fn read_monument(context: &SimContext, building: &Building, tile_def: Option<&Ti
             rows,
             footer: None,
             warn_empty: false,
+        });
+    }
+
+    // The stage under way's work by specialty: done of needed, and who's at work now.
+    if let Some(index) = monument.stage_under_way()
+        && !def.stages[index].work.is_empty()
+    {
+        let realm = crate::monuments::MonumentConfigs::get_or_load().realm_of(&def.id).unwrap_or(context.realm());
+        let stage = &monument.stages[index];
+        let rows = def.stages[index]
+            .work
+            .iter()
+            .map(|(specialty, need)| {
+                let at_work = specialists
+                    .iter()
+                    .filter(|out| out.monument == monument.cell && out.working && &out.specialty == specialty)
+                    .count();
+                let done = (stage.work_done(specialty).floor() as u32).min(*need);
+                ValueRow {
+                    label: crate::monuments::specialty_name(realm, specialty),
+                    value: tc("monument.work_value", at_work as i64, &[
+                        ("done", &done.to_string()),
+                        ("need", &need.to_string()),
+                    ]),
+                    warn: false,
+                }
+            })
+            .collect();
+        report.sections.push(Section::Values {
+            title: tf("monument.work", &[("stage", &stage_name(index))]),
+            note: Some(t("monument.work_note")),
+            rows,
         });
     }
 
@@ -854,6 +902,39 @@ fn tower_section(context: &SimContext, building: &Building) -> Section {
             ValueRow { label: t("tower.kills"), value: kills.to_string(), warn: false },
         ],
     }
+}
+
+// A guild's specialists (docs/plans/monuments.md, §4): its specialty, how many are out of how many
+// it may have, how many work now, and the monument they work on (or that none in reach needs them).
+fn guild_section(
+    context: &SimContext,
+    building: &Building,
+    specialty: &crate::monuments::SpecialtyDef,
+    reach: i32,
+    realm: Realm,
+) -> Section {
+    let realm = crate::monuments::MonumentConfigs::get_or_load().realm_of_specialty(&specialty.id).unwrap_or(realm);
+    let out: Vec<_> = crate::monuments::specialists_out(context.world(), context.task_manager())
+        .into_iter()
+        .filter(|specialist| specialist.guild == building.kind_and_id())
+        .collect();
+    let allowed = crate::monuments::specialists_allowed(building);
+    let at_work = out.iter().filter(|specialist| specialist.working).count();
+    let monument = out
+        .first()
+        .and_then(|specialist| context.monuments().at(specialist.monument))
+        .map(|monument| crate::monuments::monument_name(&monument.id));
+    let rows = vec![
+        ValueRow { label: t("guild.specialty"), value: crate::monuments::specialty_name(realm, &specialty.id), warn: false },
+        ValueRow {
+            label: t("guild.out"),
+            value: tf("militia.of", &[("have", &out.len().to_string()), ("cap", &allowed.to_string())]),
+            warn: false,
+        },
+        ValueRow { label: t("guild.at_work"), value: at_work.to_string(), warn: false },
+        ValueRow { label: t("guild.working_on"), value: monument.unwrap_or_else(|| t("guild.no_work")), warn: false },
+    ];
+    Section::Values { title: t("guild.title"), note: Some(tf("guild.note", &[("cells", &reach.to_string())])), rows }
 }
 
 // A garrison's or fortress's militia (crate::defence::militia): its spearmen and archers trained

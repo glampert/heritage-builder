@@ -37,6 +37,8 @@ pub enum UnitConfigKey {
     Militia = hash::fnv1a_from_str("militia"),      // A garrison's spearman (docs/plans/defence.md, §5).
     Archer = hash::fnv1a_from_str("archer"),        // A fortress's militia archer (§5).
     RaiderBoat = hash::fnv1a_from_str("raider_boat"), // A naval raid's boat (docs/plans/defence.md, §7).
+    Carpenter = hash::fnv1a_from_str("carpenter"),  // A carpenters' guild's specialist (docs/plans/monuments.md, §4).
+    Mason = hash::fnv1a_from_str("mason"),          // A masons' guild's specialist.
 }
 
 // ----------------------------------------------

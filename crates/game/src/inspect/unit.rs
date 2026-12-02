@@ -34,6 +34,7 @@ use crate::{
             Emergency,
             RaidGoal,
             UnitTaskArchetype,
+            UnitTaskBuildMonumentState,
             UnitTaskDefendState,
             UnitTaskDeliverToBuildingState,
             UnitTaskFetchState,
@@ -350,6 +351,31 @@ impl Doing {
                     }
                 };
                 (word, tf(key, &[("who", &who)]), ErrandIcon::Walker, origin)
+            }
+            // A guild's specialist on his way to a monument's site, at work there, or going home
+            // (docs/plans/monuments.md, §4).
+            UnitTaskArchetype::UnitTaskBuildMonument(task) => {
+                let origin =
+                    context.find_building(task.origin_building.kind, task.origin_building.id).map(|b| b.base_cell());
+                let monument = context.monuments().at(task.monument).map(|m| crate::monuments::monument_name(&m.id));
+                match (task.state, monument) {
+                    (UnitTaskBuildMonumentState::Going, Some(monument)) => (
+                        "status.going_to_work",
+                        tf("errand.specialist_going", &[("who", &who), ("monument", &monument)]),
+                        ErrandIcon::Walker,
+                        origin,
+                    ),
+                    (UnitTaskBuildMonumentState::Working, Some(monument)) => {
+                        let days = (task.shift_secs / crate::monuments::seconds_per_day()).ceil().max(0.0) as i64;
+                        (
+                            "status.at_work",
+                            tc("errand.specialist_working", days, &[("who", &who), ("monument", &monument)]),
+                            ErrandIcon::Walker,
+                            origin,
+                        )
+                    }
+                    _ => ("status.going_home", tf("errand.going_home", &[("who", &who)]), ErrandIcon::Walker, origin),
+                }
             }
             UnitTaskArchetype::UnitTaskHarvestWood(task) => (
                 "status.gathering",
