@@ -13,6 +13,8 @@ cross wall and its middle gate, the paths, lawns and trees); the hall at the bac
 (the great hall on its terrace and the two side halls); the stele garden in the
 front courtyard (the square pond, the stele houses either side of it and the
 pavilion over the cross wall's gate).
+
+The Imperial Citadel (Campaign I's mission 10), 8x8: see its section below.
 """
 
 import math
@@ -299,6 +301,284 @@ def build_temple_of_learning(B, stage=4, **_):
         _stake_line(B, [(o, -o), (o, o), (-o, o), (-o, -o)])
         _stake_line(B, [(CROSS_X, -o), (CROSS_X, o)])
     return 6
+
+
+# ----------------------------------------------
+# The Imperial Citadel (Campaign I's mission 10)
+# ----------------------------------------------
+#
+# After Thăng Long's Imperial Citadel: a square walled enclosure inside a moat, 8x8. Its five
+# stages: the walls and moat (brick ramparts with merlons and corner bastions, the moat with its
+# stone kerbs and a bridge at each gate); the gates (Đoan Môn on the front right face, five arches
+# under a two-storey pavilion, and a smaller three-arched gate on the front left face); the flag
+# tower in the right corner (three brick tiers, an octagonal column, its lookout and the flag); the
+# throne hall at the back (Kính Thiên on its two terraces, the dragon steps up its front, a double
+# roof); and the gardens (lawns, paths from the gates, a lotus pond, trees and a kiosk).
+
+CIT_R = 3.2          # the walls' line, from the middle
+CIT_WALL_T = 0.34    # their thickness
+CIT_WALL_H = 0.42    # their height
+MOAT_IN, MOAT_OUT = 3.48, 3.88
+FRONT_GATE = 0.8     # half the front gate's opening, along y
+SIDE_GATE = 0.6      # half the side gate's opening, along x
+
+# The wall's runs: (name, x0, y0, x1, y1, outward), open where the gates stand.
+CIT_WALLS = (
+    ("front_l", CIT_R, -CIT_R, CIT_R, -FRONT_GATE, +1),
+    ("front_r", CIT_R, FRONT_GATE, CIT_R, CIT_R, +1),
+    ("back", -CIT_R, -CIT_R, -CIT_R, CIT_R, -1),
+    ("right", -CIT_R, CIT_R, CIT_R, CIT_R, +1),
+    ("left_b", -CIT_R, -CIT_R, -SIDE_GATE, -CIT_R, -1),
+    ("left_f", SIDE_GATE, -CIT_R, CIT_R, -CIT_R, -1),
+)
+
+
+def _arch_y(B, x, y, z, w, h):
+    """A dark doorway on the -Y face of a wall at y: a block and a rounded top."""
+    B.box("arch", x, y, z, w, 0.03, h, "archDark")
+    B.cylinder("arch_top", x, y, z + h - w / 2, w / 2, 0.03, "archDark", verts=12, axis='Y')
+
+
+def _rampart(B, name, x0, y0, x1, y1, out, h=CIT_WALL_H, merlons=True):
+    """A brick rampart from (x0, y0) to (x1, y1), along x or y, on a stone footing; with its
+    walk and a row of merlons along its outer edge (`out`: +1 or -1 on the axis across it)."""
+    along_x = abs(x1 - x0) >= abs(y1 - y0)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    length = abs(x1 - x0) if along_x else abs(y1 - y0)
+    t = CIT_WALL_T
+    w, d = (length, t) if along_x else (t, length)
+    B.box(name + "_footing", cx, cy, YARD_Z, w + 0.06, d + 0.06, 0.05, "stoneDark")
+    B.box(name, cx, cy, YARD_Z + 0.05, w, d, h - 0.05, "brick")
+    if not merlons:
+        return
+    top = YARD_Z + h
+    B.box(name + "_walk", cx, cy, top, w, d, 0.025, "stone")
+    n = max(1, int(length / 0.24))
+    for i in range(n):
+        a = -length / 2 + (i + 0.5) * length / n
+        if along_x:
+            B.box(name + "_merlon", cx + a, cy + out * (t / 2 - 0.04), top + 0.025, 0.1, 0.07, 0.07, "brick")
+        else:
+            B.box(name + "_merlon", cx + out * (t / 2 - 0.04), cy + a, top + 0.025, 0.07, 0.1, 0.07, "brick")
+
+
+def _moat(B, under_way=False):
+    """The moat round the walls with its stone kerbs; under way, dug and dry."""
+    a, b = MOAT_IN, MOAT_OUT
+    mid, wide, span = (a + b) / 2, b - a, 2 * b
+    m = "clay" if under_way else "water"
+    for name, cx, cy, w, d in (("moat_e", mid, 0, wide, span), ("moat_w", -mid, 0, wide, span),
+                               ("moat_n", 0, mid, span, wide), ("moat_s", 0, -mid, span, wide)):
+        B.box(name, cx, cy, YARD_Z, w, d, 0.012, m)
+    for name, r in (("kerb_in", a - 0.025), ("kerb_out", b + 0.025)):
+        length = 2 * r + 0.05
+        B.box(name + "_e", r, 0, YARD_Z, 0.05, length, 0.04, "stone")
+        B.box(name + "_w", -r, 0, YARD_Z, 0.05, length, 0.04, "stone")
+        B.box(name + "_n", 0, r, YARD_Z, length, 0.05, 0.04, "stone")
+        B.box(name + "_s", 0, -r, YARD_Z, length, 0.05, 0.04, "stone")
+
+
+def _walls_and_moat(B, under_way=False):
+    """The ramparts and corner bastions, the moat, and a bridge over it at each gate; under way,
+    the walls a third up with scaffolding along the front faces, the moat dug."""
+    Z = YARD_Z
+    _moat(B, under_way)
+    h = CIT_WALL_H * 0.35 if under_way else CIT_WALL_H
+    for name, x0, y0, x1, y1, out in CIT_WALLS:
+        _rampart(B, "wall_" + name, x0, y0, x1, y1, out, h, merlons=not under_way)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bh = h + (0 if under_way else 0.1)
+            B.box("bastion", sx * CIT_R, sy * CIT_R, Z, 0.62, 0.62, bh, "brick")
+            if not under_way:
+                B.box("bastion_cap", sx * CIT_R, sy * CIT_R, Z + bh, 0.66, 0.66, 0.04, "stone")
+    if under_way:
+        top = Z + 0.55
+        levels = (Z + 0.25, Z + 0.48)
+        _scaffold_face(B, "wall_scaf_e", -2.8, -1.1, CIT_R + 0.26, 'Y', Z, top, levels, SCAF_R, 0.12, -1)
+        _scaffold_face(B, "wall_scaf_s", 1.0, 2.8, -CIT_R - 0.26, 'X', Z, top, levels, SCAF_R, 0.12, +1)
+        for x, y in ((2.4, -2.5), (2.65, -2.5), (2.4, 1.6)):
+            _brick_pallet(B, x, y, Z, h=0.1)
+        _stone_blocks(B, 1.6, -2.6)
+        _stone_blocks(B, -2.4, 2.5)
+        return
+    # A stone bridge over the moat at each gate, with its parapets.
+    a, b = MOAT_IN, MOAT_OUT
+    span = b - a + 0.18
+    B.box("bridge_e", (a + b) / 2, 0, Z, span, 0.8, 0.06, "stone")
+    B.box("bridge_s", 0, -(a + b) / 2, Z, 0.7, span, 0.06, "stone")
+    for sgn in (-1, 1):
+        B.box("bridge_e_parapet", (a + b) / 2, sgn * 0.38, Z + 0.06, span, 0.04, 0.05, "stoneDark")
+        B.box("bridge_s_parapet", sgn * 0.33, -(a + b) / 2, Z + 0.06, 0.04, span, 0.05, "stoneDark")
+
+
+FRONT_D, FRONT_W, FRONT_H = 0.62, 1.9, 0.56     # Đoan Môn's base: depth along x, width along y, height
+
+
+def _gates(B, under_way=False):
+    """Đoan Môn on the front right face: a brick base with five arched passages and a lacquered
+    pavilion with a double roof on it; the side gate on the front left face, three arches under a
+    roof. Under way, their bases half up in scaffolding."""
+    Z = YARD_Z
+    x, y = CIT_R, -CIT_R
+    B.box("doan_mon_footing", x, 0, Z, FRONT_D + 0.08, FRONT_W + 0.08, 0.05, "stoneDark")
+    B.box("side_gate_footing", 0, y, Z, 1.3, 0.62, 0.05, "stoneDark")
+    z0 = Z + 0.05
+    if under_way:
+        B.box("doan_mon_body", x, 0, z0, FRONT_D, FRONT_W, 0.24, "brick")
+        _scaffold_round(B, "doan_mon_scaf", x - FRONT_D / 2, x + FRONT_D / 2, -FRONT_W / 2, FRONT_W / 2, z0 + 0.8,
+                        (z0 + 0.32, z0 + 0.64))
+        B.box("side_gate_body", 0, y, z0, 1.2, 0.52, 0.2, "brick")
+        _brick_pallet(B, 2.3, -1.0, Z, h=0.1)
+        _brick_pallet(B, 2.3, -1.25, Z, h=0.07)
+        _timber_stack(B, 2.2, 1.1, Z, 0.6, rows=2, per_row=4, axis='Y')
+        return
+    B.box("doan_mon_body", x, 0, z0, FRONT_D, FRONT_W, FRONT_H, "brick")
+    for yy, aw, ah in ((0.0, 0.3, 0.36), (-0.42, 0.2, 0.27), (0.42, 0.2, 0.27), (-0.76, 0.15, 0.2), (0.76, 0.15, 0.2)):
+        _arch(B, x + FRONT_D / 2 + 0.005, yy, z0, aw, ah)
+    B.box("doan_mon_band", x, 0, z0 + FRONT_H - 0.04, FRONT_D + 0.02, FRONT_W + 0.02, 0.04, "stone")
+    zt = z0 + FRONT_H
+    B.box("doan_mon_hall", x, 0, zt, 0.4, 1.2, 0.2, "woodDark")
+    for yy in (-0.55, -0.28, 0.0, 0.28, 0.55):
+        B.box("doan_mon_post", x + 0.2, yy, zt, 0.035, 0.035, 0.2, "lacquer")
+    _roof(B, "doan_mon_roof", x, 0, zt + 0.2, 0.46, 1.3, 0.14, 0.06, 0.9, 0.09)
+    zu = zt + 0.34
+    B.box("doan_mon_loft", x, 0, zu, 0.26, 0.7, 0.13, "woodDark")
+    _roof(B, "doan_mon_roof_upper", x, 0, zu + 0.13, 0.32, 0.8, 0.16, 0.04, 0.5, 0.08)
+    # The side gate.
+    B.box("side_gate_body", 0, y, z0, 1.2, 0.52, 0.46, "brick")
+    for xx, aw, ah in ((0.0, 0.26, 0.3), (-0.36, 0.16, 0.22), (0.36, 0.16, 0.22)):
+        _arch_y(B, xx, y - 0.265, z0, aw, ah)
+    B.box("side_gate_band", 0, y, z0 + 0.42, 1.22, 0.54, 0.04, "stone")
+    _roof(B, "side_gate_roof", 0, y, z0 + 0.46, 0.9, 0.36, 0.14, 0.5, 0.04, 0.08)
+
+
+FLAG_X, FLAG_Y = 2.2, 2.2      # the flag tower, in the right corner
+
+
+def _flag_tower(B, under_way=False):
+    """Three brick tiers, each smaller, an octagonal column with its windows, the lookout on top
+    and the flag on its pole; under way, two tiers up inside scaffolding."""
+    Z = YARD_Z
+    x, y = FLAG_X, FLAG_Y
+    tiers = ((1.0, 0.26), (0.78, 0.24), (0.56, 0.22))
+    z = Z
+    for i, (size, h) in enumerate(tiers[:2] if under_way else tiers):
+        B.box(f"flag_tier_{i}", x, y, z, size, size, h, "brick")
+        B.box(f"flag_tier_{i}_cap", x, y, z + h, size + 0.04, size + 0.04, 0.03, "stone")
+        z += h + 0.03
+    B.box("flag_door", x + 0.505, y, Z, 0.02, 0.14, 0.18, "archDark")
+    if under_way:
+        _scaffold_round(B, "flag_scaf", x - 0.39, x + 0.39, y - 0.39, y + 0.39, z + 0.4, (z - 0.12, z + 0.22))
+        _brick_pallet(B, x - 0.95, y - 0.3, Z, h=0.1)
+        _stone_blocks(B, x - 1.0, y + 0.25)
+        return
+    col_h = 0.72
+    B.cylinder("flag_column", x, y, z, 0.15, col_h, "stone", verts=8, r2=0.13)
+    for zz in (z + 0.2, z + 0.46):
+        B.box("flag_window", x + 0.145, y, zz, 0.02, 0.05, 0.08, "archDark")
+        B.box("flag_window", x, y - 0.145, zz, 0.05, 0.02, 0.08, "archDark")
+    zl = z + col_h
+    B.cylinder("flag_lookout", x, y, zl, 0.21, 0.1, "stone", verts=8)
+    B.cylinder("flag_lookout_cap", x, y, zl + 0.1, 0.23, 0.03, "stoneDark", verts=8)
+    zp = zl + 0.13
+    B.pole("flag_pole", (x, y, zp), (x, y, zp + 0.48), 0.014, "woodDark")
+    B.box("flag", x, y - 0.17, zp + 0.3, 0.015, 0.32, 0.17, "banner")
+
+
+THRONE_X = -1.6      # the throne hall's terraces: their middle along x
+
+
+def _throne_hall(B, under_way=False):
+    """Kính Thiên: the throne hall on two stone terraces, the dragon steps up their front, red
+    columns along its front and a double roof with gilt finials; under way, the terraces and the
+    columns standing inside scaffolding."""
+    Z = YARD_Z
+    x = THRONE_X
+    B.box("throne_terrace", x, 0, Z, 2.4, 3.4, 0.14, "stone")
+    B.box("throne_terrace_upper", x - 0.1, 0, Z + 0.14, 1.9, 2.9, 0.14, "pave")
+    B.box("throne_steps_low", x + 1.3, 0, Z, 0.2, 0.72, 0.07, "stone")
+    B.box("throne_steps_up", x + 0.95, 0, Z + 0.14, 0.2, 0.72, 0.07, "stone")
+    for sgn in (-1, 1):
+        B.pole("throne_dragon_rail", (x + 1.42, sgn * 0.39, Z + 0.08), (x + 0.82, sgn * 0.39, Z + 0.36), 0.03,
+               "stoneDark")
+    xh, w, d = x - 0.2, 1.3, 2.5
+    z0 = Z + 0.28
+    col_h = 0.46
+    cols = [-d / 2 + 0.1 + i * (d - 0.2) / 8 for i in range(9)]
+    for yy in cols:
+        B.cylinder("throne_col", xh + w / 2 - 0.06, yy, z0, 0.038, col_h, "lacquer", verts=10)
+    if under_way:
+        for yy in cols[::4]:
+            B.cylinder("throne_col_back", xh - w / 2 + 0.06, yy, z0, 0.038, col_h, "lacquer", verts=10)
+        _scaffold_round(B, "throne_scaf", xh - w / 2, xh + w / 2, -d / 2, d / 2, z0 + 1.0, (z0 + 0.42, z0 + 0.84))
+        _timber_stack(B, 0.4, -2.1, Z, 0.8, rows=3, per_row=5, axis='X')
+        _timber_stack(B, 0.4, 2.0, Z, 0.7, rows=2, per_row=4, axis='X')
+        for yy in (-1.2, -0.9):
+            B.box("tiles", 0.6, yy, Z, 0.16, 0.12, 0.09, "tiles")
+        return
+    B.box("throne_body", xh - 0.07, 0, z0, w - 0.2, d - 0.1, col_h, "woodDark")
+    for yy in (-0.8, -0.4, 0.0, 0.4, 0.8):
+        B.box("throne_door", xh + w / 2 - 0.165, yy, z0, 0.02, 0.3, 0.32, "lacquer")
+    B.box("throne_beam", xh + w / 2 - 0.06, 0, z0 + col_h - 0.05, 0.06, d - 0.1, 0.05, "lacquer")
+    zr = z0 + col_h
+    _roof(B, "throne_roof", xh, 0, zr, w, d, 0.22, w * 0.6, d * 0.8, 0.16, tip=0.08)
+    zu = zr + 0.22
+    B.box("throne_clerestory", xh, 0, zu, w * 0.6, d * 0.8, 0.13, "woodDark")
+    _roof(B, "throne_roof_upper", xh, 0, zu + 0.13, w * 0.66, d * 0.84, 0.32, 0.04, d * 0.55, 0.11, tip=0.08)
+    for sgn in (-1, 1):
+        B.box("throne_finial", xh, sgn * d * 0.275, zu + 0.13 + 0.32, 0.06, 0.06, 0.1, "gold")
+
+
+def _gardens(B, under_way=False):
+    """Lawns in the courtyards, paved paths from the gates to the throne hall, a lotus pond, trees
+    along the walls and a kiosk; under way, the beds dug, the pond dry, saplings and stone."""
+    Z = YARD_Z
+    beds = ((0.25, 2.85, -2.85, -0.45), (0.25, 1.5, 0.45, 2.85), (-2.85, -0.35, -2.85, -1.95),
+            (-2.85, -0.35, 1.95, 2.85))
+    for x0, x1, y0, y1 in beds:
+        B.box("garden_bed", (x0 + x1) / 2, (y0 + y1) / 2, Z, x1 - x0, y1 - y0, 0.012, "earth" if under_way else "grass")
+    px, py, pw, pd = 1.6, -1.7, 1.0, 0.8
+    B.box("pond_kerb", px, py, Z, pw + 0.1, pd + 0.1, 0.045, "stone")
+    B.box("pond", px, py, Z + 0.03, pw, pd, 0.02, "earth" if under_way else "water")
+    if under_way:
+        for x, y in ((2.6, -2.6), (1.0, -2.6), (-1.3, -2.5), (-2.5, 2.5), (0.6, 2.6)):
+            B.tree(x, y, Z + 0.012, 0.12)
+        _stone_blocks(B, 0.6, -0.9)
+        _stone_blocks(B, -0.6, 2.1)
+        return
+    B.box("path_front", 1.35, 0, Z, 3.1, 0.42, 0.014, "pave")
+    B.box("path_side", 0, -1.6, Z, 0.4, 2.7, 0.014, "pave")
+    for x, y in ((1.35, -1.85), (1.85, -1.55), (1.45, -1.5), (1.9, -1.9)):
+        B.cylinder("lotus", x, y, Z + 0.05, 0.05, 0.01, "leaf", verts=8)
+    for x, y, s in ((2.65, -2.65, 0.3), (2.65, -1.0, 0.26), (1.0, -2.65, 0.28), (-1.3, -2.5, 0.3), (-2.55, -2.5, 0.3),
+                    (-2.55, 2.5, 0.3), (-0.8, 2.6, 0.26), (0.7, 2.65, 0.28), (2.65, 0.95, 0.24)):
+        B.tree(x, y, Z + 0.012, s)
+    kx, ky = -1.9, 2.4
+    B.cylinder("kiosk_base", kx, ky, Z, 0.3, 0.06, "stone", verts=6)
+    for i in range(6):
+        a = math.radians(60 * i + 30)
+        B.box("kiosk_post", kx + 0.22 * math.cos(a), ky + 0.22 * math.sin(a), Z + 0.06, 0.03, 0.03, 0.24, "lacquer")
+    B.cone("kiosk_roof", kx, ky, Z + 0.3, 0.36, 0.02, 0.22, "roof", verts=6)
+
+
+def build_imperial_citadel(B, stage=5, **_):
+    """8x8: the Imperial Citadel after `stage` of its five stages, the next one under way in
+    scaffolding (stage 0: the ground laid out, the walls and moat begun)."""
+    _materials(B)
+    B.M.flat("banner", "c8281c", rough=0.7)   # the flag
+    B.box("yard", 0, 0, 0, 8.0, 8.0, YARD_Z, "earth" if stage == 0 else "yard")
+    builders = (_walls_and_moat, _gates, _flag_tower, _throne_hall, _gardens)
+    for index, build in enumerate(builders):
+        if index < stage:
+            build(B)
+        elif index == stage:
+            build(B, under_way=True)
+    if stage == 0:
+        # The throne hall's terraces and the axis from the front gate staked out.
+        _stake_line(B, [(-0.4, -1.7), (-0.4, 1.7), (-2.8, 1.7), (-2.8, -1.7)])
+        _stake_line(B, [(2.9, 0), (-0.4, 0)])
+    return 8
 
 
 # ----------------------------------------------

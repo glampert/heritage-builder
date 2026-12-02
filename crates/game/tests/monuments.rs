@@ -17,7 +17,7 @@ use game::{
     realm::Realm,
     sim::{
         CityMonuments,
-        monuments::{MonumentNotice, MonumentNoticeKind},
+        monuments::{MonumentNotice, MonumentNoticeKind, MonumentState},
         ratings::RatingKind,
         resources::ResourceKind,
     },
@@ -68,6 +68,9 @@ fn main() {
         test_utils::test_fn!(test_a_month_without_progress_is_told_once),
         test_utils::test_fn!(test_what_holds_it_up),
         test_utils::test_fn!(test_the_stele_and_the_world_map),
+        // Phase 5: the Imperial Citadel.
+        test_utils::test_fn!(test_the_imperial_citadel),
+        test_utils::test_fn!(test_the_citadel_is_placed_and_built),
     ]);
 }
 
@@ -234,8 +237,9 @@ fn test_the_shipped_monument_mission() {
     let campaign = configs.campaign(index).unwrap();
     assert!(campaign.hidden);
     let mission = &campaign.missions[0];
-    assert_eq!(mission.monuments.len(), 1);
-    assert_eq!(mission.monuments[0].id, "temple_of_learning");
+    let offered: Vec<&str> = mission.monuments.iter().map(|offer| offer.id.as_str()).collect();
+    assert_eq!(offered, ["temple_of_learning", "imperial_citadel"]);
+    assert!(mission.monuments[1].site.is_none(), "the Imperial Citadel on any open ground");
     let site = mission.monuments[0].site.expect("its site");
     assert!(site.is_valid());
     assert_eq!(site, MonumentSiteDef { from: [34, 24], to: [41, 31] }, "open ground beside the sample map's town");
@@ -1121,12 +1125,81 @@ fn test_the_stele_and_the_world_map() {
     assert_eq!(city.kind, CityKind::Monument);
     assert_eq!(city.name(), "Temple of Learning");
 
+    // The Imperial Citadel's city, the same way.
+    let citadel_city = |profile: &Profile| {
+        ConfigWorldMapProvider::new(configs, WorldMapConfigs::get(), index, profile, None)
+            .unwrap()
+            .cities()
+            .into_iter()
+            .find(|city| city.id == "imperial_citadel")
+    };
+    assert!(citadel_city(&profile).is_none());
+    profile.monument_finished(configs, index, "imperial_citadel");
+    assert!(citadel_city(&profile).is_some_and(|city| city.player_owned && city.name() == "Imperial Citadel"));
+
     // profile.set's records: a monument the campaign offers, each once.
     let record = |monuments: serde_json::Value| {
         Profile::new()
             .set_campaign_records(configs, vec![serde_json::json!({ "id": "test_monument", "monuments": monuments })])
     };
     assert!(record(serde_json::json!(["temple_of_learning", "temple_of_learning"])).is_ok());
-    let error = record(serde_json::json!(["imperial_citadel"])).unwrap_err();
-    assert!(error.contains("no mission offers monument 'imperial_citadel'"), "{error}");
+    let error = record(serde_json::json!(["no_such_monument"])).unwrap_err();
+    assert!(error.contains("no mission offers monument 'no_such_monument'"), "{error}");
+}
+
+// ----------------------------------------------
+// Phase 5: the Imperial Citadel
+// ----------------------------------------------
+
+fn citadel() -> &'static MonumentDef {
+    MonumentConfigs::get().monument("imperial_citadel").expect("the Imperial Citadel")
+}
+
+// The Imperial Citadel: five stages on an 8x8 tile with a variation for each, its fee its tile's
+// cost, and its points mostly the Mandate's: a point a stage, 5 more and 4 of Culture once
+// finished.
+fn test_the_imperial_citadel() {
+    let def = citadel();
+    let stages: Vec<&str> = def.stages.iter().map(|stage| stage.id.as_str()).collect();
+    assert_eq!(stages, ["walls_and_moat", "gates", "flag_tower", "throne_hall", "gardens"]);
+    assert_eq!(MonumentConfigs::get().realm_of("imperial_citadel"), Some(Realm::DaiLong));
+    assert_eq!(def.fee(), 600);
+    assert_eq!(monuments::monument_name("imperial_citadel"), "Imperial Citadel");
+    assert_eq!(monuments::stage_name("imperial_citadel", "flag_tower"), "The flag tower");
+
+    let tile_def = test_utils::find_building_def("imperial_citadel");
+    assert_eq!(tile_def.size_in_cells(), Size::new(8, 8));
+    let names: Vec<&str> = tile_def.variations.iter().map(|variation| variation.name.as_str()).collect();
+    assert_eq!(names, ["stage_0", "stage_1", "stage_2", "stage_3", "stage_4", "stage_5"]);
+    let config = BuildingConfigs::get().find_service_config_for_tile(tile_def).expect("its service config");
+    assert!(config.kind == BuildingKind::Monument && config.max_workers == 0);
+    assert_eq!(monuments::monument_for_tile(tile_def).map(|def| def.id.as_str()), Some("imperial_citadel"));
+
+    use monuments::config::MonumentPoints;
+    let mut state = MonumentState::new("imperial_citadel", Cell::new(0, 0), 0, def.stages.len());
+    state.set_stages_finished(3, 0);
+    assert_eq!((state.points(def, MonumentPoints::Culture), state.points(def, MonumentPoints::Legitimacy)), (0.0, 3.0));
+    state.set_stages_finished(5, 0);
+    assert_eq!((state.points(def, MonumentPoints::Culture), state.points(def, MonumentPoints::Legitimacy)), (4.0, 10.0));
+}
+
+// Offered without a site, the citadel goes on any open ground, its 8x8 footprint from its base cell,
+// and its tile shows its stages finished.
+fn test_the_citadel_is_placed_and_built() {
+    let mut env = TestEnvironment::with_terrain(Size::new(40, 40), test_utils::find_terrain_def("grass"));
+    env.sim.monuments_mut().start(&[MissionMonumentDef { id: "imperial_citadel".to_string(), site: None }]);
+    let tile_def = test_utils::find_building_def("imperial_citadel");
+    let placed =
+        TilePlacement::place(&env.new_sim_context(0.0), Cell::new(16, 16), tile_def, true, false, ConstructionMode::Site);
+    assert!(placed.is_ok());
+    assert_eq!(variation_at(&env, Cell::new(16, 16)), "stage_0");
+    let building = test_utils::find_building_id(&env, BuildingKind::Monument);
+    let area = test_utils::find_building(&env, building).cell_range();
+    assert_eq!((area.start, area.end), (Cell::new(16, 16), Cell::new(23, 23)));
+    for finished in [2, 5] {
+        env.sim.monuments_mut().get_mut("imperial_citadel").unwrap().set_stages_finished(finished, 1);
+        monuments::show_stages(&env.new_sim_context(0.0));
+        assert_eq!(variation_at(&env, Cell::new(16, 16)), format!("stage_{finished}"));
+    }
+    assert!(env.sim.monuments().get("imperial_citadel").unwrap().is_finished());
 }

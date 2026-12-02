@@ -1801,6 +1801,95 @@
               ]
             }
           ]
+        },
+        {
+          "name": "imperial_citadel",
+          "cost": 600,
+          "construction": "Instant",
+          "sector": "CultureAndReligion",
+          "minimap": { "landmark": "Monument" },
+          "logical_size": {
+            "width": 512,
+            "height": 256
+          },
+          "draw_size": {
+            "width": 512,
+            "height": 267
+          },
+          "variations": [
+            {
+              "name": "stage_0",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "imperial_citadel"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "stage_1",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "imperial_citadel"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "stage_2",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "imperial_citadel"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "stage_3",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "imperial_citadel"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "stage_4",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "imperial_citadel"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "stage_5",
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "imperial_citadel"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },

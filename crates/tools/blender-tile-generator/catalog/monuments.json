@@ -55,6 +55,63 @@
       ]
     },
     {
+      "tile": "imperial_citadel",
+      "recipe": "imperial_citadel",
+      "notes": "Campaign I's mission 10 (monument config 'imperial_citadel' in assets/configs/game/monuments/dailong.json), 8x8: its five stages are the walls and moat, the gates, the flag tower, the throne hall and the gardens.",
+      "tile_set": {
+        "cost": 600,
+        "construction": "Instant",
+        "sector": "CultureAndReligion",
+        "minimap": {
+          "landmark": "Monument"
+        }
+      },
+      "variations": [
+        {
+          "name": "stage_0",
+          "seed": 1,
+          "params": {
+            "stage": 0
+          }
+        },
+        {
+          "name": "stage_1",
+          "seed": 1,
+          "params": {
+            "stage": 1
+          }
+        },
+        {
+          "name": "stage_2",
+          "seed": 1,
+          "params": {
+            "stage": 2
+          }
+        },
+        {
+          "name": "stage_3",
+          "seed": 1,
+          "params": {
+            "stage": 3
+          }
+        },
+        {
+          "name": "stage_4",
+          "seed": 1,
+          "params": {
+            "stage": 4
+          }
+        },
+        {
+          "name": "stage_5",
+          "seed": 1,
+          "params": {
+            "stage": 5
+          }
+        }
+      ]
+    },
+    {
       "tile": "quarry",
       "recipe": "quarry",
       "density": 8,

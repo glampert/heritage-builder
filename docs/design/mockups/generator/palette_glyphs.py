@@ -368,6 +368,22 @@ def temple_of_learning(realm):
     return out
 
 
+def imperial_citadel(realm):
+    """A monument, the Imperial Citadel (docs/plans/monuments.md): Đoan Môn's long brick base with
+    its five arches and the two-storey pavilion on it, and the flag tower beside it, three tiers and
+    a column under its flag. Đại Long's architecture in every realm: it's Đại Long's monument."""
+    out = ground_line(-46, 46)
+    out += [R(-46, 20, 20, 14), R(-44, 10, 16, 10), R(-42, 2, 12, 8), R(-38, -20, 4, 22), R(-40, -24, 8, 4)]
+    out += [P("M-36,-24 V-38", True, 1.6), P("M-36,-38 L-26,-35 L-36,-32Z")]
+    out += [R(-20, 8, 62, 26), P("M-18,13 H40", False, 1.4)]
+    out += [P("M5.5,34 V24 A5.5,5.5 0 0 1 16.5,24 V34Z", False)]
+    out += [P(f"M{x - 3.5},34 V27 A3.5,3.5 0 0 1 {x + 3.5},27 V34Z", False) for x in (-3, 25)]
+    out += [P(f"M{x - 2.5},34 V29 A2.5,2.5 0 0 1 {x + 2.5},29 V34Z", False) for x in (-13, 35)]
+    out += [R(-1, -4, 24, 12)] + roof("dailong", 11, -4, 44, 8)
+    out += [R(4, -18, 14, 7)] + roof("dailong", 11, -17, 30, 8)
+    return out
+
+
 def quarry(realm):
     """A quarry: a stepped rock face cut back in blocks, a derrick's jib over it lifting a block,
     and cut blocks stacked at its foot."""
@@ -815,6 +831,7 @@ BUILDINGS = {
     "moat": ("Moat", moat),
     "river_stakes": ("River stakes", river_stakes),
     "temple_of_learning": ("Temple of Learning", temple_of_learning),
+    "imperial_citadel": ("Imperial Citadel", imperial_citadel),
     "quarry": ("Quarry", quarry),
     "carpenters_guild": ("Carpenters' guild", carpenters_guild),
     "masons_guild": ("Masons' guild", masons_guild),

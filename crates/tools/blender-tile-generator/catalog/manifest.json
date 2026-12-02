@@ -374,6 +374,138 @@
       "tile": "gatehouse",
       "variation": "rampart_ns"
     },
+    "assets/tiles/objects/buildings/imperial_citadel/stage_0/imperial_citadel.png": {
+      "category": "buildings",
+      "density": 4,
+      "draw_size": {
+        "height": 267,
+        "width": 512
+      },
+      "fast": false,
+      "frame": "imperial_citadel",
+      "hash": "fdea55d501472c39",
+      "layer": "objects",
+      "logical_size": {
+        "height": 256,
+        "width": 512
+      },
+      "png_size": [
+        2048,
+        1068
+      ],
+      "tile": "imperial_citadel",
+      "variation": "stage_0"
+    },
+    "assets/tiles/objects/buildings/imperial_citadel/stage_1/imperial_citadel.png": {
+      "category": "buildings",
+      "density": 4,
+      "draw_size": {
+        "height": 267,
+        "width": 512
+      },
+      "fast": false,
+      "frame": "imperial_citadel",
+      "hash": "766640f569952d18",
+      "layer": "objects",
+      "logical_size": {
+        "height": 256,
+        "width": 512
+      },
+      "png_size": [
+        2048,
+        1068
+      ],
+      "tile": "imperial_citadel",
+      "variation": "stage_1"
+    },
+    "assets/tiles/objects/buildings/imperial_citadel/stage_2/imperial_citadel.png": {
+      "category": "buildings",
+      "density": 4,
+      "draw_size": {
+        "height": 267,
+        "width": 512
+      },
+      "fast": false,
+      "frame": "imperial_citadel",
+      "hash": "4d45c63462382024",
+      "layer": "objects",
+      "logical_size": {
+        "height": 256,
+        "width": 512
+      },
+      "png_size": [
+        2048,
+        1068
+      ],
+      "tile": "imperial_citadel",
+      "variation": "stage_2"
+    },
+    "assets/tiles/objects/buildings/imperial_citadel/stage_3/imperial_citadel.png": {
+      "category": "buildings",
+      "density": 4,
+      "draw_size": {
+        "height": 267,
+        "width": 512
+      },
+      "fast": false,
+      "frame": "imperial_citadel",
+      "hash": "28c9623844e1ae31",
+      "layer": "objects",
+      "logical_size": {
+        "height": 256,
+        "width": 512
+      },
+      "png_size": [
+        2048,
+        1068
+      ],
+      "tile": "imperial_citadel",
+      "variation": "stage_3"
+    },
+    "assets/tiles/objects/buildings/imperial_citadel/stage_4/imperial_citadel.png": {
+      "category": "buildings",
+      "density": 4,
+      "draw_size": {
+        "height": 267,
+        "width": 512
+      },
+      "fast": false,
+      "frame": "imperial_citadel",
+      "hash": "c4c6dd705fd546c8",
+      "layer": "objects",
+      "logical_size": {
+        "height": 256,
+        "width": 512
+      },
+      "png_size": [
+        2048,
+        1068
+      ],
+      "tile": "imperial_citadel",
+      "variation": "stage_4"
+    },
+    "assets/tiles/objects/buildings/imperial_citadel/stage_5/imperial_citadel.png": {
+      "category": "buildings",
+      "density": 4,
+      "draw_size": {
+        "height": 267,
+        "width": 512
+      },
+      "fast": false,
+      "frame": "imperial_citadel",
+      "hash": "fa7786aefa102b02",
+      "layer": "objects",
+      "logical_size": {
+        "height": 256,
+        "width": 512
+      },
+      "png_size": [
+        2048,
+        1068
+      ],
+      "tile": "imperial_citadel",
+      "variation": "stage_5"
+    },
     "assets/tiles/objects/buildings/masons_guild/masons_guild.png": {
       "category": "buildings",
       "density": 8,

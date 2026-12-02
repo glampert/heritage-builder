@@ -358,7 +358,8 @@
           "map": { "SaveGame": { "save_file": "test_map_64x64" } },
           "city": { "id": "phu_sa", "name": "city.phu_sa", "position": [690, 120], "label": "above" },
           "monuments": [
-            { "id": "temple_of_learning", "site": { "from": [34, 24], "to": [41, 31] } }
+            { "id": "temple_of_learning", "site": { "from": [34, 24], "to": [41, 31] } },
+            { "id": "imperial_citadel" }
           ],
           "failure": { "debt": false, "legitimacy": false },
           "requirements": {

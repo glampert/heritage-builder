@@ -392,6 +392,15 @@
       "requires_road_access": false
     },
     {
+      "kind": "Monument",
+      "name": "Imperial Citadel",
+      "tile_def_name": "imperial_citadel",
+      "min_workers": 0,
+      "max_workers": 0,
+      "effect_radius": 0,
+      "requires_road_access": false
+    },
+    {
       "kind": "Tower",
       "name": "Tower",
       "tile_def_name": "tower",

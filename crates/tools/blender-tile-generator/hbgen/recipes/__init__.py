@@ -57,6 +57,7 @@ RECIPES = {
     "river_stakes": naval.build_river_stakes,
     "raider_boat": naval.build_raider_boat,
     "temple_of_learning": monuments.build_temple_of_learning,
+    "imperial_citadel": monuments.build_imperial_citadel,
     "quarry": monuments.build_quarry,
     "carpenters_guild": monuments.build_carpenters_guild,
     "masons_guild": monuments.build_masons_guild,

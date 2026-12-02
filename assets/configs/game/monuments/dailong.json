@@ -35,6 +35,43 @@
         "per_stage": { "culture": 1 },
         "favour": { "patron": "all", "amount": 15 }
       }
+    },
+    {
+      "id": "imperial_citadel",
+      "tile": "imperial_citadel",
+      "stages": [
+        {
+          "id": "walls_and_moat",
+          "materials": { "Stone": 60, "Bricks": 60 },
+          "work": { "masons": 240, "carpenters": 40 }
+        },
+        {
+          "id": "gates",
+          "materials": { "Bricks": 40, "Wood": 40, "RoofTiles": 30 },
+          "work": { "masons": 120, "carpenters": 120 }
+        },
+        {
+          "id": "flag_tower",
+          "materials": { "Bricks": 50, "Stone": 30 },
+          "work": { "masons": 180 }
+        },
+        {
+          "id": "throne_hall",
+          "materials": { "Wood": 80, "RoofTiles": 60, "Stone": 40, "Metal": 20 },
+          "work": { "carpenters": 300, "masons": 150 }
+        },
+        {
+          "id": "gardens",
+          "materials": { "Stone": 30, "Wood": 20 },
+          "work": { "masons": 60, "carpenters": 60 }
+        }
+      ],
+      "bonuses": {
+        "culture": 4,
+        "legitimacy": 5,
+        "per_stage": { "legitimacy": 1 },
+        "favour": { "patron": "all", "amount": 10 }
+      }
     }
   ]
 }

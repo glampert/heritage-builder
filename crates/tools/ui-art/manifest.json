@@ -984,6 +984,30 @@
       "source_hash": "eaa160fb2782ab12",
       "state": "pressed"
     },
+    "assets/ui/skins/dailong/hud/glyphs/building/imperial_citadel_idle.png": {
+      "catalog_hash": "043a7af70616d868",
+      "id": "glyph_building_imperial_citadel",
+      "png_hash": "7fe962705e75d0ee",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "244c795fc410ab39",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/imperial_citadel_pressed.png": {
+      "catalog_hash": "5ecf6471eb876458",
+      "id": "glyph_building_imperial_citadel",
+      "png_hash": "0c22e86a5976398c",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "e6b7a53d1468926c",
+      "state": "pressed"
+    },
     "assets/ui/skins/dailong/hud/glyphs/building/large_well_idle.png": {
       "catalog_hash": "7ad228c6122f3e8d",
       "id": "glyph_building_large_well",
@@ -4450,6 +4474,30 @@
       ],
       "realm": "kambara",
       "source_hash": "b095595dddb7cdc7",
+      "state": "pressed"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/imperial_citadel_idle.png": {
+      "catalog_hash": "1390ada1120b47c4",
+      "id": "glyph_building_imperial_citadel",
+      "png_hash": "2dbdc8bf532ac415",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "a9c41c13d6926831",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/imperial_citadel_pressed.png": {
+      "catalog_hash": "fd499674b71cba56",
+      "id": "glyph_building_imperial_citadel",
+      "png_hash": "b42edc47a2c41e6f",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "20d4756985eb3312",
       "state": "pressed"
     },
     "assets/ui/skins/kambara/hud/glyphs/building/large_well_idle.png": {
@@ -7954,6 +8002,30 @@
       ],
       "realm": "tampadesa",
       "source_hash": "4e291bc92aaca61f",
+      "state": "pressed"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/imperial_citadel_idle.png": {
+      "catalog_hash": "533a23e059c25fd5",
+      "id": "glyph_building_imperial_citadel",
+      "png_hash": "dc345254050ee6ed",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "d91921c1d792a050",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/imperial_citadel_pressed.png": {
+      "catalog_hash": "f672f350848d402d",
+      "id": "glyph_building_imperial_citadel",
+      "png_hash": "d7167df82520e8ff",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "f060a28a62fcfb7a",
       "state": "pressed"
     },
     "assets/ui/skins/tampadesa/hud/glyphs/building/large_well_idle.png": {

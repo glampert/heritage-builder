@@ -259,6 +259,49 @@
 {"method": "screenshot", "params": {"path": "out/monuments/heritage_finished.png"}}
 {"method": "dialog.close"}
 
+# ---- Phase 5: the Imperial Citadel ----
+# The test mission offers it too, without a site: picked from the Culture grid and placed with a
+# click on open ground beyond the town, 8x8, for its fee of 600. Its tile follows its five stages
+# (set by command), drawn whole close up with its base cell off the screen.
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/1/id", "value": "imperial_citadel"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/1/fee", "value": 600}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/1/stages/2/name", "value": "The flag tower"}}
+{"method": "camera.teleport", "params": {"cell": [24, 48]}}
+{"method": "ui.click", "params": {"path": "TilePaletteMenu/culture_and_religion"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: culture_and_religion/Imperial Citadel", "fields": ["enabled", "tooltip"]}, "path": "/widgets/0", "value": {"enabled": true, "tooltip": "Imperial Citadel\n8×8 · 600 gold"}}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/monuments/culture_grid.png"}}
+{"method": "ui.click", "params": {"path": "TilePaletteChildMenu: culture_and_religion/Imperial Citadel"}}
+{"method": "input.click", "params": {"cell": [20, 44]}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/1/cell", "value": [20, 44]}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/1/tile_variation", "value": "stage_0"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/1/stage_under_way", "value": "walls_and_moat"}}
+{"method": "assert.eq", "params": {"query": "sim.state", "path": "/gold", "value": 1000}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [24, 48]}, "path": "/subtitle", "value": "Monument · 8×8"}}
+{"method": "input.key", "params": {"key": "Escape"}}
+{"method": "camera.teleport", "params": {"cell": [24, 48]}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/monuments/citadel_stage_0.png", "include_ui": false}}
+{"method": "monuments.set", "params": {"id": "imperial_citadel", "finished": 3}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/1/tile_variation", "value": "stage_3"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/1/stage_under_way", "value": "throne_hall"}}
+{"method": "screenshot", "params": {"path": "out/monuments/citadel_stage_3.png", "include_ui": false}}
+{"method": "monuments.set", "params": {"id": "imperial_citadel", "finished": 5}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/1/tile_variation", "value": "stage_5"}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/1/finished", "value": true}}
+{"method": "screenshot", "params": {"path": "out/monuments/citadel_stage_5.png", "include_ui": false}}
+{"method": "camera.zoom", "params": {"zoom": 3}}
+{"method": "camera.teleport", "params": {"cell": [26, 50]}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/monuments/citadel_close.png", "include_ui": false}}
+{"method": "camera.zoom", "params": {"zoom": 1}}
+# Both monuments finished: their points are held at the driver's caps, Culture 10 and the Mandate
+# 10 (the temple's 10 and 5, the citadel's 4 and 10).
+{"method": "ratings.recompute"}
+{"method": "assert.eq", "params": {"query": "ratings.state", "path": "/ratings/culture/driver_values/monuments", "value": 10}}
+{"method": "assert.eq", "params": {"query": "ratings.state", "path": "/ratings/legitimacy/driver_values/monuments", "value": 10}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/1/points", "value": {"culture": 4.0, "legitimacy": 10.0}}}
+
 # A new map offers none.
 {"method": "session.new_map", "params": {"size": [32, 32]}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered", "value": []}}
