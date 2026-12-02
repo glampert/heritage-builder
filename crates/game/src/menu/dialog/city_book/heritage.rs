@@ -4,7 +4,7 @@
 // its favour, mood and what it sends, and the shrines and temples that tend it. The Festivals tab
 // is the mockup's: the festival year as a month strip, the festivals with where each stands this
 // year, and the planner (its scale, Hold or Cancel, its costs against what the city holds and its
-// effects). A mission's monument comes with game Phase 2 and fills its tab.
+// effects). The Monument tab is the mission's monument (monument.rs, docs/plans/monuments.md, §7).
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
@@ -57,8 +57,16 @@ impl CityPage for Heritage {
         let height = (BODY.y - tabs_height / page.scales.size).max(100.0);
         let patrons = patron_rows(context);
         let festivals = festival_tab(context);
+        let monument = super::monument::read(context);
         for tab in TABS {
             let title = ui::text::get(UiTextCategory::City, &format!("book.heritage.{tab}")).to_string();
+            if tab == "monument"
+                && let Some(monument) = &monument
+            {
+                let canvas = super::monument::canvas(page, height, monument.clone());
+                tabs = tabs.with_tab_contents(title, super::left_group().with_widget(canvas));
+                continue;
+            }
             if tab == "patrons" && !patrons.rows.is_empty() {
                 let canvas = patrons_canvas(page, height, title.clone(), patrons.clone());
                 tabs = tabs.with_tab_contents(title, super::left_group().with_widget(canvas));

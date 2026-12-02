@@ -10,7 +10,7 @@ use super::{cell_json, refresh_world_stats};
 use crate::{
     automation::{CommandContext, CommandDef, CommandError, CommandResult, ParamDef, done, parse_params},
     campaign::config::MonumentSiteDef,
-    monuments::{self, MonumentConfigs, MonumentDef},
+    monuments::{self, MonumentConfigs, MonumentDef, config::MonumentPoints},
     sim::{
         monuments::{MonumentStage, MonumentState},
         resources::ResourceKind,
@@ -79,7 +79,19 @@ fn cmd_state(context: &mut CommandContext, _params: Value) -> CommandResult {
     done(state_json(context))
 }
 
-pub(super) fn state_json(context: &CommandContext) -> Value {
+pub(super) fn state_json(context: &mut CommandContext) -> Value {
+    // What each placed monument's stage under way waits for (monuments::holdups).
+    let holdups: BTreeMap<String, Vec<String>> = context.session.with_sim_context(0.0, |sim_context| {
+        sim_context
+            .monuments()
+            .placed()
+            .iter()
+            .map(|monument| {
+                let lines = monuments::holdups(sim_context, monument).iter().map(monuments::Holdup::line).collect();
+                (monument.id.clone(), lines)
+            })
+            .collect()
+    });
     let sim = context.session.sim();
     let configs = MonumentConfigs::get_or_load();
     let state = sim.monuments();
@@ -156,6 +168,14 @@ pub(super) fn state_json(context: &CommandContext) -> Value {
                 .collect();
             value["specialists"] = json!(mine);
             value["at_work"] = Value::Object(at_work);
+            // What its stage under way waits for, and the points it gives the ratings now.
+            value["holdups"] = json!(holdups.get(&monument.id).cloned().unwrap_or_default());
+            if let Some(def) = configs.monument(&monument.id) {
+                value["points"] = json!({
+                    "culture": monument.points(def, MonumentPoints::Culture),
+                    "legitimacy": monument.points(def, MonumentPoints::Legitimacy),
+                });
+            }
             // The stage its tile shows (its variation's name).
             value["tile_variation"] = tile_map
                 .try_tile_from_layer(monument.cell, TileMapLayerKind::Objects)

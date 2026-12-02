@@ -776,6 +776,14 @@ fn read_monument(context: &SimContext, building: &Building, tile_def: Option<&Ti
         });
     }
 
+    // What the stage under way waits for: materials short, or a guild missing or not ready.
+    let holdups = crate::monuments::holdups(context, monument);
+    if !holdups.is_empty() {
+        let rows =
+            holdups.iter().map(|holdup| ValueRow { label: holdup.label(), value: holdup.reason(), warn: true }).collect();
+        report.sections.push(Section::Values { title: t("monument.holdups"), note: Some(t("monument.holdups_note")), rows });
+    }
+
     let under_way = monument.stage_under_way();
     let rows = (0..count)
         .map(|index| {

@@ -15,7 +15,12 @@ use game::{
         config::{MonumentBonusesDef, MonumentDef, MonumentFavourDef, MonumentStageDef, SpecialtyDef},
     },
     realm::Realm,
-    sim::{CityMonuments, resources::ResourceKind},
+    sim::{
+        CityMonuments,
+        monuments::{MonumentNotice, MonumentNoticeKind},
+        ratings::RatingKind,
+        resources::ResourceKind,
+    },
     tile::{TileKind, TileMapLayerKind},
     undo_redo,
     unit::{config::UnitConfigKey, task::UnitTaskDeliverToBuilding},
@@ -57,6 +62,12 @@ fn main() {
         test_utils::test_fn!(test_a_stage_waits_for_its_materials),
         test_utils::test_fn!(test_a_specialist_killed_in_a_raid),
         test_utils::test_fn!(test_instant_construction_skips_the_work),
+        // Phase 4: finishing, ratings, goals and the UI.
+        test_utils::test_fn!(test_finishing_tells_and_gives_favour),
+        test_utils::test_fn!(test_the_monuments_driver),
+        test_utils::test_fn!(test_a_month_without_progress_is_told_once),
+        test_utils::test_fn!(test_what_holds_it_up),
+        test_utils::test_fn!(test_the_stele_and_the_world_map),
     ]);
 }
 
@@ -869,4 +880,253 @@ fn test_instant_construction_skips_the_work() {
     assert_eq!(env.sim.monuments().stages_finished("temple_of_learning"), 1);
     assert_eq!(variation_at(&env, Cell::new(12, 14)), "stage_1");
     assert_eq!(work_done(&env, 0, "masons"), 0.0, "no one worked on it");
+}
+
+// ----------------------------------------------
+// Phase 4: finishing, ratings, goals and the UI
+// ----------------------------------------------
+
+fn take_notices(env: &mut TestEnvironment) -> Vec<MonumentNotice> {
+    env.sim.monuments_mut().take_notices()
+}
+
+fn favours(env: &TestEnvironment) -> Vec<f32> {
+    env.sim.faith().patrons().values().map(|patron| patron.favour).collect()
+}
+
+// Each stage finished is told at the temple (a log line), the last as the monument finished, with
+// its popup; once finished, every patron's favour rises by its 15, once.
+fn test_finishing_tells_and_gives_favour() {
+    let (mut env, _west, _east) = temple_city();
+    cheats::get_mut().instant_construction = true;
+    let before = favours(&env);
+    assert!(!before.is_empty(), "Đại Long's patrons");
+
+    deliver_all_but(&mut env, 0, &[]);
+    tick(&mut env);
+    let notices = take_notices(&mut env);
+    assert_eq!(notices.len(), 1);
+    assert_eq!(notices[0].kind, MonumentNoticeKind::StageFinished { stage: 0 });
+    assert_eq!(notices[0].cell, Cell::new(12, 14));
+    assert!(notices[0].building.is_some(), "its place: the temple");
+    let (message, _) = monuments::notice_message(&notices[0]);
+    assert_eq!(message.text, "The gate of the Temple of Learning is built: stage 1 of 4.");
+    assert_eq!(message.kind, game::messages::MessageKind::Construction);
+    assert!(game::messages::popups::monument(&notices[0], Realm::DaiLong).is_none(), "a stage is a log line");
+    assert_eq!(favours(&env), before, "no favour for a stage");
+
+    for stage in 1..4 {
+        deliver_all_but(&mut env, stage, &[]);
+        tick(&mut env);
+    }
+    let kinds: Vec<MonumentNoticeKind> = take_notices(&mut env).into_iter().map(|notice| notice.kind).collect();
+    assert_eq!(kinds, [
+        MonumentNoticeKind::StageFinished { stage: 1 },
+        MonumentNoticeKind::StageFinished { stage: 2 },
+        MonumentNoticeKind::Finished { months: 0 },
+    ]);
+    let finished = MonumentNotice {
+        id: "temple_of_learning".into(),
+        cell: Cell::new(12, 14),
+        building: None,
+        kind: MonumentNoticeKind::Finished { months: 14 },
+    };
+    assert!(monuments::is_finished_notice(&finished));
+    let (message, _) = monuments::notice_message(&finished);
+    assert_eq!(message.text, "The Temple of Learning is finished: all 4 stages built.");
+    let popup = game::messages::popups::monument(&finished, Realm::DaiLong).expect("its popup");
+    assert_eq!(popup.kicker, "Monument finished");
+    assert_eq!(popup.title, "Temple of Learning");
+    assert_eq!(popup.text, "The Temple of Learning stands finished, its 4 stages built over 14 months.");
+    let lines: Vec<&str> = popup.lines.iter().map(|line| line.text.as_str()).collect();
+    assert_eq!(lines, [
+        "Culture +10 · The Mandate +5, for as long as it stands",
+        "Every patron's favour +15",
+        "Its line is carved on the stele, and it takes its place on the world map",
+    ]);
+
+    let after = favours(&env);
+    for (before, after) in before.iter().zip(&after) {
+        assert_eq!(*after, (before + 15.0).min(100.0), "every patron's favour +15");
+    }
+    tick(&mut env);
+    assert!(take_notices(&mut env).is_empty(), "told once");
+    assert_eq!(favours(&env), after, "given once");
+}
+
+fn recompute(env: &mut TestEnvironment) {
+    env.world.refresh_stats(env.sim.stats_sources());
+    let context = env.new_sim_context(0.0);
+    game::ratings::recompute(&context);
+}
+
+fn driver(env: &TestEnvironment, kind: RatingKind, id: &str) -> Option<i32> {
+    env.sim.ratings().get(kind).drivers.iter().find(|driver| driver.id == id).map(|driver| driver.value)
+}
+
+// The monuments driver reads Culture and the Mandate from the temple's bonuses: a point of Culture
+// for each stage built, and 6 more Culture and 5 of the Mandate once it's finished; in a game
+// without monuments it's left out.
+fn test_the_monuments_driver() {
+    let mut plain = TestEnvironment::new();
+    recompute(&mut plain);
+    assert_eq!(driver(&plain, RatingKind::Culture, "monuments"), None, "no monument offered");
+
+    let (mut env, _west, _east) = temple_city();
+    recompute(&mut env);
+    assert_eq!(driver(&env, RatingKind::Culture, "monuments"), Some(0));
+    assert_eq!(driver(&env, RatingKind::Legitimacy, "monuments"), Some(0));
+
+    env.sim.monuments_mut().get_mut("temple_of_learning").unwrap().set_stages_finished(2, 0);
+    recompute(&mut env);
+    assert_eq!(driver(&env, RatingKind::Culture, "monuments"), Some(2), "a point a stage");
+    assert_eq!(driver(&env, RatingKind::Legitimacy, "monuments"), Some(0));
+
+    env.sim.monuments_mut().get_mut("temple_of_learning").unwrap().set_stages_finished(4, 0);
+    recompute(&mut env);
+    assert_eq!(driver(&env, RatingKind::Culture, "monuments"), Some(10));
+    assert_eq!(driver(&env, RatingKind::Legitimacy, "monuments"), Some(5));
+    let points = monuments::points(env.sim.monuments(), monuments::config::MonumentPoints::Culture);
+    assert_eq!(points, 10.0);
+}
+
+fn new_month(env: &mut TestEnvironment) {
+    let date = env.sim.calendar().date(30, 60.0);
+    let context = env.new_sim_context(0.0);
+    monuments::on_new_month(&context, date);
+}
+
+// A month's start that finds the temple where the last one left it tells why it waits, once,
+// until something moves; a monument first seen is only looked at.
+fn test_a_month_without_progress_is_told_once() {
+    let (mut env, _west, _east) = temple_city();
+    new_month(&mut env);
+    assert!(take_notices(&mut env).is_empty(), "first seen");
+    new_month(&mut env);
+    let notices = take_notices(&mut env);
+    assert_eq!(notices.len(), 1);
+    let holdup = "Bricks: 30 short · none in the stores".to_string();
+    assert_eq!(notices[0].kind, MonumentNoticeKind::Waiting { holdup: Some(holdup) });
+    let (message, _) = monuments::notice_message(&notices[0]);
+    assert_eq!(message.text, "The Temple of Learning has waited a month. Bricks: 30 short · none in the stores.");
+    assert_eq!(message.kind, game::messages::MessageKind::Warning);
+    new_month(&mut env);
+    assert!(take_notices(&mut env).is_empty(), "told once");
+
+    // Bricks delivered: it moved, so the next still month tells again.
+    deliver_all_but(&mut env, 0, &[(ResourceKind::Wood, 40), (ResourceKind::RoofTiles, 20)]);
+    new_month(&mut env);
+    assert!(take_notices(&mut env).is_empty(), "it moved");
+    new_month(&mut env);
+    let notices = take_notices(&mut env);
+    let holdup = "Roof Tiles: 20 short · none in the stores".to_string();
+    assert_eq!(notices.iter().map(|notice| notice.kind.clone()).collect::<Vec<_>>(), [MonumentNoticeKind::Waiting {
+        holdup: Some(holdup)
+    }]);
+
+    // A finished monument waits for nothing.
+    env.sim.monuments_mut().get_mut("temple_of_learning").unwrap().set_stages_finished(4, 0);
+    new_month(&mut env);
+    new_month(&mut env);
+    assert!(take_notices(&mut env).is_empty());
+}
+
+fn holdups(env: &mut TestEnvironment) -> Vec<String> {
+    let context = env.new_sim_context(0.0);
+    let monument = context.monuments().get("temple_of_learning").unwrap().clone();
+    monuments::holdups(&context, &monument).iter().map(monuments::Holdup::line).collect()
+}
+
+// What the stage under way waits for: its materials short (what the stores hold, what's on its way),
+// then each trade's guild missing, paused or short of workers; nothing while a guild in reach is
+// ready to send someone.
+fn test_what_holds_it_up() {
+    let (mut env, west, _east) = temple_city();
+    stock(&mut env, west, ResourceKind::Bricks, 12);
+    deliver_all_but(&mut env, 0, &[(ResourceKind::Bricks, 30), (ResourceKind::Wood, 5)]);
+    assert_eq!(holdups(&mut env), ["Bricks: 30 short · 12 in the stores", "Wood: 5 short · none in the stores"]);
+
+    deliver_all_but(&mut env, 0, &[]);
+    assert_eq!(holdups(&mut env), ["Carpenters' guild: none in the city", "Masons' guild: none in the city"]);
+
+    let (mut env, carpenters, masons, _house) = temple_guilds();
+    deliver_all_but(&mut env, 0, &[]);
+    assert_eq!(holdups(&mut env), Vec::<String>::new(), "both guilds ready, in reach");
+    assert_eq!(game::labour::set_paused(&env.new_sim_context(0.0), masons, true), Some(true));
+    remove_workers(&mut env, carpenters, 7);
+    cheats::get_mut().ignore_worker_requirements = false; // The harness's, which would make it ready.
+    assert_eq!(holdups(&mut env), ["Carpenters' guild: short of workers", "Masons' guild: paused"]);
+
+    // A specialist out for a trade is its answer.
+    assert_eq!(game::labour::set_paused(&env.new_sim_context(0.0), masons, false), Some(false));
+    test_utils::find_building_mut(&mut env, masons).add_workers(8, _house);
+    test_utils::tick_until(&mut env, 200, TICK, |env| out_of(env, "masons") != 0);
+    assert_eq!(holdups(&mut env), ["Carpenters' guild: short of workers"]);
+    cheats::get_mut().ignore_worker_requirements = true;
+    send_everyone_home(&mut env);
+}
+
+// The monument finished in the test mission carves its line after the mission's on the stele, and
+// its city shows on the campaign's world map as the player's; profile.set takes only a monument the
+// campaign offers.
+fn test_the_stele_and_the_world_map() {
+    use game::{
+        campaign::stele,
+        profile::Profile,
+        world_map::{
+            WorldMapConfigs,
+            config::CityKind,
+            provider::{ConfigWorldMapProvider, WorldMapProvider},
+        },
+    };
+    let configs = campaigns();
+    if !WorldMapConfigs::is_initialized() {
+        WorldMapConfigs::load();
+    }
+    assert_eq!(MonumentConfigs::get().world_map_problems(WorldMapConfigs::get()), Vec::<String>::new());
+    let index = configs.campaigns.iter().position(|campaign| campaign.id == "test_monument").unwrap();
+
+    let mut profile = Profile::new();
+    profile.mission_finished_with(configs, index, 0, &[]);
+    let lines = |profile: &Profile| -> Vec<(String, Option<String>)> {
+        stele::stele(configs, profile, index, Some(0))
+            .unwrap()
+            .lines
+            .into_iter()
+            .map(|line| (line.text, line.monument))
+            .collect()
+    };
+    assert_eq!(lines(&profile), [("Test: the Temple of Learning rose stage by stage.".to_string(), None)]);
+    let temple_city = |profile: &Profile| {
+        ConfigWorldMapProvider::new(configs, WorldMapConfigs::get(), index, profile, None)
+            .unwrap()
+            .cities()
+            .into_iter()
+            .find(|city| city.id == "temple_of_learning")
+    };
+    assert!(temple_city(&profile).is_none(), "not on the map until it's built");
+
+    profile.monument_finished(configs, index, "temple_of_learning");
+    profile.monument_finished(configs, index, "temple_of_learning");
+    assert_eq!(profile.record("test_monument").unwrap().monuments, ["temple_of_learning"], "recorded once");
+    assert_eq!(lines(&profile), [
+        ("Test: the Temple of Learning rose stage by stage.".to_string(), None),
+        (
+            "We raised the Temple of Learning, and scholars came to its halls.".to_string(),
+            Some("temple_of_learning".to_string())
+        ),
+    ]);
+    let city = temple_city(&profile).expect("on the map once it's built");
+    assert!(city.player_owned);
+    assert_eq!(city.kind, CityKind::Monument);
+    assert_eq!(city.name(), "Temple of Learning");
+
+    // profile.set's records: a monument the campaign offers, each once.
+    let record = |monuments: serde_json::Value| {
+        Profile::new()
+            .set_campaign_records(configs, vec![serde_json::json!({ "id": "test_monument", "monuments": monuments })])
+    };
+    assert!(record(serde_json::json!(["temple_of_learning", "temple_of_learning"])).is_ok());
+    let error = record(serde_json::json!(["imperial_citadel"])).unwrap_err();
+    assert!(error.contains("no mission offers monument 'imperial_citadel'"), "{error}");
 }

@@ -382,6 +382,13 @@ fn read_driver(context: &SimContext, facts: &CityFacts, driver: &DriverDef, rule
                 })
                 .sum()
         }
+        DriverKind::Monuments { points } => {
+            let monuments = context.monuments();
+            if monuments.offered().is_empty() && monuments.placed().is_empty() {
+                return None;
+            }
+            crate::monuments::points(monuments, *points)
+        }
         DriverKind::Favour {} => {
             let patrons = context.faith().patrons();
             if patrons.is_empty() {

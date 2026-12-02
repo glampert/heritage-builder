@@ -127,6 +127,12 @@ pub enum DriverKind {
         looted: f32,
         palace_lost: f32,
     },
+    // Culture and Legitimacy (docs/plans/monuments.md, §5): the monuments' `points` (culture or
+    // legitimacy) from their bonuses: each one's per-stage points for each stage finished, and its
+    // own once it's finished. Lasting, not fading. Only in a game that offers a monument or has one.
+    Monuments {
+        points: crate::monuments::config::MonumentPoints,
+    },
 }
 
 impl DriverKind {
@@ -151,6 +157,7 @@ impl DriverKind {
             Self::Favour {} => "favour",
             Self::DefenceCoverage {} => "defence_coverage",
             Self::Attacks { .. } => "attacks",
+            Self::Monuments { .. } => "monuments",
         }
     }
 

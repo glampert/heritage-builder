@@ -113,7 +113,7 @@
 # campaign, mission 1's line carved and freshly marked, two rows to come; newest by index; full,
 # every step carved at its first mission, the last line freshly marked.
 {"method": "assert.eq", "params": {"query": "intermission.state", "path": "/campaign", "value": "dragon_legacy"}}
-{"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy"}, "path": "/stele/lines/0", "value": {"mission": 0, "number": 1, "distinction": null, "key": "mission.dragon_legacy.1.stele", "text": "In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "newest": true}}}
+{"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy"}, "path": "/stele/lines/0", "value": {"mission": 0, "number": 1, "distinction": null, "monument": null, "key": "mission.dragon_legacy.1.stele", "text": "In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "newest": true}}}
 {"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy", "newest": 0}, "path": "/stele/rows_to_come", "value": 2}}
 {"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy", "full": true}, "path": "/stele/rows_to_come", "value": 0}}
 {"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy", "full": true}, "path": "/stele/lines/2/newest", "value": true}}
@@ -370,7 +370,7 @@
 {"method": "assert.eq", "params": {"query": "goals.state", "path": "/distinctions/0/state", "value": "earned"}}
 {"method": "assert.eq", "params": {"query": "goals.state", "path": "/distinctions/1/state", "value": "missed"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/stele", "kind": "canvas"}, "path": "/widgets/0/value/lines", "value": ["Test: at Phù Sa the first seal was set in the river mud.", "Test: at Phù Sa the treasury never ran dry."]}}
-{"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "test_choices", "newest": 0}, "path": "/stele/lines/1", "value": {"mission": 0, "number": 1, "distinction": "no_debt", "key": "distinction.test_choices.no_debt", "text": "Test: at Phù Sa the treasury never ran dry.", "newest": true}}}
+{"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "test_choices", "newest": 0}, "path": "/stele/lines/1", "value": {"mission": 0, "number": 1, "distinction": "no_debt", "monument": null, "key": "distinction.test_choices.no_debt", "text": "Test: at Phù Sa the treasury never ran dry.", "newest": true}}}
 {"method": "assert.eq", "params": {"query": "profile.state", "path": "/profile/campaigns/1/distinctions", "value": ["no_debt"]}}
 # The four ratings as bars, in the realm's words.
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/ratings", "kind": "canvas"}, "path": "/widgets/0/value/names", "value": ["Prosperity", "Culture", "Security", "The Mandate"]}}
@@ -413,7 +413,7 @@
 # A mission without distinctions shows none.
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/distinctions"}, "path": "/widgets", "value": []}}
 # intermission.state with newest by id: site B's line (the one it carved, the profile having it).
-{"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "test_choices", "newest": "southern_shore_b"}, "path": "/stele/lines/2", "value": {"mission": 2, "number": 2, "distinction": null, "key": "mission.test_choices.3.stele", "text": "Test: at Vân Cảng the island harbour opened instead.", "newest": true}}}
+{"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "test_choices", "newest": "southern_shore_b"}, "path": "/stele/lines/2", "value": {"mission": 2, "number": 2, "distinction": null, "monument": null, "key": "mission.test_choices.3.stele", "text": "Test: at Vân Cảng the island harbour opened instead.", "newest": true}}}
 {"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "test_choices", "newest": "southern_shore_b"}, "path": "/stele/lines/0/newest", "value": false}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
 {"method": "screenshot", "params": {"path": "out/ui_intermission/debrief_last_mission.png"}}

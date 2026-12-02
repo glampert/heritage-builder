@@ -4,7 +4,8 @@
 //
 // What a campaign's stele shows: its title, one carved line per finished step (the mission's
 // `stele_line`, or its choice point's for a variant without one) followed by a line for each
-// distinction it earned (M9), and an empty row for each step still to come. The debrief marks the
+// distinction it earned (M9) and each monument the player finished in it (docs/plans/monuments.md,
+// §5: the monument's `monument.<id>.stele`), and an empty row for each step still to come. The debrief marks the
 // line of the mission just finished as freshly carved, the campaign-complete screen the last.
 // Read from the configs and the player's profile only, so the dialogs, the Skin Gallery and
 // automation (intermission.state) all see the same thing; menu::stele draws it.
@@ -22,6 +23,8 @@ pub struct SteleLine {
     pub mission_number: usize,
     // The distinction it records (M9), if it's a distinction's line rather than the mission's.
     pub distinction: Option<String>,
+    // The monument it records, if it's a monument's line.
+    pub monument: Option<String>,
     // Its Story key (none: the mission had no line, and its name stands in), and its text.
     pub key: Option<String>,
     pub text: String,
@@ -59,6 +62,7 @@ impl Stele {
                 "mission": line.mission_index,
                 "number": line.mission_number,
                 "distinction": line.distinction,
+                "monument": line.monument,
                 "key": line.key,
                 "text": line.text,
                 "newest": line.newest,
@@ -171,15 +175,29 @@ fn build(
             Some(key) => text::get(UiTextCategory::Story, key).to_string(),
             None => campaign.mission_display_name(mission_index).unwrap_or_default().to_string(),
         };
-        lines.push(SteleLine { mission_index, mission_number, distinction: None, key, text, newest: false });
+        lines.push(SteleLine { mission_index, mission_number, distinction: None, monument: None, key, text, newest: false });
         let earned = record.map_or(&[][..], |record| record.distinctions.as_slice());
         for distinction in mission.distinctions.iter().filter(|distinction| earned.contains(&distinction.id)) {
             lines.push(SteleLine {
                 mission_index,
                 mission_number,
                 distinction: Some(distinction.id.clone()),
+                monument: None,
                 key: Some(distinction.stele_line.clone()),
                 text: text::get(UiTextCategory::Story, &distinction.stele_line).to_string(),
+                newest: false,
+            });
+        }
+        let built = record.map_or(&[][..], |record| record.monuments.as_slice());
+        for offer in mission.monuments.iter().filter(|offer| built.contains(&offer.id)) {
+            let key = crate::monuments::config::stele_line_key(&offer.id);
+            lines.push(SteleLine {
+                mission_index,
+                mission_number,
+                distinction: None,
+                monument: Some(offer.id.clone()),
+                text: text::get(UiTextCategory::Story, &key).to_string(),
+                key: Some(key),
                 newest: false,
             });
         }

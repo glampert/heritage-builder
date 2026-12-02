@@ -211,9 +211,10 @@ fn work(context: &SimContextMut, out: &[SpecialistOut], delta_time_secs: f32) {
     }
 }
 
-// A monument whose stage under way has its materials and work all in finishes it this month, and
-// its tile shows it; the next stage, if any, is under way. The `instant_construction` cheat
-// finishes it once its materials are on site (decision Q15).
+// A monument whose stage under way has its materials and work all in finishes it this month, its
+// tile shows it and the player is told (on_stage_finished: the last brings its favour); the next
+// stage, if any, is under way. The `instant_construction` cheat finishes it once its materials are
+// on site (decision Q15).
 fn finish_stages(context: &SimContextMut) {
     let configs = MonumentConfigs::get_or_load();
     let instant = crate::cheats::get().instant_construction;
@@ -223,7 +224,7 @@ fn finish_stages(context: &SimContextMut) {
         let Some(def) = configs.monument(&id) else {
             continue;
         };
-        let finished = {
+        let (finished, index) = {
             let monuments = context.monuments_mut();
             let Some(monument) = monuments.get_mut(&id) else {
                 continue;
@@ -239,9 +240,10 @@ fn finish_stages(context: &SimContextMut) {
             }
             stage.finished = Some(now);
             log::info!(log::channel!("monuments"), "{id}: stage '{}' finished.", stage_def.id);
-            monument.clone()
+            (monument.clone(), index)
         };
         show_stage(context.tile_map_mut(), &finished);
+        super::on_stage_finished(context, &finished, index);
     }
 }
 

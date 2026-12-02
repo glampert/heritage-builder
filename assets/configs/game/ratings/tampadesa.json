@@ -10,7 +10,8 @@
     {"id": "temples", "driver": {"kind": "faith_coverage"}, "max": 35},
     {"id": "theatre", "driver": {"kind": "service_coverage", "service": "Theater"}, "max": 25},
     {"id": "schools", "driver": {"kind": "service_coverage", "service": "University"}, "max": 15},
-    {"id": "festivals", "driver": {"kind": "festival_culture", "none_penalty": 2}, "max": 25, "min": -2}
+    {"id": "festivals", "driver": {"kind": "festival_culture", "none_penalty": 2}, "max": 15, "min": -2},
+    {"id": "monuments", "driver": {"kind": "monuments", "points": "culture"}, "max": 10}
   ],
   "security": [
     {"id": "police", "driver": {"kind": "service_coverage", "service": "PoliceStation"}, "max": 30},
@@ -23,8 +24,9 @@
   "legitimacy": [
     {"id": "requests", "driver": {"kind": "requests"}, "max": 20, "min": -20},
     {"id": "fair_taxes", "driver": {"kind": "fair_taxes", "by_level": [14, 14, 10, -6, -18]}, "max": 14, "min": -18},
-    {"id": "festivals", "driver": {"kind": "festival_legitimacy"}, "max": 20},
-    {"id": "favour", "driver": {"kind": "favour"}, "max": 46},
+    {"id": "festivals", "driver": {"kind": "festival_legitimacy"}, "max": 16},
+    {"id": "favour", "driver": {"kind": "favour"}, "max": 40},
+    {"id": "monuments", "driver": {"kind": "monuments", "points": "legitimacy"}, "max": 10},
     {"id": "attacks", "driver": {"kind": "attacks", "repelled": 0, "looted": 6, "palace_lost": 25}, "max": 0, "min": -25}
   ]
 }

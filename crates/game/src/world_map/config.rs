@@ -92,6 +92,10 @@ pub struct WorldCityDef {
     // The line under its name in the side panel (Realm key). None: its owner's name.
     #[serde(default)]
     pub subtitle: Option<String>,
+    // The monument it stands for (docs/plans/monuments.md, §5), by id: a Monument city shown only
+    // once the profile records the monument finished in the campaign, then as the player's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub monument: Option<String>,
     // TODO(realm-ui): M10's trade replaces these static values (WorldMapProvider::city_panel).
     #[serde(default)]
     pub trade: Option<CityTradeDef>,
@@ -422,6 +426,15 @@ impl WorldMapDef {
                 errors.push(format!(
                     "City '{}' is the player's, but its owner '{}' is no realm of a campaign showing this map.",
                     city.id, city.owner
+                ));
+            }
+            if city.monument.is_some() && city.kind != CityKind::Monument {
+                errors.push(format!("City '{}' stands for a monument, but isn't a monument city.", city.id));
+            }
+            if city.monument.is_some() && city.player {
+                errors.push(format!(
+                    "City '{}' stands for a monument: it's the player's once the monument is built, not from the start.",
+                    city.id
                 ));
             }
             let Some(trade) = &city.trade else {

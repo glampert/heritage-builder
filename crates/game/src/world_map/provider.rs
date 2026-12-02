@@ -43,7 +43,7 @@ pub struct MapCity {
     pub role: Option<CityRole>,
     pub label: LabelSide,
     // The player's: one the world map file gives the player from the start (WorldCityDef::player),
-    // or one a mission founded.
+    // one a mission founded, or a monument the player built.
     pub player_owned: bool,
     // The mission that founds it (its index in the campaign), for a mission's city.
     pub founded_by_mission: Option<usize>,
@@ -219,6 +219,16 @@ impl<'a> ConfigWorldMapProvider<'a> {
         self.profile.record(&self.campaign().id).map_or(&[][..], |record| record.missions_finished.as_slice())
     }
 
+    // The monuments the player finished in the campaign's missions, by id.
+    fn monuments_built(&self) -> &'a [String] {
+        self.profile.record(&self.campaign().id).map_or(&[][..], |record| record.monuments.as_slice())
+    }
+
+    // Whether a city of the file is on the map now: a monument's once it's built.
+    fn is_on_map(&self, city: &WorldCityDef) -> bool {
+        city.monument.as_ref().is_none_or(|id| self.monuments_built().contains(id))
+    }
+
     // The campaign's realm owns the realm's own cities.
     fn realm(&self) -> Realm {
         self.campaign().realm
@@ -233,7 +243,7 @@ impl<'a> ConfigWorldMapProvider<'a> {
             owner: city.owner.clone(),
             role: city.role,
             label: city.label,
-            player_owned: city.player && city.owner == self.realm().to_string(),
+            player_owned: (city.player || city.monument.is_some()) && city.owner == self.realm().to_string(),
             founded_by_mission: None,
             current: false,
             has_trade: city.trade.is_some(),
@@ -278,7 +288,8 @@ impl WorldMapProvider for ConfigWorldMapProvider<'_> {
     }
 
     fn cities(&self) -> Vec<MapCity> {
-        let mut cities: Vec<MapCity> = self.map.cities.iter().map(|city| self.world_city(city)).collect();
+        let mut cities: Vec<MapCity> =
+            self.map.cities.iter().filter(|city| self.is_on_map(city)).map(|city| self.world_city(city)).collect();
         let finished = self.missions_finished();
         let current = self.active.as_ref().map(|mission| mission.mission_index);
         for (index, mission) in self.campaign().missions.iter().enumerate() {

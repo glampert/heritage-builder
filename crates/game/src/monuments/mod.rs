@@ -1,14 +1,17 @@
 // Heritage monuments and the guilds that build them (docs/plans/monuments.md, milestone MG; GDD
 // 5.15): a mission offers a monument, the player places it once on its site, and it's built stage
-// by stage from materials the storage yards deliver and work the guilds' specialists do. The data
-// is each realm's file (config.rs); the game's state is sim::CityMonuments.
+// by stage from materials the storage yards deliver and work the guilds' specialists do (guilds.rs),
+// and once finished gives its bonuses and is told (finishing.rs). The data is each realm's file
+// (config.rs); the game's state is sim::CityMonuments.
 
 pub mod config;
+mod finishing;
 mod guilds;
 
 use common::coords::Cell;
 pub use config::{MonumentConfigs, MonumentDef, MonumentStageDef, RealmMonumentsDef, SpecialtyDef, stage_variation_name};
 use engine::ui::text::{self, UiTextCategory};
+pub use finishing::*;
 pub use guilds::*;
 
 use crate::{

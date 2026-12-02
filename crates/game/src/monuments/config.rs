@@ -82,13 +82,21 @@ impl MonumentStageDef {
     }
 }
 
-// Culture and Legitimacy points a monument gives (decision Q10): the monuments rating driver reads
-// them (game Phase 4).
+// Culture and Legitimacy points a monument gives (decision Q10): the `monuments` rating driver reads
+// them (DriverKind::Monuments, Phase 4).
 #[derive(Copy, Clone, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MonumentPointsDef {
     pub culture: f32,
     pub legitimacy: f32,
+}
+
+// Which of a monument's points a rating's `monuments` driver reads (crate::ratings, DriverKind).
+#[derive(Copy, Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MonumentPoints {
+    Culture,
+    Legitimacy,
 }
 
 // A one-off rise in favour once it's finished: its patron's, or every patron's for "all"
@@ -412,6 +420,24 @@ impl MonumentConfigs {
 
         if let Some(campaigns) = campaigns {
             errors.extend(self.campaign_problems(campaigns));
+        }
+        if crate::world_map::WorldMapConfigs::is_initialized() {
+            errors.extend(self.world_map_problems(crate::world_map::WorldMapConfigs::get()));
+        }
+        errors
+    }
+
+    // A world map city that stands for a monument (WorldCityDef::monument) naming none.
+    pub fn world_map_problems(&self, world_maps: &crate::world_map::WorldMapConfigs) -> Vec<String> {
+        let mut errors = Vec::new();
+        for (name, map) in &world_maps.maps {
+            for city in &map.cities {
+                if let Some(id) = &city.monument
+                    && self.monument(id).is_none()
+                {
+                    errors.push(format!("world map '{name}': city '{}' stands for no monument '{id}'.", city.id));
+                }
+            }
         }
         errors
     }

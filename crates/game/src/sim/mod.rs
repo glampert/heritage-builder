@@ -451,7 +451,8 @@ impl Simulation {
             // scaled by the patrons' effects under way); then the river: the water going, the
             // wet season and the year's flood; then the farmsteads' fields, sown and reaped; then
             // the caravans due; then the patrons' favour, the month's festival, and the blessings and misfortunes, which
-            // may set buildings on fire or collapse them; last, the ratings, read from all of it.
+            // may set buildings on fire or collapse them; then the raids due, and the monuments that
+            // waited a month; last, the ratings, read from all of it.
             let upkeep_scale = self.faith.upkeep_scale();
             self.finance.on_calendar_events(&step.calendar_events, world, tile_map, upkeep_scale);
             let new_months: SmallVec<[calendar::CalendarDate; 2]> = step
@@ -470,6 +471,7 @@ impl Simulation {
                     crate::trade::on_new_month(&context, date);
                     crate::faith::events::on_new_month(&context, &GameConfigs::get().sim.faith, date);
                     crate::defence::on_new_month(&context, date);
+                    crate::monuments::on_new_month(&context, date);
                     crate::ratings::on_new_month(&context, date);
                 }
             }

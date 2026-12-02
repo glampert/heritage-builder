@@ -74,6 +74,11 @@ pub struct CampaignRecord {
     // `choices` is (no PROFILE_VERSION bump).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sequences_seen: Vec<String>,
+    // The monuments finished in its missions (docs/plans/monuments.md, §5), by id, in the order
+    // finished: each carves its line on the stele after its mission's and stands on the world map.
+    // Left out of the file while empty, as `choices` is.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub monuments: Vec<String>,
 }
 
 // A choice made: the site picked at the choice point at `step` (a mission index).
@@ -327,6 +332,17 @@ impl Profile {
         self.record_mut(&campaign.id).sequences_seen.push(sequence_id.to_string());
     }
 
+    // The monument `id` was finished in a mission of the campaign at `campaign_index`.
+    pub fn monument_finished(&mut self, configs: &CampaignConfigs, campaign_index: usize, id: &str) {
+        let Some(campaign) = configs.campaign(campaign_index) else {
+            return;
+        };
+        let record = self.record_mut(&campaign.id);
+        if !record.monuments.iter().any(|built| built == id) {
+            record.monuments.push(id.to_string());
+        }
+    }
+
     pub fn game_saved(&mut self, save_name: &str) {
         self.last_save = Some(save_name.to_string());
     }
@@ -429,6 +445,17 @@ fn campaign_record_from_json(configs: &CampaignConfigs, record: Value) -> Result
         }
     }
     record.sequences_seen = seen;
+    // The monuments built, each once, and each one a mission of the campaign offers.
+    let mut built: Vec<String> = Vec::new();
+    for id in std::mem::take(&mut record.monuments) {
+        if !campaign.missions.iter().any(|mission| mission.monuments.iter().any(|offer| offer.id == id)) {
+            return Err(format!("Campaign '{}': no mission offers monument '{id}'.", record.id));
+        }
+        if !built.contains(&id) {
+            built.push(id);
+        }
+    }
+    record.monuments = built;
     Ok(record)
 }
 
@@ -622,6 +649,15 @@ pub fn on_sequence_seen(campaign_index: usize, sequence_id: &str) {
         return;
     }
     update(|profile| profile.sequence_seen(CampaignConfigs::get(), campaign_index, sequence_id));
+}
+
+// A monument was finished in a mission of the campaign at `campaign_index` (GameLoop, from its
+// notice).
+pub fn on_monument_finished(campaign_index: usize, id: &str) {
+    if !CampaignConfigs::is_initialized() {
+        return;
+    }
+    update(|profile| profile.monument_finished(CampaignConfigs::get(), campaign_index, id));
 }
 
 // A game was saved (GameSession::save_game), the autosave included.

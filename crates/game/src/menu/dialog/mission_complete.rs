@@ -262,14 +262,18 @@ impl Debrief {
 
         // The profile records the mission at the start of the next frame (GameLoop takes the
         // finished missions then), so the stele is carved from a copy that has it already, with the
-        // distinctions it earned (campaign::distinctions_awarded). A preview's (campaign::preview),
-        // as if the campaign had been played up to the mission.
+        // distinctions it earned (campaign::distinctions_awarded) and the monuments finished in this
+        // game (their notices reach the profile then too). A preview's (campaign::preview), as if the
+        // campaign had been played up to the mission.
         let profile = if campaign::preview::is_active() {
             campaign::preview::shown_profile().clone()
         } else {
             let mut profile = profile::get().clone();
             let awarded = campaign::distinctions_awarded(active.campaign_id, active.mission_index);
             profile.mission_finished_with(configs, active.campaign_id, active.mission_index, &awarded);
+            for monument in context.sim.monuments().placed().iter().filter(|monument| monument.is_finished()) {
+                profile.monument_finished(configs, active.campaign_id, &monument.id);
+            }
             profile
         };
         let stele = stele_data::stele(configs, &profile, active.campaign_id, Some(active.mission_index));

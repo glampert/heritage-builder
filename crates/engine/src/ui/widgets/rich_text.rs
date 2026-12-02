@@ -233,6 +233,15 @@ impl UiRichText {
             .unwrap_or(galley.size().y * 0.8)
     }
 
+    // How wide it is laid out unwrapped, whatever room is around it. `measure` without a width
+    // reports the room egui has left where the widget would go, which outside a window is whatever the
+    // last layout left (a full-screen dialog's width after one closed), not the text's.
+    pub fn natural_width(&self, context: &dyn UiWidgetContext) -> f32 {
+        let ui_sys = context.ui_sys();
+        let job = self.with_spans(|spans| self.layout_job(ui_sys, spans, 0.0, egui::Color32::WHITE));
+        ui_sys.ctx().fonts_mut(|fonts| fonts.layout_job(job).size().x)
+    }
+
     // Text in the markup parse_rich_text reads, e.g. "The *flood* came [accent]early[/] this year."
     pub fn new(markup: impl Into<UiString>) -> Self {
         Self::with_source(UiRichTextSource::Markup(markup.into()))

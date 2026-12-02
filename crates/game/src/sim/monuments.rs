@@ -7,6 +7,8 @@
 // month it was finished. The stages are built in order, so the stages finished are the first ones
 // with a month. A monument's building is a plain service on the map; its progress is kept here, by
 // the monument's id, as the garrisons' militia are kept in CityDefence by their building's cell.
+// Its notices (a stage finished, the monument finished, a month's wait) and the month's watch over
+// its progress are runtime only (Phase 4).
 
 use std::collections::BTreeMap;
 
@@ -14,8 +16,9 @@ use common::coords::Cell;
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    building::BuildingKindAndId,
     campaign::config::{MissionMonumentDef, MonumentSiteDef},
-    monuments::{MonumentConfigs, MonumentDef},
+    monuments::{MonumentConfigs, MonumentDef, config::MonumentPoints},
     sim::resources::{RESOURCE_KIND_COUNT, ResourceKind, per_kind_map},
     world::stats::{MonumentProgress, WorldStats},
 };
@@ -130,6 +133,25 @@ impl MonumentState {
         count - left
     }
 
+    // The points it gives a rating now (decision Q10): its per-stage points for each stage finished,
+    // and its own once every stage is.
+    pub fn points(&self, def: &MonumentDef, which: MonumentPoints) -> f32 {
+        let bonuses = &def.bonuses;
+        let (own, per_stage) = match which {
+            MonumentPoints::Culture => (bonuses.culture, bonuses.per_stage.culture),
+            MonumentPoints::Legitimacy => (bonuses.legitimacy, bonuses.per_stage.legitimacy),
+        };
+        per_stage * self.stages_finished() as f32 + if self.is_finished() { own } else { 0.0 }
+    }
+
+    // What the month's watch compares: its stages finished, the materials delivered to every stage
+    // and the whole days of work done.
+    pub fn progress_mark(&self) -> MonumentProgressMark {
+        let delivered = self.stages.iter().flat_map(|stage| stage.delivered.iter()).sum();
+        let work: f32 = self.stages.iter().flat_map(|stage| stage.work.values()).sum();
+        MonumentProgressMark { stages_finished: self.stages_finished(), delivered, work_days: work.floor() as u32 }
+    }
+
     // Marks its first `count` stages finished in `now` (those finished before keep their month) and
     // the others not, keeping what was delivered and done (automation's monuments.set).
     pub fn set_stages_finished(&mut self, count: usize, now: u32) {
@@ -144,6 +166,48 @@ impl MonumentState {
 }
 
 // ----------------------------------------------
+// Notices and the month's watch (Phase 4)
+// ----------------------------------------------
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum MonumentNoticeKind {
+    // A stage finished, by index: not the last.
+    StageFinished { stage: usize },
+    // Its last stage finished, `months` after it was placed: the monument stands finished.
+    Finished { months: u32 },
+    // A month went by without progress: what holds it up (monuments::Holdup's line), if anything
+    // does that the game can tell.
+    Waiting { holdup: Option<String> },
+}
+
+// What GameLoop tells the player of a monument (crate::monuments::notice_message).
+#[derive(Clone)]
+pub struct MonumentNotice {
+    pub id: String,
+    pub cell: Cell,
+    // Its building, for the message's place.
+    pub building: Option<BuildingKindAndId>,
+    pub kind: MonumentNoticeKind,
+}
+
+// A monument's progress, as the month's watch compares it.
+#[derive(Copy, Clone, Default, PartialEq, Eq, Debug)]
+pub struct MonumentProgressMark {
+    pub stages_finished: u32,
+    pub delivered: u32,
+    pub work_days: u32,
+}
+
+// What the watch saw of a monument at the last month's start, and whether it has told of its wait
+// since its progress last moved.
+#[derive(Clone, PartialEq, Debug)]
+pub struct MonumentWatch {
+    pub id: String,
+    pub mark: MonumentProgressMark,
+    pub warned: bool,
+}
+
+// ----------------------------------------------
 // CityMonuments
 // ----------------------------------------------
 
@@ -153,6 +217,12 @@ pub struct CityMonuments {
     offered: Vec<MissionMonumentDef>,
     // Those placed, in the order they were.
     placed: Vec<MonumentState>,
+    // What GameLoop takes and tells the player, and the month's watch over each one unfinished
+    // (crate::monuments::on_new_month). Runtime only: a loaded game's watch starts afresh.
+    #[serde(skip)]
+    notices: Vec<MonumentNotice>,
+    #[serde(skip)]
+    watch: Vec<MonumentWatch>,
 }
 
 impl CityMonuments {
@@ -218,6 +288,22 @@ impl CityMonuments {
     // The stages finished of a monument, 0 for one not placed.
     pub fn stages_finished(&self, id: &str) -> u32 {
         self.get(id).map_or(0, MonumentState::stages_finished)
+    }
+
+    pub fn push_notice(&mut self, notice: MonumentNotice) {
+        self.notices.push(notice);
+    }
+
+    pub fn take_notices(&mut self) -> Vec<MonumentNotice> {
+        std::mem::take(&mut self.notices)
+    }
+
+    pub fn watch(&self) -> &[MonumentWatch] {
+        &self.watch
+    }
+
+    pub fn set_watch(&mut self, watch: Vec<MonumentWatch>) {
+        self.watch = watch;
     }
 
     // A load's state follows the configs: each monument's stages as many as its def's now (progress

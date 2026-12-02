@@ -313,6 +313,7 @@ impl RunLoop for GameLoop {
         self.notify_farms();
         self.notify_trade();
         self.notify_defence();
+        self.notify_monuments();
         self.notify_failure_warnings();
         self.notify_file_failures();
         self.update_after_save();
@@ -971,6 +972,24 @@ impl GameLoop {
         for notice in notices {
             let (message, sound) = crate::defence::notice_message(&notice);
             self.post_message(message);
+            ui::sound::play(self.engine.sound_system_mut(), sound);
+        }
+    }
+
+    // The monuments' notices (crate::monuments): a stage finished, the monument finished (an event
+    // popup; recorded in the profile for the stele and the world map, in a campaign mission) and a
+    // month's wait (a Warning).
+    fn notify_monuments(&mut self) {
+        let notices = self.session.sim_mut().monuments_mut().take_notices();
+        let realm = self.session.sim().realm();
+        for notice in notices {
+            if crate::monuments::is_finished_notice(&notice)
+                && let Some(active) = campaign::active_mission()
+            {
+                profile::on_monument_finished(active.campaign_id, &notice.id);
+            }
+            let (message, sound) = crate::monuments::notice_message(&notice);
+            self.post_message(message.with_popup(popups::monument(&notice, realm)));
             ui::sound::play(self.engine.sound_system_mut(), sound);
         }
     }

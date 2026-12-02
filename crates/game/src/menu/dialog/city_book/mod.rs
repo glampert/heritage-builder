@@ -39,6 +39,7 @@ mod food;
 mod goods;
 mod heritage;
 mod labour;
+mod monument;
 mod overview;
 mod population;
 mod ratings;
@@ -88,7 +89,8 @@ static STATE: UiStaticVar<BookState> =
     UiStaticVar::new(BookState { page: 0, heritage_tab: 2, festival: None, scale: None, built: None });
 
 // What the open book is built from: the window's size, the game's month, the tax level and wage,
-// the festivals' plans, log and planner (heritage::festivals_key), the requests under way and
+// the festivals' plans, log and planner (heritage::festivals_key), the monuments' stages
+// (monument::monuments_key), the requests under way and
 // logged (one sent from the Goods page), the ratings' values and the labour priorities.
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 struct BuildKey {
@@ -97,6 +99,7 @@ struct BuildKey {
     tax_level: usize,
     wage: u32,
     festivals: u64,
+    monuments: u64,
     requests: (usize, usize),
     ratings: [u32; crate::ratings::RATING_COUNT],
     labour: [crate::sim::labour::LabourSector; crate::sim::labour::LABOUR_SECTOR_COUNT], // The priorities.
@@ -111,6 +114,7 @@ fn build_key(context: &GameUiContext) -> BuildKey {
         tax_level: finance.tax_level().index(),
         wage: finance.wage(),
         festivals: heritage::festivals_key(context),
+        monuments: monument::monuments_key(context),
         requests: (context.sim.trade().requests().len(), context.sim.trade().request_log().len()),
         ratings: crate::ratings::values(context.sim.ratings()),
         labour: std::array::from_fn(|index| context.sim.labour().order()[index]),
@@ -118,7 +122,8 @@ fn build_key(context: &GameUiContext) -> BuildKey {
 }
 
 // Whether the open book must be built again: a month passed, the window's size changed, the tax
-// level or wage, the festivals (one planned or held, the planner's pick), the requests (one sent),
+// level or wage, the festivals (one planned or held, the planner's pick), a monument (placed, a
+// stage's materials all in, a stage finished), the requests (one sent),
 // the ratings (ratings.recompute, ratings.set) or the labour priorities (the Labour page's − and +);
 // the page shown and the Heritage tab are kept.
 pub(super) fn needs_rebuild(context: &GameUiContext) -> bool {

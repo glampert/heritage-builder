@@ -192,6 +192,7 @@ fn sample_profile() -> Profile {
                 finished: true,
                 choices: vec![ChoiceRecord { step: 1, site: ChoiceSite::B }],
                 sequences_seen: vec!["i_a".into()],
+                monuments: vec!["temple_of_learning".into()],
             },
             CampaignRecord { id: "two".into(), reached: true, current_mission: None, ..Default::default() },
         ],

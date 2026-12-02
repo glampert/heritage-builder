@@ -4,7 +4,8 @@
 // failed, a patron's blessing or misfortune, an outbreak starting, and the last warnings before a
 // game is lost: Legitimacy's clock starting and its last month, a time limit's last 3 months and
 // its last month, and the debt's (while the game can be lost to it) 3 months and 1 month before
-// it's overdue. Fires and collapses stay log lines.
+// it's overdue, and a monument finished (docs/plans/monuments.md, §5). Fires and collapses stay log
+// lines.
 //
 // Their words are Messages keys (`event.*`), in each realm's words where the game has them (the
 // fourth rating's name, a patron's, the river's).
@@ -23,6 +24,7 @@ use crate::{
     sim::{
         faith::{FaithNotice, FaithNoticeKind},
         finance::{DebtNotice, DebtNoticeKind},
+        monuments::{MonumentNotice, MonumentNoticeKind},
         ratings::RatingKind,
     },
     trade::{TradeNotice, requests::RequestEvent},
@@ -225,6 +227,54 @@ pub fn effect_lines(effect: &FaithEffectDef) -> Vec<EventLine> {
         }
         FaithEffectDef::Scholars { .. } | FaithEffectDef::Novices => Vec::new(),
     }
+}
+
+// ----------------------------------------------
+// Monuments
+// ----------------------------------------------
+
+// A monument finished: its stages and how long they took, the Culture and the fourth rating's
+// points it gives while it stands, its patrons' favour, and its place on the stele and the world
+// map. A stage finished and a month's wait are log lines.
+pub fn monument(notice: &MonumentNotice, realm: Realm) -> Option<EventPopup> {
+    let MonumentNoticeKind::Finished { months } = notice.kind else {
+        return None;
+    };
+    let def = crate::monuments::MonumentConfigs::get_or_load().monument(&notice.id)?;
+    let name = crate::monuments::monument_name(&notice.id);
+    let count = def.stages.len() as u32;
+    let text = format_count("event.monument.text", count, &[("monument", &name), ("span", &months_text(months.max(1)))]);
+
+    let bonuses = &def.bonuses;
+    let culture = (bonuses.culture + bonuses.per_stage.culture * count as f32).round();
+    let legitimacy = (bonuses.legitimacy + bonuses.per_stage.legitimacy * count as f32).round();
+    let mut points = Vec::new();
+    for (value, rating) in [(culture, RatingKind::Culture), (legitimacy, RatingKind::Legitimacy)] {
+        if value > 0.0 {
+            points.push(format("event.monument.points", &[
+                ("rating", &rating_name(realm, rating)),
+                ("points", &value.to_string()),
+            ]));
+        }
+    }
+    let mut lines = Vec::new();
+    if !points.is_empty() {
+        lines.push(line("star", format("event.monument.ratings", &[("points", &points.join(" · "))])));
+    }
+    if let Some(favour) = &bonuses.favour {
+        let amount = favour.amount.round().to_string();
+        let text = if favour.patron == faith_config::EVERY_PATRON {
+            format("event.monument.favour_all", &[("amount", &amount)])
+        } else {
+            format("event.monument.favour", &[
+                ("patron", &faith_config::patron_name(realm, &favour.patron)),
+                ("amount", &amount),
+            ])
+        };
+        lines.push(line("temple", text));
+    }
+    lines.push(line("monument", get("event.monument.stele")));
+    Some(popup(get("event.kicker.monument"), name, text, "monument", lines))
 }
 
 // ----------------------------------------------

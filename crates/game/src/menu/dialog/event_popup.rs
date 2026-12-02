@@ -305,7 +305,10 @@ fn contents(context: &mut GameUiContext, scales: Scales, popup: &PopupDef, date:
         .with_align(UiTextAlign::Right)
         .with_text_color(color("sub", "sub"));
     let date = tight(context, date, date_font, DATE_SIZE, scales);
-    let kicker_width = kicker.measure(context).x.ceil();
+    // Its own width, not the room egui has left: a popup built right after a full-screen dialog
+    // closes (a monument's that finishes the mission, after its debrief) would get the screen's.
+    let kicker_width = kicker.natural_width(context).ceil();
+    let kicker = kicker.with_width(kicker_width);
     let mut row = UiColumns::new().with_spacing(scales.pt(12.0)).with_width(width);
     row.add_column(UiColumnWidth::Fixed(kicker_width), left_group().with_widget(kicker));
     row.add_column(

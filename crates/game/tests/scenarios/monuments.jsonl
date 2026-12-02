@@ -182,6 +182,83 @@
 {"method": "wait.until", "params": {"query": "monuments.state", "path": "/placed/0/specialists", "op": "eq", "value": [], "timeout_frames": 7200}}
 {"method": "sim.pause"}
 {"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/status/word", "value": "Waiting for materials"}}
+# ---- Phase 4: finishing, ratings, goals and the UI ----
+# Risks off from here, so no fire or outbreak holds the game up.
+{"method": "risks.set", "params": {"enabled": false}}
+# The gate's finishing was told at the temple, a log line; it gives a point of Culture, the Mandate
+# nothing until the temple is finished.
+{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/text", "value": "The gate of the Temple of Learning is built: stage 1 of 4."}}
+{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/kind", "value": "construction"}}
+{"method": "ratings.recompute"}
+{"method": "assert.eq", "params": {"query": "ratings.state", "path": "/ratings/culture/driver_values/monuments", "value": 1}}
+{"method": "assert.eq", "params": {"query": "ratings.state", "path": "/ratings/legitimacy/driver_values/monuments", "value": 0}}
+# What holds the courtyards up: their bricks and stone, none in the stores.
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/holdups", "value": ["Bricks: 40 short · none in the stores", "Stone: 40 short · none in the stores"]}}
+# The Heritage page's Monument tab: the temple's stages as steps, the courtyards' materials and
+# work, what holds them up and what it gives.
+{"method": "dialog.open", "params": {"name": "CityManagement"}}
+{"method": "ui.set", "params": {"path": "CityManagement/tab_bar", "value": "Heritage"}}
+{"method": "ui.set", "params": {"path": "CityManagement/Heritage/Sections", "value": "Monument"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Monument/monument", "fields": ["value"]}, "path": "/widgets/0/value/note", "value": "The courtyards, stage 2 of 4"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Monument/monument", "fields": ["value"]}, "path": "/widgets/0/value/stages/1/state", "value": "under_way"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Monument/monument", "fields": ["value"]}, "path": "/widgets/0/value/materials/1", "value": {"good": "Stone", "delivered": 0, "needed": 40}}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Monument/monument", "fields": ["value"]}, "path": "/widgets/0/value/holdups/1", "value": "Stone: 40 short · none in the stores"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Monument/monument", "fields": ["value"]}, "path": "/widgets/0/value/bonuses/0", "value": "Culture +1 for each stage built"}}
+{"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/monuments/heritage_monument.png"}}
+{"method": "dialog.close"}
+# Three stages finished and the stele garden's stone on site with most of its masonry done (by
+# command): the masons finish it, and the temple with it. The mission's goal is met, and the
+# debrief's stele carves the temple's line after the mission's.
+{"method": "monuments.set", "params": {"id": "temple_of_learning", "finished": 3, "stage": "stele_garden", "delivered": {"Stone": 50}, "work": {"masons": 176}}}
+{"method": "sim.resume"}
+{"method": "wait.until", "params": {"query": "monuments.state", "path": "/placed/0/finished", "op": "eq", "value": true, "timeout_frames": 7200}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionComplete", "timeout_frames": 600}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/tile_variation", "value": "stage_4"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/stele", "kind": "canvas"}, "path": "/widgets/0/value/lines", "value": ["Test: the Temple of Learning rose stage by stage.", "We raised the Temple of Learning, and scholars came to its halls."]}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/monuments/debrief.png"}}
+{"method": "ui.click", "params": {"path": "MissionComplete/panel/Keep playing"}}
+# Its finishing, a log line whose popup (event popups are off here) opens from the log: its stages,
+# its points, every patron's favour, the stele and the world map.
+{"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/text", "value": "The Temple of Learning is finished: all 4 stages built."}}
+{"method": "ui.click", "params": {"path": "MessageLog/line_1"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "EventPopup", "timeout_frames": 300}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "EventPopup/title"}, "path": "/widgets/0/value", "value": "Temple of Learning"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "EventPopup/line_1", "kind": "rich_text"}, "path": "/widgets/0/value", "value": "Culture +10 · The Mandate +5, for as long as it stands"}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
+{"method": "screenshot", "params": {"path": "out/monuments/finished_popup.png"}}
+{"method": "ui.click", "params": {"path": "EventPopup/Ok"}}
+{"method": "sim.pause"}
+# Its bonuses in the ratings: Culture +10, the Mandate +5. The goal is met with its four stages.
+{"method": "ratings.recompute"}
+{"method": "assert.eq", "params": {"query": "ratings.state", "path": "/ratings/culture/driver_values/monuments", "value": 10}}
+{"method": "assert.eq", "params": {"query": "ratings.state", "path": "/ratings/legitimacy/driver_values/monuments", "value": 5}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/achieved", "value": 4}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/all_met", "value": true}}
+# The profile records it, so the world map shows the temple as the player's.
+{"method": "assert.eq", "params": {"query": "profile.state", "path": "/profile/campaigns/0/monuments", "value": ["temple_of_learning"]}}
+{"method": "assert.eq", "params": {"query": "world_map.state", "path": "/cities/6/id", "value": "temple_of_learning"}}
+{"method": "assert.eq", "params": {"query": "world_map.state", "path": "/cities/6/player_owned", "value": true}}
+{"method": "dialog.open", "params": {"name": "WorldMap"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/monuments/world_map.png"}}
+{"method": "dialog.close"}
+# The Monument tab of the finished temple: every step built, how long it took.
+{"method": "dialog.open", "params": {"name": "CityManagement"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Monument/monument", "fields": ["value"]}, "path": "/widgets/0/value/state", "value": "finished"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Monument/monument", "fields": ["value"]}, "path": "/widgets/0/value/stages/3/state", "value": "built"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Monument/monument", "fields": ["value"]}, "path": "/widgets/0/value/points", "value": {"culture": 10.0, "legitimacy": 5.0}}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/monuments/heritage_finished.png"}}
+{"method": "dialog.close"}
+
 # A new map offers none.
 {"method": "session.new_map", "params": {"size": [32, 32]}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered", "value": []}}

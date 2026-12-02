@@ -30,9 +30,9 @@
         }
       ],
       "bonuses": {
-        "culture": 10,
-        "legitimacy": 6,
-        "per_stage": { "culture": 2 },
+        "culture": 6,
+        "legitimacy": 5,
+        "per_stage": { "culture": 1 },
         "favour": { "patron": "all", "amount": 15 }
       }
     }
