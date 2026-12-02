@@ -1714,6 +1714,35 @@
               ]
             }
           ]
+        },
+        {
+          "name": "quarry",
+          "cost": 12,
+          "materials": { "Wood": 4 },
+          "construction": "Basic",
+          "sector": "IndustryAndResources",
+          "requires_rocks": true,
+          "logical_size": {
+            "width": 128,
+            "height": 64
+          },
+          "draw_size": {
+            "width": 128,
+            "height": 93
+          },
+          "variations": [
+            {
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "quarry"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },

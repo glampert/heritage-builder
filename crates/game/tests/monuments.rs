@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use common::{Size, coords::Cell};
 use game::{
-    building::{BuildingKind, config::BuildingConfigs, construction::ConstructionMode},
+    building::{BuildingKind, BuildingKindAndId, config::BuildingConfigs, construction::ConstructionMode},
     campaign::config::{CampaignConfigs, MissionGoal, MissionMonumentDef, MonumentSiteDef},
     faith::FaithConfigs,
     menu::{PlaceOrClearResult, TilePlacement},
@@ -16,6 +16,7 @@ use game::{
     sim::{CityMonuments, resources::ResourceKind},
     tile::{TileKind, TileMapLayerKind},
     undo_redo,
+    unit::{config::UnitConfigKey, task::UnitTaskDeliverToBuilding},
     world::stats::WorldStats,
 };
 
@@ -43,6 +44,11 @@ fn main() {
         test_utils::test_fn!(test_placed_once_on_its_site),
         test_utils::test_fn!(test_the_tile_shows_the_stages_finished),
         test_utils::test_fn!(test_cleared_or_undone_it_is_forgotten),
+        // Phase 2: deliveries.
+        test_utils::test_fn!(test_stores_deliver_the_stages_materials),
+        test_utils::test_fn!(test_a_load_comes_back_when_the_monument_goes),
+        test_utils::test_fn!(test_a_quarry_stands_near_rocks),
+        test_utils::test_fn!(test_a_quarrys_stone_reaches_the_site),
     ]);
 }
 
@@ -441,4 +447,147 @@ fn test_cleared_or_undone_it_is_forgotten() {
     }
     assert!(env.sim.monuments().get("temple_of_learning").is_none());
     assert!(env.sim.monuments().can_place("temple_of_learning"));
+}
+
+// ----------------------------------------------
+// Phase 2: deliveries
+// ----------------------------------------------
+
+const ROAD_Y: i32 = 13; // A road along the temple's north side, its yards beside it.
+const TICK: f32 = 0.1;
+
+// The temple at [12, 14] on its site, a road along y = 13 from x = 1 to 30, and a storage yard at
+// each end of it, south of the road; the harness staffs the stores.
+fn temple_city() -> (TestEnvironment, BuildingKindAndId, BuildingKindAndId) {
+    let mut env = temple_env();
+    let road: Vec<Cell> = (1..=30).map(|x| Cell::new(x, ROAD_Y)).collect();
+    test_utils::place_road(&mut env, &road);
+    assert!(place_temple(&mut env, Cell::new(12, 14), false).is_ok());
+    let west = test_utils::spawn_building(&mut env, Cell::new(2, ROAD_Y + 1), "storage_yard");
+    let east = test_utils::spawn_building(&mut env, Cell::new(24, ROAD_Y + 1), "storage_yard");
+    (env, west, east)
+}
+
+fn stock(env: &mut TestEnvironment, store: BuildingKindAndId, kind: ResourceKind, count: u32) {
+    let received = test_utils::find_building_mut(env, store).receive_resources(kind, count);
+    assert_eq!(received, count, "the store takes {count} {kind}");
+}
+
+fn held(env: &TestEnvironment, store: BuildingKindAndId, kind: ResourceKind) -> u32 {
+    test_utils::find_building(env, store).available_resources(kind)
+}
+
+fn delivered(env: &TestEnvironment, stage: usize, kind: ResourceKind) -> u32 {
+    env.sim.monuments().get("temple_of_learning").unwrap().stages[stage].delivered(kind)
+}
+
+// Sets a stage's materials delivered but `short` of each (by good name).
+fn deliver_all_but(env: &mut TestEnvironment, stage: usize, short: &[(ResourceKind, u32)]) {
+    let def = temple().stages[stage].clone();
+    let monument = env.sim.monuments_mut().get_mut("temple_of_learning").unwrap();
+    for (kind, count) in def.materials() {
+        let less = short.iter().find(|(short_kind, _)| *short_kind == kind).map_or(0, |(_, less)| *less);
+        monument.stages[stage].delivered[kind.index()] = count - less;
+    }
+}
+
+fn no_runners(env: &TestEnvironment) -> bool {
+    test_utils::find_unit_by_config(env, UnitConfigKey::Runner).is_none()
+}
+
+// The stores' runners carry what the gate (the stage under way) and the courtyards (the next) still
+// need, from whichever store holds it, a load a trip, and no more: what's left stays in store.
+fn test_stores_deliver_the_stages_materials() {
+    let (mut env, west, east) = temple_city();
+    // Still to come: the gate's 16 wood, 8 bricks and 8 roof tiles, the courtyards' 16 stone and
+    // 8 bricks; the hall's (the stage after) none yet.
+    deliver_all_but(&mut env, 0, &[(ResourceKind::Wood, 16), (ResourceKind::Bricks, 8), (ResourceKind::RoofTiles, 8)]);
+    deliver_all_but(&mut env, 1, &[(ResourceKind::Stone, 16), (ResourceKind::Bricks, 8)]);
+    stock(&mut env, west, ResourceKind::Wood, 24); // 8 more than the gate needs.
+    stock(&mut env, west, ResourceKind::Stone, 16);
+    stock(&mut env, east, ResourceKind::Bricks, 16);
+    stock(&mut env, east, ResourceKind::RoofTiles, 8);
+    stock(&mut env, east, ResourceKind::Stone, 8); // The hall's stone, not wanted yet.
+
+    test_utils::tick_until(&mut env, 6000, TICK, |env| {
+        let monument = env.sim.monuments().get("temple_of_learning").unwrap();
+        monument.stages[0].has_materials(&temple().stages[0]) && monument.stages[1].has_materials(&temple().stages[1])
+    });
+    test_utils::tick_until(&mut env, 2000, TICK, no_runners);
+
+    assert_eq!(delivered(&env, 0, ResourceKind::Wood), 40);
+    assert_eq!(delivered(&env, 0, ResourceKind::Bricks), 30);
+    assert_eq!(delivered(&env, 1, ResourceKind::Bricks), 40, "the next stage's bricks delivered early");
+    assert_eq!(delivered(&env, 1, ResourceKind::Stone), 40);
+    assert_eq!(delivered(&env, 2, ResourceKind::Stone), 0, "nothing for the stage after");
+    assert_eq!(held(&env, west, ResourceKind::Wood), 8, "the wood the stages don't need stays");
+    assert_eq!(held(&env, east, ResourceKind::Stone), 8);
+    assert_eq!(held(&env, east, ResourceKind::Bricks) + held(&env, west, ResourceKind::Bricks), 0);
+
+    // Nothing more to carry: no one goes out.
+    test_utils::tick_n(&mut env, 300, TICK);
+    assert!(no_runners(&env));
+}
+
+// A runner on its way when the temple is demolished brings its load back to its store.
+fn test_a_load_comes_back_when_the_monument_goes() {
+    let (mut env, west, _east) = temple_city();
+    stock(&mut env, west, ResourceKind::Wood, 8);
+    test_utils::tick_until(&mut env, 2000, TICK, |env| {
+        let manager = env.sim.task_manager();
+        let mut out = false;
+        env.world.for_each_unit(|unit| {
+            out |= unit.current_task_as::<UnitTaskDeliverToBuilding>(manager).is_some();
+            true
+        });
+        out
+    });
+    assert_eq!(held(&env, west, ResourceKind::Wood), 0, "handed to its runner");
+
+    {
+        let context = env.new_sim_context(0.0);
+        let base = context.find_tile(Cell::new(12, 14), TileKind::Building).unwrap();
+        assert!(TilePlacement::clear(&context, base, false, false).is_ok());
+    }
+    test_utils::tick_until(&mut env, 3000, TICK, no_runners);
+    assert_eq!(held(&env, west, ResourceKind::Wood), 8, "brought back");
+}
+
+fn rubble_def() -> &'static game::tile::sets::TileDef {
+    use game::tile::sets::TileSets;
+    TileSets::get().find_tile_def_by_name(TileMapLayerKind::Objects, "rocks", "rubble").expect("the rubble tile")
+}
+
+fn place_quarry(env: &mut TestEnvironment, cell: Cell) -> PlaceOrClearResult {
+    let tile_def = test_utils::find_building_def("quarry");
+    TilePlacement::place(&env.new_sim_context(0.0), cell, tile_def, false, false, ConstructionMode::Finished)
+}
+
+// A quarry goes only within two cells of rocks or rubble (decision Q9).
+fn test_a_quarry_stands_near_rocks() {
+    let mut env = TestEnvironment::with_terrain(Size::new(32, 32), test_utils::find_terrain_def("grass"));
+    let message = failure(place_quarry(&mut env, Cell::new(5, 5)));
+    assert!(message.ends_with("'quarry' must be placed within 2 cells of rocks."), "{message}");
+    test_utils::place_tile_as_player(&mut env, Cell::new(9, 5), rubble_def()); // Three cells from its footprint.
+    assert!(place_quarry(&mut env, Cell::new(5, 5)).failed());
+    test_utils::place_tile_as_player(&mut env, Cell::new(8, 6), rubble_def()); // Two from it.
+    assert!(place_quarry(&mut env, Cell::new(5, 5)).is_ok());
+}
+
+// A staffed quarry's stone goes to a storage yard, whose runner then carries it to the temple.
+fn test_a_quarrys_stone_reaches_the_site() {
+    let (mut env, west, _east) = temple_city();
+    // The courtyards' stone is all that's still to come; the gate's materials are on site.
+    deliver_all_but(&mut env, 0, &[]);
+    deliver_all_but(&mut env, 1, &[(ResourceKind::Stone, 2)]);
+    for x in 6..=8 {
+        test_utils::place_tile_as_player(&mut env, Cell::new(x, ROAD_Y - 3), rubble_def());
+    }
+    assert!(place_quarry(&mut env, Cell::new(6, ROAD_Y - 2)).is_ok());
+    test_utils::tick_until(&mut env, 8000, TICK, |env| delivered(env, 1, ResourceKind::Stone) == 40);
+    // The quarry goes on cutting stone for the stores; its runners finish their errands.
+    let quarry = test_utils::find_building_id(&env, BuildingKind::Mine);
+    game::labour::set_paused(&env.new_sim_context(0.0), quarry, true);
+    test_utils::tick_until(&mut env, 3000, TICK, no_runners);
+    let _ = west;
 }

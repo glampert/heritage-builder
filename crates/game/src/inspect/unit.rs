@@ -35,6 +35,7 @@ use crate::{
             RaidGoal,
             UnitTaskArchetype,
             UnitTaskDefendState,
+            UnitTaskDeliverToBuildingState,
             UnitTaskFetchState,
             UnitTaskRaid,
             UnitTaskRaidBoat,
@@ -264,6 +265,25 @@ impl Doing {
                 let line = match &destination {
                     Some(to) => tf("errand.delivering_to", &[("who", &who), ("goods", &goods), ("building", to)]),
                     None => tf("errand.delivering", &[("who", &who), ("goods", &goods)]),
+                };
+                ("status.delivering", line, ErrandIcon::Cart, Some(task.origin_building_tile.base_cell))
+            }
+            // A store's runner with a monument's load (docs/plans/monuments.md, §3), or bringing
+            // back what it didn't take.
+            UnitTaskArchetype::UnitTaskDeliverToBuilding(task) => {
+                let (count, kind) =
+                    inventory.map_or((task.resource_count, task.resource_kind), |item| (item.count, item.kind));
+                let goods = tc("production.units", i64::from(count), &[("good", &building::good_name(kind).to_lowercase())]);
+                let line = match task.state {
+                    _ if task.is_heading_to_target() => match &destination {
+                        Some(to) => tf("errand.delivering_to", &[("who", &who), ("goods", &goods), ("building", to)]),
+                        None => tf("errand.delivering", &[("who", &who), ("goods", &goods)]),
+                    },
+                    UnitTaskDeliverToBuildingState::RoutingSurplus | UnitTaskDeliverToBuildingState::UnloadingSurplus => {
+                        tf("errand.storing_surplus", &[("who", &who), ("goods", &goods)])
+                    }
+                    _ if inventory.is_some() => tf("errand.bringing_back", &[("who", &who), ("goods", &goods)]),
+                    _ => tf("errand.returning_empty", &[("who", &who)]),
                 };
                 ("status.delivering", line, ErrandIcon::Cart, Some(task.origin_building_tile.base_cell))
             }

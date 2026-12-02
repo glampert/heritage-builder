@@ -4,8 +4,9 @@
 # target the temple's four stages); a save keeps the offer. Phase 1: the temple picked from the
 # Culture grid and placed with a click on its site (its fee, stage_0, the grid saying it stands
 # already), its tile following the stages finished, kept by a save, drawn close up with its base
-# cell off the screen, and demolished from its panel; and a new map offers none. Screenshots go to
-# out/monuments/.
+# cell off the screen, and demolished from its panel. Phase 2: placed again, the town's storage yard's
+# bricks and roof tiles carried to it by its runner, the panel's materials, and a quarry beside
+# rubble; and a new map offers none. Screenshots go to out/monuments/.
 # From the repository root:
 #   cargo run -p HeritageBuilder -- --headless --script crates/game/tests/scenarios/monuments.jsonl --default-configs --fresh-profile
 {"method": "time.fixed_dt", "params": {"dt": 0.016667}}
@@ -98,6 +99,37 @@
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed", "value": []}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/can_place", "value": true}}
 {"method": "assert.eq", "params": {"query": "sim.state", "path": "/gold", "value": 1806}}
+
+# ---- Phase 2: deliveries ----
+# Placed again, the town's storage yard (at [30, 33]) stocked with the gate's bricks and roof tiles:
+# its runner carries them to the site a load (8) a trip, after its own errands, and the panel shows
+# them delivered of what the gate needs.
+{"method": "world.place", "params": {"tile": "temple_of_learning", "cell": [34, 24]}}
+{"method": "world.add_stock", "params": {"cell": [30, 33], "resources": {"Bricks": 16, "RoofTiles": 8}}}
+{"method": "sim.resume"}
+{"method": "wait.until", "params": {"query": "monuments.state", "path": "/placed/0/on_the_way", "op": "ne", "value": {}, "timeout_frames": 2400}}
+{"method": "time.fast_forward", "params": {"sim_secs": 240}}
+{"method": "sim.pause"}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/stages/0/delivered/Bricks", "value": 16}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/stages/0/delivered/RoofTiles", "value": 8}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/stages/0/has_materials", "value": false}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/subtitle", "value": "Monument · 6×6"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/status/word", "value": "Waiting for materials"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/sections/0/rows/0/have", "value": 16}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/sections/0/rows/0/capacity", "value": 30}}
+{"method": "camera.teleport", "params": {"cell": [37, 27]}}
+{"method": "input.click", "params": {"cell": [37, 27]}}
+{"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
+{"method": "screenshot", "params": {"path": "out/monuments/panel.png"}}
+{"method": "input.key", "params": {"key": "Escape"}}
+{"method": "sim.pause"}
+
+# A quarry stands only near rocks: placed beside rubble laid by command (its wood from the yard,
+# the game paused so the yard's runner doesn't take it to the temple first).
+{"method": "world.add_stock", "params": {"cell": [30, 33], "resources": {"Wood": 4}}}
+{"method": "world.place", "params": {"tile": "rubble", "cell": [44, 27]}}
+{"method": "world.place", "params": {"tile": "quarry", "cell": [42, 26]}}
+{"method": "assert.eq", "params": {"query": "world.building_at", "args": {"cell": [42, 26]}, "path": "/name", "value": "Quarry"}}
 
 # A new map offers none.
 {"method": "session.new_map", "params": {"size": [32, 32]}}

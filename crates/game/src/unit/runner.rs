@@ -11,6 +11,8 @@ use super::{
     UnitTaskHelper,
     config::UnitConfigKey,
     task::{
+        UnitTaskDeliverToBuilding,
+        UnitTaskDeliverToBuildingState,
         UnitTaskDeliverToStorage,
         UnitTaskDeliveryCompletionCallback,
         UnitTaskDeliveryState,
@@ -21,7 +23,7 @@ use super::{
     },
 };
 use crate::{
-    building::{BuildingContext, BuildingKind},
+    building::{BuildingContext, BuildingKind, BuildingKindAndId, BuildingTileInfo},
     sim::{
         commands::{SimCmds, SpawnPromise},
         resources::{ResourceKind, ShoppingList},
@@ -142,6 +144,42 @@ impl Runner {
                 allow_producer_fallback,
                 state: UnitTaskDeliveryState::default(),
                 visit_delivered: None,
+            },
+        );
+    }
+
+    // Carries a load to one building and brings back what it doesn't take (UnitTaskDeliverToBuilding):
+    // a store's runner taking a monument's materials to its site.
+    #[allow(clippy::too_many_arguments, reason = "a delivery's origin, target and load")]
+    pub fn try_deliver_to_building(
+        &mut self,
+        cmds: &mut SimCmds,
+        context: &BuildingContext,
+        unit_origin: Cell,
+        target_building: BuildingKindAndId,
+        target_building_tile: BuildingTileInfo,
+        resource_kind: ResourceKind,
+        resource_count: u32,
+        completion_callback: Callback<UnitTaskDeliveryCompletionCallback>,
+    ) {
+        self.try_spawn_with_task(
+            context.debug_name(),
+            cmds,
+            context.sim_ctx,
+            unit_origin,
+            UnitConfigKey::Runner,
+            UnitTaskDeliverToBuilding {
+                origin_building: context.kind_and_id(),
+                origin_building_tile: context.tile_info(),
+                target_building,
+                target_building_tile,
+                resource_kind,
+                resource_count,
+                completion_callback,
+                completion_task: context.sim_ctx.task_manager_mut().new_task(UnitTaskDespawn::default()),
+                state: UnitTaskDeliverToBuildingState::default(),
+                visit_outcome: None,
+                completion_callback_done: false,
             },
         );
     }

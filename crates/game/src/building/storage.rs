@@ -428,6 +428,8 @@ impl StorageBuilding {
     pub fn register_callbacks() {
         let _: Callback<UnitTaskDeliveryCompletionCallback> = callback::register!(StorageBuilding::on_goods_carried_out);
         let _: Callback<UnitTaskFetchCompletionCallback> = callback::register!(StorageBuilding::on_goods_fetched);
+        let _: Callback<UnitTaskDeliveryCompletionCallback> =
+            callback::register!(StorageBuilding::on_monument_delivery_done);
     }
 
     // The player's order for a good.
@@ -543,6 +545,45 @@ impl StorageBuilding {
                 return;
             }
         }
+
+        // Then a load a monument's stage still needs (crate::monuments, docs/plans/monuments.md,
+        // decision Q1): its runner carries it to the site and brings back what it doesn't take.
+        if let Some(delivery) = crate::monuments::delivery_for_store(context.sim_ctx, road_link, load, |kind| {
+            if config.resources_accepted.combined().contains(kind) {
+                self.storage_slots.available_resources(kind)
+            } else {
+                0
+            }
+        }) {
+            self.runner.try_deliver_to_building(
+                cmds,
+                context,
+                road_link,
+                delivery.target,
+                delivery.target_tile,
+                delivery.kind,
+                delivery.count,
+                callback::create!(StorageBuilding::on_monument_delivery_done),
+            );
+            // Handed to the runner, as a producer's output is.
+            let removed = self.storage_slots.remove_resources(delivery.kind, delivery.count);
+            debug_assert_eq!(removed, delivery.count);
+            debug_popup_msg!(self.debug, "Carrying {} {} to a monument", delivery.count, delivery.kind);
+        }
+    }
+
+    // Its runner's load delivered to a monument, or brought back: what's left goes back in.
+    fn on_monument_delivery_done(_context: &SimContextMut, this_building: &mut Building, runner_unit: &mut Unit) {
+        let this_storage = this_building.as_storage_mut();
+        debug_assert!(this_storage.runner.unit_id() == runner_unit.id());
+        if let Some(item) = runner_unit.peek_inventory() {
+            let received = this_storage.receive_resources(item.kind, item.count);
+            if received != 0 {
+                let removed = runner_unit.remove_resources(item.kind, received);
+                debug_assert!(removed == received);
+            }
+        }
+        this_storage.runner.reset();
     }
 
     fn on_goods_carried_out(_context: &SimContextMut, this_building: &mut Building, runner_unit: &mut Unit) {

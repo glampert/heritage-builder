@@ -703,6 +703,11 @@ pub struct TileDef {
     #[serde(default)]
     pub requires_dyke: bool,
 
+    // Placed only near rock: rocks or rubble (TileKind::Rocks) within ROCKS_REACH cells of its
+    // footprint (a quarry, docs/plans/monuments.md, decision Q9). Optional.
+    #[serde(default)]
+    pub requires_rocks: bool,
+
     // Placed only where a road crosses a wall (a gatehouse, crate::defence): on a road cell with a
     // wall piece on both sides along one axis. Optional.
     #[serde(default)]

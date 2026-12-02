@@ -1169,6 +1169,10 @@ impl Building {
             self.risks.reset(kind);
             return BuildingVisitResult::Accepted;
         }
+        // A monument's site takes its materials' loads (crate::monuments).
+        if self.kind() == BuildingKind::Monument {
+            return crate::monuments::visited_by(self.base_cell(), unit, context);
+        }
         let context = self.new_context_mut(context);
         self.archetype_mut().visited_by(unit, &context)
     }

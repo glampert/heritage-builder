@@ -2,7 +2,7 @@
   "realm": "daiLong",
   "palette": "viet",
   "density": 4,
-  "notes": "Heritage monuments (docs/plans/monuments.md, Phase 1): a tile per monument with a variation per stage, stage_0 (the ground laid out) to stage_N (finished), each showing the stages finished and the next under way in scaffolding (decision Q6). Rendered at 4 px per logical px, not 8, so a 6x6 stage's sprite is a 3x3's size in the atlas.",
+  "notes": "Heritage monuments (docs/plans/monuments.md, Phase 1): a tile per monument with a variation per stage, stage_0 (the ground laid out) to stage_N (finished), each showing the stages finished and the next under way in scaffolding (decision Q6). Rendered at 4 px per logical px, not 8, so a 6x6 stage's sprite is a 3x3's size in the atlas. The quarry, a 2x2 producer of stone, is at the usual 8.",
   "entries": [
     {
       "tile": "temple_of_learning",
@@ -53,6 +53,21 @@
           }
         }
       ]
+    },
+    {
+      "tile": "quarry",
+      "recipe": "quarry",
+      "density": 8,
+      "notes": "A 2x2 producer of stone (producer config 'Quarry', docs/plans/monuments.md, §6), placed only near rocks or rubble (requires_rocks, decision Q9).",
+      "tile_set": {
+        "cost": 12,
+        "materials": {
+          "Wood": 4
+        },
+        "construction": "Basic",
+        "sector": "IndustryAndResources",
+        "requires_rocks": true
+      }
     }
   ]
 }

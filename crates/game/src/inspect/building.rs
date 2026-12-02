@@ -100,7 +100,14 @@ pub(super) fn read(context: &SimContext, building: &Building, realm: Realm) -> I
             let market =
                 building.as_service().service_stock.is_stock() && !building.is(crate::defence::militia::GARRISON_BUILDINGS);
             report.panel = if market { PanelKind::Market } else { PanelKind::Service };
-            report.subtitle = subtitle(t(if market { "kind.market" } else { "kind.service" }));
+            let kind = if building.is(BuildingKind::Monument) {
+                "kind.monument"
+            } else if market {
+                "kind.market"
+            } else {
+                "kind.service"
+            };
+            report.subtitle = subtitle(t(kind));
             read_service(context, building, tile_def, realm, &mut report);
         }
         BuildingArchetypeKind::HouseBuilding => {
@@ -522,6 +529,10 @@ fn read_service(
     realm: Realm,
     report: &mut InspectReport,
 ) {
+    if building.is(BuildingKind::Monument) {
+        read_monument(context, building, tile_def, report);
+        return;
+    }
     let service = building.as_service();
     let config = BuildingConfigs::get().find_service_config(building.kind());
     let market = service.service_stock.is_stock() && !building.is(crate::defence::militia::GARRISON_BUILDINGS);
@@ -658,6 +669,79 @@ fn read_service(
         }
         report.actions.insert(0, limits);
     }
+}
+
+// A monument's panel (docs/plans/monuments.md, §7): the stage under way, its materials delivered
+// of what it needs and the next stage's (delivered while it's built, decision Q2), and its stages.
+fn read_monument(context: &SimContext, building: &Building, tile_def: Option<&TileDef>, report: &mut InspectReport) {
+    let Some(monument) = context.monuments().at(building.base_cell()) else {
+        return;
+    };
+    let Some(def) = crate::monuments::MonumentConfigs::get_or_load().monument(&monument.id) else {
+        return;
+    };
+    let stage_name = |index: usize| crate::monuments::stage_name(&def.id, &def.stages[index].id);
+    let count = def.stages.len();
+    report.status = Some(match monument.stage_under_way() {
+        None => Status {
+            word: t("monument.finished"),
+            tone: Tone::Good,
+            summary: tc("monument.stages_built", count as i64, &[]),
+        },
+        Some(index) => {
+            let has_materials = monument.stages[index].has_materials(&def.stages[index]);
+            let summary = tf("monument.stage_of", &[
+                ("stage", &stage_name(index)),
+                ("number", &(index + 1).to_string()),
+                ("count", &count.to_string()),
+            ]);
+            if has_materials {
+                Status { word: t("monument.building"), tone: Tone::Good, summary }
+            } else {
+                Status { word: t("monument.waiting_materials"), tone: Tone::Pending, summary }
+            }
+        }
+    });
+
+    // The materials of the stages taking them: the stage under way's, then the next's.
+    for (position, index) in monument.stages_taking_materials().enumerate() {
+        let rows = def.stages[index]
+            .materials()
+            .into_iter()
+            .map(|(kind, need)| StockRow {
+                kind,
+                good: good_name(kind),
+                have: monument.stages[index].delivered(kind),
+                capacity: need,
+            })
+            .collect::<Vec<_>>();
+        if rows.is_empty() {
+            continue;
+        }
+        let key = if position == 0 { "monument.materials" } else { "monument.next_materials" };
+        report.sections.push(Section::Stock {
+            title: tf(key, &[("stage", &stage_name(index))]),
+            note: None,
+            rows,
+            footer: None,
+            warn_empty: false,
+        });
+    }
+
+    let under_way = monument.stage_under_way();
+    let rows = (0..count)
+        .map(|index| {
+            let state = match under_way {
+                Some(current) if index == current => t("monument.stage_under_way"),
+                Some(current) if index > current => t("monument.stage_to_come"),
+                _ => t("monument.stage_built"),
+            };
+            ValueRow { label: stage_name(index), value: state, warn: false }
+        })
+        .collect();
+    report.sections.push(Section::Values { title: t("monument.stages"), note: None, rows });
+    report.sections.push(costs_section(context, building, tile_def));
+    report.actions = workplace_actions(building);
 }
 
 // "16 metal, 8 rice", or None for no goods.

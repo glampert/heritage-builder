@@ -97,6 +97,39 @@ impl MonumentState {
         if self.is_finished() { self.stages.last().and_then(|stage| stage.finished) } else { None }
     }
 
+    // The stages whose materials are delivered now (decision Q2): the stage under way, and the next
+    // one while it's built (so the two overlap), as indices.
+    pub fn stages_taking_materials(&self) -> impl Iterator<Item = usize> + use<> {
+        let first = self.stages_finished() as usize;
+        let last = (first + 2).min(self.stages.len());
+        first..last
+    }
+
+    // What of `kind` the stages taking materials still need, the first first.
+    pub fn still_needed(&self, def: &MonumentDef, kind: ResourceKind) -> u32 {
+        self.stages_taking_materials()
+            .filter_map(|index| Some((def.stages.get(index)?, &self.stages[index])))
+            .map(|(stage_def, stage)| stage_def.material(kind).saturating_sub(stage.delivered(kind)))
+            .sum()
+    }
+
+    // Takes up to `count` of `kind` delivered to its site: the stage under way's need first, then
+    // the next stage's. Returns how many it took.
+    pub fn receive(&mut self, def: &MonumentDef, kind: ResourceKind, count: u32) -> u32 {
+        let mut left = count;
+        let stages: Vec<usize> = self.stages_taking_materials().collect();
+        for index in stages {
+            let Some(stage_def) = def.stages.get(index) else {
+                continue;
+            };
+            let stage = &mut self.stages[index];
+            let take = stage_def.material(kind).saturating_sub(stage.delivered(kind)).min(left);
+            stage.delivered[kind.index()] += take;
+            left -= take;
+        }
+        count - left
+    }
+
     // Marks its first `count` stages finished in `now` (those finished before keep their month) and
     // the others not, keeping what was delivered and done (automation's monuments.set).
     pub fn set_stages_finished(&mut self, count: usize, now: u32) {

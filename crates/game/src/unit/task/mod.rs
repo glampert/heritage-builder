@@ -16,6 +16,7 @@ use crate::{
 mod common;
 mod defend;
 mod deliver;
+mod deliver_to_building;
 mod despawn;
 mod fetch;
 mod follow_path;
@@ -33,6 +34,7 @@ mod trade;
 pub use common::*;
 pub use defend::*;
 pub use deliver::*;
+pub use deliver_to_building::*;
 pub use despawn::*;
 pub use fetch::*;
 pub use follow_path::*;
@@ -97,6 +99,7 @@ pub enum UnitTaskArchetype {
     UnitTaskFallen(UnitTaskFallen),
     UnitTaskDefend(UnitTaskDefend),
     UnitTaskRaidBoat(UnitTaskRaidBoat),
+    UnitTaskDeliverToBuilding(UnitTaskDeliverToBuilding),
 }
 
 // Dispatches a method call to the wrapped concrete task, for every variant.
@@ -118,6 +121,7 @@ macro_rules! archetype_dispatch {
             UnitTaskArchetype::UnitTaskFallen($task) => $body,
             UnitTaskArchetype::UnitTaskDefend($task) => $body,
             UnitTaskArchetype::UnitTaskRaidBoat($task) => $body,
+            UnitTaskArchetype::UnitTaskDeliverToBuilding($task) => $body,
         }
     };
 }
@@ -185,4 +189,5 @@ archetype_from!(
     UnitTaskFallen,
     UnitTaskDefend,
     UnitTaskRaidBoat,
+    UnitTaskDeliverToBuilding,
 );

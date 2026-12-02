@@ -57,6 +57,7 @@ RECIPES = {
     "river_stakes": naval.build_river_stakes,
     "raider_boat": naval.build_raider_boat,
     "temple_of_learning": monuments.build_temple_of_learning,
+    "quarry": monuments.build_quarry,
 }
 
 # The fortress studies predate the engine camera and keep the original one (--cells, 6 px pad).

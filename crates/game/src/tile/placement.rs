@@ -85,6 +85,7 @@ pub enum TilePlacementErrReason {
     CannotAffordMaterials,
     RequiresProximity(PathNodeKind), // Required node proximity violated.
     RequiresDyke,                    // A sluice gate away from every dyke.
+    RequiresRocks,                   // A quarry away from every rock (docs/plans/monuments.md, Q9).
     RequiresWall, // A gatehouse not in a wall (between two pieces, on one or in a gap), a tower not on or beside one.
     Obstruction(&'static TileDef), // Tile obstructing the placement.
     // Terrain height (docs/plans/terrain-height.md, §7):
@@ -125,6 +126,19 @@ pub enum TilePlacementOp {
 // ----------------------------------------------
 // Tile placement internal helpers
 // ----------------------------------------------
+
+// How near rock a tile that requires it stands (TileDef::requires_rocks): cells from its footprint.
+pub const ROCKS_REACH: i32 = 2;
+
+// Whether rocks or rubble (TileKind::Rocks) lie within ROCKS_REACH cells of `footprint`.
+pub fn is_near_rocks(objects: &TileMapLayer, footprint: common::coords::CellRange) -> bool {
+    (footprint.start.y - ROCKS_REACH..=footprint.end.y + ROCKS_REACH).any(|y| {
+        (footprint.start.x - ROCKS_REACH..=footprint.end.x + ROCKS_REACH).any(|x| {
+            let cell = Cell::new(x, y);
+            !footprint.contains(cell) && objects.try_tile(cell).is_some_and(|tile| tile.is(TileKind::Rocks))
+        })
+    })
+}
 
 pub mod internal {
     use super::*;
@@ -426,6 +440,17 @@ pub mod internal {
                     if !is_beside_dyke {
                         return err!(Placement::RequiresDyke, "'{}' must be placed beside a dyke.", tile_def_to_place.name);
                     }
+                }
+
+                // A quarry stands near rock: rocks or rubble within ROCKS_REACH cells of its footprint.
+                if tile_def_to_place.requires_rocks
+                    && !is_near_rocks(layers.get(TileMapLayerKind::Objects), tile_def_to_place.cell_range(target_cell))
+                {
+                    return err!(
+                        Placement::RequiresRocks,
+                        "'{}' must be placed within {ROCKS_REACH} cells of rocks.",
+                        tile_def_to_place.name
+                    );
                 }
             }
         } else if tile_def_to_place.path_kind.is_vacant_lot() {

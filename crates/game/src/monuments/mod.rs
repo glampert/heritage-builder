@@ -10,10 +10,14 @@ pub use config::{MonumentConfigs, MonumentDef, MonumentStageDef, RealmMonumentsD
 use engine::ui::text::{self, UiTextCategory};
 
 use crate::{
+    building::{Building, BuildingKind, BuildingKindAndId, BuildingTileInfo, BuildingVisitResult},
     campaign::config::MonumentSiteDef,
+    config::GameConfigs,
+    pathfind::NodeKind as PathNodeKind,
     realm::Realm,
-    sim::{SimContext, SimContextMut, monuments::MonumentState},
+    sim::{SimContext, SimContextMut, monuments::MonumentState, resources::ResourceKind},
     tile::{TileKind, TileMap, TileMapLayerKind, sets::TileDef},
+    unit::{Unit, task::UnitTaskDeliverToBuilding},
 };
 
 // The monument whose tile `tile_def` is, if it's one's.
@@ -117,4 +121,124 @@ pub fn stage_name(monument: &str, stage: &str) -> String {
 // A specialty's name in the current language, in its realm's words: "Carpenters".
 pub fn specialty_name(realm: Realm, id: &str) -> String {
     text::get(UiTextCategory::Realm, &config::specialty_name_key(realm, id)).to_string()
+}
+
+// ----------------------------------------------
+// Deliveries (docs/plans/monuments.md, §3)
+// ----------------------------------------------
+
+// A load a store's runner takes to a monument's site.
+pub struct MonumentDelivery {
+    pub target: BuildingKindAndId,
+    pub target_tile: BuildingTileInfo,
+    pub kind: ResourceKind,
+    pub count: u32,
+}
+
+// What a store sends to the monuments once its own errands are done (decision Q1): a load of the
+// first material a monument within the stores' reach of `road_link` along the roads still needs
+// (its stage under way's, then the next stage's) that the store holds (`held`) and that isn't on
+// its way already, at most `load`.
+pub fn delivery_for_store(
+    context: &SimContext,
+    road_link: Cell,
+    load: u32,
+    held: impl Fn(ResourceKind) -> u32,
+) -> Option<MonumentDelivery> {
+    let configs = MonumentConfigs::get_or_load();
+    let reach = GameConfigs::get().sim.storage_reach;
+    for monument in context.monuments().placed() {
+        if monument.is_finished() {
+            continue;
+        }
+        let Some(def) = configs.monument(&monument.id) else {
+            continue;
+        };
+        let Some(building) = monument_building(context, monument) else {
+            continue;
+        };
+        if !building.is_linked_to_road() {
+            continue;
+        }
+        let target = building.kind_and_id();
+        let target_tile = building.tile_info();
+
+        // Its materials, the stage under way's first; the first this store can help with.
+        let wanted = monument.stages_taking_materials().find_map(|index| {
+            def.stages.get(index)?.materials().into_iter().find_map(|(kind, _)| {
+                let needed = monument.still_needed(def, kind).saturating_sub(in_transit(context, target, kind));
+                let count = needed.min(held(kind)).min(load);
+                (count != 0).then_some((kind, count))
+            })
+        });
+        let Some((kind, count)) = wanted else {
+            continue;
+        };
+        // Within the stores' reach along the roads.
+        let in_reach = context
+            .find_nearest_buildings(road_link, BuildingKind::Monument, PathNodeKind::Road, Some(reach), |found, _| {
+                found.kind_and_id() != target // Stop at it.
+            })
+            .is_some();
+        if in_reach {
+            return Some(MonumentDelivery { target, target_tile, kind, count });
+        }
+    }
+    None
+}
+
+// What of `kind` is on its way to a monument's building: the loads runners carry to it.
+pub fn in_transit(context: &SimContext, target: BuildingKindAndId, kind: ResourceKind) -> u32 {
+    in_transit_in(context.world(), context.task_manager(), target, kind)
+}
+
+pub fn in_transit_in(
+    world: &crate::world::World,
+    task_manager: &crate::unit::task::UnitTaskManager,
+    target: BuildingKindAndId,
+    kind: ResourceKind,
+) -> u32 {
+    let mut count = 0;
+    world.for_each_unit(|unit| {
+        if let Some(task) = unit.current_task_as::<UnitTaskDeliverToBuilding>(task_manager)
+            && task.target_building == target
+            && task.resource_kind == kind
+            && task.is_heading_to_target()
+        {
+            count += unit.peek_inventory().filter(|item| item.kind == kind).map_or(task.resource_count, |item| item.count);
+        }
+        true
+    });
+    count
+}
+
+// A monument's building on the map, by its base cell.
+pub fn monument_building<'a>(context: &'a SimContext, monument: &MonumentState) -> Option<&'a Building> {
+    context.find_building_for_cell(monument.cell).filter(|building| building.kind() == BuildingKind::Monument)
+}
+
+// A monument's building visited: a runner with its load gives it what its stages taking materials
+// still need (CityMonuments's receive); what's left goes back with it.
+pub fn visited_by(base_cell: Cell, unit: &mut Unit, context: &SimContextMut) -> BuildingVisitResult {
+    let Some(task) = unit.current_task_as::<UnitTaskDeliverToBuilding>(context.task_manager()) else {
+        return BuildingVisitResult::Refused;
+    };
+    let kind = task.resource_kind;
+    let Some(item) = unit.peek_inventory().filter(|item| item.kind == kind && item.count != 0) else {
+        return BuildingVisitResult::Refused;
+    };
+    let configs = MonumentConfigs::get_or_load();
+    let Some(id) = context.monuments().at(base_cell).map(|monument| monument.id.clone()) else {
+        return BuildingVisitResult::Refused;
+    };
+    let Some(def) = configs.monument(&id) else {
+        return BuildingVisitResult::Refused;
+    };
+    let taken = context.monuments_mut().get_mut(&id).map_or(0, |monument| monument.receive(def, kind, item.count));
+    if taken == 0 {
+        return BuildingVisitResult::Refused;
+    }
+    let removed = unit.remove_resources(kind, taken);
+    debug_assert_eq!(removed, taken);
+    BuildingVisitResult::Accepted
 }

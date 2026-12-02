@@ -299,3 +299,52 @@ def build_temple_of_learning(B, stage=4, **_):
         _stake_line(B, [(o, -o), (o, o), (-o, o), (-o, -o)])
         _stake_line(B, [(CROSS_X, -o), (CROSS_X, o)])
     return 6
+
+
+# ----------------------------------------------
+# The quarry (docs/plans/monuments.md, §6)
+# ----------------------------------------------
+
+def build_quarry(B, **_):
+    """2x2: where stone is cut, beside rock. A rough outcrop of grey rock in the back corner, its
+    front cut back in pale steps, cut blocks stacked on pallets in the yard, a timber derrick
+    lifting a block on its rope, and a small tool shed by the front left edge."""
+    _materials(B)
+    B.M.noise("quarryRock", "5c5a53", "9c978a", scale=9, bump_s=0.7)
+    B.M.noise("cutStone", "8c8676", "b0aa98", scale=14, bump_s=0.2)
+    Z = YARD_Z
+    B.box("yard", 0, 0, 0, 2.0, 2.0, Z, "yard")
+    # The outcrop: rough rock tapering up in the back corner (-x, +y), uneven boulders round it.
+    for x, y, bw, bd, tw, td, h in ((-0.62, 0.62, 0.8, 0.8, 0.42, 0.46, 0.58), (-0.82, 0.2, 0.38, 0.42, 0.18, 0.2, 0.36),
+                                    (-0.25, 0.82, 0.44, 0.34, 0.2, 0.16, 0.4), (-0.86, 0.86, 0.3, 0.3, 0.12, 0.12, 0.7)):
+        B.frustum("outcrop", x, y, Z, bw, bd, tw, td, h, "quarryRock")
+    # Its front cut back in two pale steps, the cut faces square.
+    B.box("cut_step", -0.38, 0.42, Z, 0.36, 0.32, 0.22, "cutStone")
+    B.box("cut_step", -0.5, 0.5, Z + 0.22, 0.26, 0.24, 0.16, "cutStone")
+    for x, y, r in ((-0.05, 0.3, 0.07), (-0.6, -0.05, 0.06), (0.25, 0.75, 0.05)):
+        B.frustum("loose_rock", x, y, Z, r * 2, r * 1.6, r, r * 0.8, r * 1.2, "quarryRock")
+    # Cut blocks on pallets in the yard, toward the front.
+    for x, y, layers in ((0.4, -0.3, 2), (0.68, -0.3, 3), (0.4, -0.6, 1), (0.68, 0.05, 2)):
+        B.box("pallet", x, y, Z, 0.24, 0.24, 0.02, "woodDark")
+        for k in range(layers):
+            B.box("block", x, y, Z + 0.02 + k * 0.1, 0.2, 0.2, 0.1, "cutStone")
+    # The derrick: a mast braced by two legs, its jib reaching over the cut, a block on its rope.
+    mx, my = 0.15, 0.35
+    B.pole("derrick_mast", (mx, my, Z), (mx, my, Z + 1.05), 0.025, "woodDark")
+    B.pole("derrick_leg", (mx + 0.28, my + 0.25, Z), (mx, my, Z + 0.75), 0.018, "woodDark")
+    B.pole("derrick_leg", (mx + 0.25, my - 0.3, Z), (mx, my, Z + 0.75), 0.018, "woodDark")
+    tip = (mx - 0.45, my + 0.15, Z + 0.95)
+    B.pole("derrick_jib", (mx, my, Z + 0.3), tip, 0.02, "wood")
+    B.pole("derrick_stay", (mx, my, Z + 1.05), tip, 0.006, "rope", verts=6)
+    B.pole("derrick_rope", tip, (tip[0], tip[1], Z + 0.62), 0.006, "rope", verts=6)
+    B.box("lifted_block", tip[0], tip[1], Z + 0.5, 0.16, 0.16, 0.12, "cutStone")
+    # The tool shed by the front left edge (-y): a plank hut under a small tile roof.
+    hx, hy = -0.45, -0.68
+    B.box("shed", hx, hy, Z, 0.42, 0.32, 0.24, "wood")
+    B.box("shed_door", hx + 0.212, hy - 0.04, Z, 0.01, 0.12, 0.17, "archDark")
+    B.gable_roof("shed_roof", hx, hy, Z + 0.24, 0.42, 0.32, 0.14, axis='X', overhang=0.05, m="roofSmallX")
+    for i, x in enumerate((0.0, 0.12)):
+        B.pole("tool_handle", (x, -0.86, Z), (x + 0.03, -0.84, Z + 0.24), 0.008, "woodDark")
+        B.box("tool_head", x + 0.03, -0.84, Z + 0.22, 0.06 if i == 0 else 0.03, 0.015, 0.03, "stoneDark")
+    B.box("chips", 0.0, 0.0, Z, 0.5, 0.4, 0.012, "cutStone")
+    return 2

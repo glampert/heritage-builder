@@ -24,7 +24,7 @@ pub(super) const COMMANDS: &[CommandDef] = &[
         help: "The monuments the game offers (each with its name, the site it must stand in or null, whether it can \
                be placed now, its fee and its stages: their materials and work in specialist-days by specialty), \
                the game's realm's specialties, and the monuments placed: where, the month they were placed, the \
-               stages finished, the stage under way, the stage their tile shows (tile_variation), whether they're finished \
+               stages finished, the stage under way, the stage their tile shows (tile_variation), the loads on their way to them by good (on_the_way), whether they're finished \
                and, per stage, the materials \
                delivered, the work done by specialty, whether its materials are all on site and its work all done, \
                and the month it was finished.",
@@ -117,6 +117,27 @@ pub(super) fn state_json(context: &CommandContext) -> Value {
         .iter()
         .map(|monument| {
             let mut value = placed_json(monument, configs.monument(&monument.id));
+            // The loads runners carry to it now, by good.
+            let building = context
+                .session
+                .world()
+                .find_building_for_cell(monument.cell, tile_map)
+                .filter(|building| building.kind() == crate::building::BuildingKind::Monument);
+            let mut on_the_way = Map::new();
+            if let Some(building) = building {
+                for kind in ResourceKind::all().iter() {
+                    let count = monuments::in_transit_in(
+                        context.session.world(),
+                        context.session.sim().task_manager(),
+                        building.kind_and_id(),
+                        kind,
+                    );
+                    if count != 0 {
+                        on_the_way.insert(kind.name().to_string(), json!(count));
+                    }
+                }
+            }
+            value["on_the_way"] = Value::Object(on_the_way);
             // The stage its tile shows (its variation's name).
             value["tile_variation"] = tile_map
                 .try_tile_from_layer(monument.cell, TileMapLayerKind::Objects)

@@ -1176,6 +1176,30 @@
       "source_hash": "3c64790a1265a860",
       "state": "pressed"
     },
+    "assets/ui/skins/dailong/hud/glyphs/building/quarry_idle.png": {
+      "catalog_hash": "3b0491e22eb0c31d",
+      "id": "glyph_building_quarry",
+      "png_hash": "d89fc1bf6880585d",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "de00f6447a86a9f4",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/quarry_pressed.png": {
+      "catalog_hash": "87d9fd3cddc86b45",
+      "id": "glyph_building_quarry",
+      "png_hash": "bfeb2c705e0fd23d",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "f884d0e95f4ea8d9",
+      "state": "pressed"
+    },
     "assets/ui/skins/dailong/hud/glyphs/building/rampart_idle.png": {
       "catalog_hash": "ee6aabfe165a0b9d",
       "id": "glyph_building_rampart",
@@ -4570,6 +4594,30 @@
       ],
       "realm": "kambara",
       "source_hash": "ea9f19b2484672cf",
+      "state": "pressed"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/quarry_idle.png": {
+      "catalog_hash": "a7e5adccd6ec43e5",
+      "id": "glyph_building_quarry",
+      "png_hash": "ff27093e36d879fb",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "afb8383868dbbab8",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/quarry_pressed.png": {
+      "catalog_hash": "1aa6081d53f09c0a",
+      "id": "glyph_building_quarry",
+      "png_hash": "6735130fcef2baad",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "dfb6b119369f0156",
       "state": "pressed"
     },
     "assets/ui/skins/kambara/hud/glyphs/building/rampart_idle.png": {
@@ -8002,6 +8050,30 @@
       ],
       "realm": "tampadesa",
       "source_hash": "db6b0367e5c10309",
+      "state": "pressed"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/quarry_idle.png": {
+      "catalog_hash": "e8802d1253e20c61",
+      "id": "glyph_building_quarry",
+      "png_hash": "a0deffe48d04b30a",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "9e4c576ac1aaf84c",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/quarry_pressed.png": {
+      "catalog_hash": "9f787e5a3c01f647",
+      "id": "glyph_building_quarry",
+      "png_hash": "508ba2ed68af7611",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "e90bfbbff0ff642d",
       "state": "pressed"
     },
     "assets/ui/skins/tampadesa/hud/glyphs/building/rampart_idle.png": {

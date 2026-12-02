@@ -63,6 +63,11 @@ impl MonumentStageDef {
     pub fn materials(&self) -> Vec<(ResourceKind, u32)> {
         self.materials.iter().filter_map(|(name, count)| ResourceKind::from_name(name).map(|kind| (kind, *count))).collect()
     }
+
+    // How many of `kind` it needs, 0 for a good it doesn't.
+    pub fn material(&self, kind: ResourceKind) -> u32 {
+        self.materials.get(kind.name()).copied().unwrap_or(0)
+    }
 }
 
 // Culture and Legitimacy points a monument gives (decision Q10): the monuments rating driver reads

@@ -352,6 +352,28 @@
       "tile": "gatehouse",
       "variation": "rampart_ns"
     },
+    "assets/tiles/objects/buildings/quarry/quarry.png": {
+      "category": "buildings",
+      "density": 8,
+      "draw_size": {
+        "height": 93,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "quarry",
+      "hash": "c2024b462743a77f",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        744
+      ],
+      "tile": "quarry",
+      "variation": ""
+    },
     "assets/tiles/objects/buildings/river_stakes/var0/river_stakes.png": {
       "category": "buildings",
       "density": 8,

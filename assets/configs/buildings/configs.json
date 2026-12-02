@@ -671,6 +671,19 @@
     },
     {
       "kind": "Mine",
+      "name": "Quarry",
+      "tile_def_name": "quarry",
+      "risks": { "fire": 2.0, "collapse": 3.0 },
+      "min_workers": 4,
+      "max_workers": 8,
+      "production_output_frequency_secs": 30.0,
+      "production_output_amount": 1,
+      "production_output": "Stone",
+      "production_capacity": 5,
+      "deliver_to_storage_kinds": "StorageYard"
+    },
+    {
+      "kind": "Mine",
       "name": "Clay Pit",
       "tile_def_name": "clay_pit",
       "risks": { "fire": 4.0, "collapse": 3.0 },

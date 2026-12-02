@@ -368,6 +368,19 @@ def temple_of_learning(realm):
     return out
 
 
+def quarry(realm):
+    """A quarry: a stepped rock face cut back in blocks, a derrick's jib over it lifting a block,
+    and cut blocks stacked at its foot."""
+    out = ground_line(-42, 42)
+    out += [P("M-40,34 V-6 L-30,-18 L-16,-14 L-8,-26 L4,-20 V-4 H-8 V8 H-20 V20 H-28 V34Z")]
+    out += [P("M-30,-6 L-24,-10 M-14,-2 L-10,-8", False, 1.6)]
+    out += [R(14, -30, 4, 64), P("M16,-28 L-6,-36", True, 3), P("M-5,-35 V-14", True, 1.4), R(-10, -15, 10, 8)]
+    out += [P("M18,-4 L30,34 M14,-4 L4,34", True, 2.4)]
+    out += [R(20, 22, 12, 12), R(33, 22, 10, 12), R(26, 10, 12, 11)]
+    out += [P("M20,28 H32 M33,28 H43 M26,15.5 H38", False, 1.2)]
+    return out
+
+
 def _stakes(x0, x1, base, top, n):
     """A row of n sharpened stakes standing from `base` up to `top` across x0..x1."""
     w = (x1 - x0) / n
@@ -779,6 +792,7 @@ BUILDINGS = {
     "moat": ("Moat", moat),
     "river_stakes": ("River stakes", river_stakes),
     "temple_of_learning": ("Temple of Learning", temple_of_learning),
+    "quarry": ("Quarry", quarry),
 }
 
 
