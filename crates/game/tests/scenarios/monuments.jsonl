@@ -21,6 +21,9 @@
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/goals", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["Temple of Learning: stages built", "4"]]}}
 {"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
 {"method": "sim.pause"}
+# Risks off, so no fire or outbreak in the town holds the game up (the run's outbreaks follow the
+# simulation's random rolls, which the bird taken off the map below changes).
+{"method": "risks.set", "params": {"enabled": false}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/realm", "value": "dailong"}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/id", "value": "temple_of_learning"}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/name", "value": "Temple of Learning"}}
@@ -47,12 +50,15 @@
 # ---- Phase 1: the monument on the map ----
 # Picked from the Culture grid (shown in a game that offers it) and placed with a click on its site:
 # its fee taken, built at once (no construction site), its ground laid out (stage_0); then the grid
-# says it stands already.
+# says it stands already. The sample map's bird is over the site now, and a unit in a footprint
+# refuses the placement (known-issues.md), so it's taken off the map first.
 {"method": "sim.pause"}
+{"method": "assert.eq", "params": {"query": "world.list", "args": {"type": "unit", "name": "Bird"}, "path": "/items/1", "value": {"cell": [40, 28], "id": "unit:13:1394", "name": "Bird"}}}
+{"method": "world.despawn", "params": {"id": "unit:13:1394"}}
 {"method": "camera.teleport", "params": {"cell": [37, 27]}}
 {"method": "assert.eq", "params": {"query": "sim.state", "path": "/gold", "value": 2206}}
 {"method": "ui.click", "params": {"path": "TilePaletteMenu/culture_and_religion"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: culture_and_religion/Temple Of Learning", "fields": ["enabled", "tooltip"]}, "path": "/widgets/0", "value": {"enabled": true, "tooltip": "Temple of Learning\n6×6 · 400 gold"}}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: culture_and_religion/Temple Of Learning", "fields": ["enabled", "tooltip"]}, "path": "/widgets/0", "value": {"enabled": true, "tooltip": "Temple of Learning\n8×8 · 400 gold"}}}
 {"method": "ui.click", "params": {"path": "TilePaletteChildMenu: culture_and_religion/Temple Of Learning"}}
 {"method": "input.click", "params": {"cell": [34, 24]}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/cell", "value": [34, 24]}}
@@ -62,7 +68,7 @@
 {"method": "assert.eq", "params": {"query": "sim.state", "path": "/gold", "value": 1806}}
 {"method": "assert.eq", "params": {"query": "world.building_at", "args": {"cell": [36, 26]}, "path": "/kind", "value": "Monument"}}
 {"method": "ui.click", "params": {"path": "TilePaletteMenu/culture_and_religion"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: culture_and_religion/Temple Of Learning", "fields": ["enabled", "tooltip"]}, "path": "/widgets/0", "value": {"enabled": false, "tooltip": "Temple of Learning\n6×6 · 400 gold\nAlready built: a monument is built once"}}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: culture_and_religion/Temple Of Learning", "fields": ["enabled", "tooltip"]}, "path": "/widgets/0", "value": {"enabled": false, "tooltip": "Temple of Learning\n8×8 · 400 gold\nAlready built: a monument is built once"}}}
 {"method": "input.key", "params": {"key": "Escape"}}
 {"method": "input.move", "params": {"park": true}}
 {"method": "screenshot", "params": {"path": "out/monuments/stage_0.png", "include_ui": false}}
@@ -115,7 +121,7 @@
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/stages/0/delivered/Bricks", "value": 16}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/stages/0/delivered/RoofTiles", "value": 8}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/stages/0/has_materials", "value": false}}
-{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/subtitle", "value": "Monument · 6×6"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/subtitle", "value": "Monument · 8×8"}}
 {"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/status/word", "value": "Waiting for materials"}}
 {"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/sections/0/rows/0/have", "value": 16}}
 {"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/sections/0/rows/0/capacity", "value": 30}}
@@ -183,8 +189,6 @@
 {"method": "sim.pause"}
 {"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [36, 26]}, "path": "/status/word", "value": "Waiting for materials"}}
 # ---- Phase 4: finishing, ratings, goals and the UI ----
-# Risks off from here, so no fire or outbreak holds the game up.
-{"method": "risks.set", "params": {"enabled": false}}
 # The gate's finishing was told at the temple, a log line; it gives a point of Culture, the Mandate
 # nothing until the temple is finished.
 {"method": "assert.eq", "params": {"query": "messages.state", "path": "/messages/0/text", "value": "The gate of the Temple of Learning is built: stage 1 of 4."}}
@@ -261,14 +265,16 @@
 
 # ---- Phase 5: the Imperial Citadel ----
 # The test mission offers it too, without a site: picked from the Culture grid and placed with a
-# click on open ground beyond the town, 8x8, for its fee of 600. Its tile follows its five stages
+# click on open ground beyond the town, 10x10, for its fee of 600 (the treasury set first). Its tile follows its five stages
 # (set by command), drawn whole close up with its base cell off the screen.
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/1/id", "value": "imperial_citadel"}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/1/fee", "value": 600}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/1/stages/2/name", "value": "The flag tower"}}
+{"method": "sim.pause"}
+{"method": "finance.set", "params": {"balance": 1600}}
 {"method": "camera.teleport", "params": {"cell": [24, 48]}}
 {"method": "ui.click", "params": {"path": "TilePaletteMenu/culture_and_religion"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: culture_and_religion/Imperial Citadel", "fields": ["enabled", "tooltip"]}, "path": "/widgets/0", "value": {"enabled": true, "tooltip": "Imperial Citadel\n8×8 · 600 gold"}}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: culture_and_religion/Imperial Citadel", "fields": ["enabled", "tooltip"]}, "path": "/widgets/0", "value": {"enabled": true, "tooltip": "Imperial Citadel\n10×10 · 600 gold"}}}
 {"method": "input.move", "params": {"park": true}}
 {"method": "screenshot", "params": {"path": "out/monuments/culture_grid.png"}}
 {"method": "ui.click", "params": {"path": "TilePaletteChildMenu: culture_and_religion/Imperial Citadel"}}
@@ -277,7 +283,7 @@
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/1/tile_variation", "value": "stage_0"}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/1/stage_under_way", "value": "walls_and_moat"}}
 {"method": "assert.eq", "params": {"query": "sim.state", "path": "/gold", "value": 1000}}
-{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [24, 48]}, "path": "/subtitle", "value": "Monument · 8×8"}}
+{"method": "assert.eq", "params": {"query": "inspect.at", "args": {"cell": [24, 48]}, "path": "/subtitle", "value": "Monument · 10×10"}}
 {"method": "input.key", "params": {"key": "Escape"}}
 {"method": "camera.teleport", "params": {"cell": [24, 48]}}
 {"method": "input.move", "params": {"park": true}}

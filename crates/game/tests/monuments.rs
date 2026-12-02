@@ -387,10 +387,10 @@ fn test_the_state_saves_and_loads() {
 // Phase 1: the monument on the map
 // ----------------------------------------------
 
-// The temple's tile: a 6x6 Monument building with a variation per stage, found from its tile.
+// The temple's tile: an 8x8 Monument building with a variation per stage, found from its tile.
 fn test_the_tile_is_a_monument_building() {
     let tile_def = test_utils::find_building_def("temple_of_learning");
-    assert_eq!(tile_def.size_in_cells(), Size::new(6, 6));
+    assert_eq!(tile_def.size_in_cells(), Size::new(8, 8));
     let names: Vec<&str> = tile_def.variations.iter().map(|variation| variation.name.as_str()).collect();
     assert_eq!(names, ["stage_0", "stage_1", "stage_2", "stage_3", "stage_4"]);
     let config = BuildingConfigs::get().find_service_config_for_tile(tile_def).expect("its service config");
@@ -652,7 +652,7 @@ fn test_the_guilds_and_their_specialists() {
 fn temple_guilds() -> (TestEnvironment, BuildingKindAndId, BuildingKindAndId, BuildingKindAndId) {
     let (mut env, _west, _east) = temple_city();
     let carpenters = test_utils::spawn_building(&mut env, Cell::new(7, ROAD_Y + 1), "carpenters_guild");
-    let masons = test_utils::spawn_building(&mut env, Cell::new(19, ROAD_Y + 1), "masons_guild");
+    let masons = test_utils::spawn_building(&mut env, Cell::new(21, ROAD_Y + 1), "masons_guild");
     let mut house = carpenters;
     for (guild, x) in [(carpenters, 28), (masons, 33)] {
         house = house_with(&mut env, Cell::new(x, 34), 8);
@@ -720,15 +720,15 @@ fn test_both_guilds_build_a_stage() {
         out.iter().any(|specialist| specialist.working && specialist.specialty == "carpenters")
             && out.iter().any(|specialist| specialist.working && specialist.specialty == "masons")
     });
-    // Each at his own spot on the site's edge, beside the temple's footprint (12..17, 14..19).
+    // Each at his own spot on the site's edge, beside the temple's footprint (12..19, 14..21).
     let out = specialists(&env);
     let mut spots: Vec<Cell> = out.iter().map(|specialist| specialist.spot).collect();
     spots.sort_by_key(|cell| (cell.x, cell.y));
     spots.dedup();
     assert_eq!(spots.len(), out.len(), "no two share a spot");
     for spot in spots {
-        assert!((11..=18).contains(&spot.x) && (13..=20).contains(&spot.y), "{spot} beside the temple");
-        assert!(!((12..=17).contains(&spot.x) && (14..=19).contains(&spot.y)), "{spot} off its footprint");
+        assert!((11..=20).contains(&spot.x) && (13..=22).contains(&spot.y), "{spot} beside the temple");
+        assert!(!((12..=19).contains(&spot.x) && (14..=21).contains(&spot.y)), "{spot} off its footprint");
     }
     assert_eq!(variation_at(&env, Cell::new(12, 14)), "stage_0");
     check_panels(&mut env, masons);
@@ -1157,7 +1157,7 @@ fn citadel() -> &'static MonumentDef {
     MonumentConfigs::get().monument("imperial_citadel").expect("the Imperial Citadel")
 }
 
-// The Imperial Citadel: five stages on an 8x8 tile with a variation for each, its fee its tile's
+// The Imperial Citadel: five stages on a 10x10 tile with a variation for each, its fee its tile's
 // cost, and its points mostly the Mandate's: a point a stage, 5 more and 4 of Culture once
 // finished.
 fn test_the_imperial_citadel() {
@@ -1170,7 +1170,7 @@ fn test_the_imperial_citadel() {
     assert_eq!(monuments::stage_name("imperial_citadel", "flag_tower"), "The flag tower");
 
     let tile_def = test_utils::find_building_def("imperial_citadel");
-    assert_eq!(tile_def.size_in_cells(), Size::new(8, 8));
+    assert_eq!(tile_def.size_in_cells(), Size::new(10, 10));
     let names: Vec<&str> = tile_def.variations.iter().map(|variation| variation.name.as_str()).collect();
     assert_eq!(names, ["stage_0", "stage_1", "stage_2", "stage_3", "stage_4", "stage_5"]);
     let config = BuildingConfigs::get().find_service_config_for_tile(tile_def).expect("its service config");
@@ -1185,7 +1185,7 @@ fn test_the_imperial_citadel() {
     assert_eq!((state.points(def, MonumentPoints::Culture), state.points(def, MonumentPoints::Legitimacy)), (4.0, 10.0));
 }
 
-// Offered without a site, the citadel goes on any open ground, its 8x8 footprint from its base cell,
+// Offered without a site, the citadel goes on any open ground, its 10x10 footprint from its base cell,
 // and its tile shows its stages finished.
 fn test_the_citadel_is_placed_and_built() {
     let mut env = TestEnvironment::with_terrain(Size::new(40, 40), test_utils::find_terrain_def("grass"));
@@ -1197,7 +1197,7 @@ fn test_the_citadel_is_placed_and_built() {
     assert_eq!(variation_at(&env, Cell::new(16, 16)), "stage_0");
     let building = test_utils::find_building_id(&env, BuildingKind::Monument);
     let area = test_utils::find_building(&env, building).cell_range();
-    assert_eq!((area.start, area.end), (Cell::new(16, 16), Cell::new(23, 23)));
+    assert_eq!((area.start, area.end), (Cell::new(16, 16), Cell::new(25, 25)));
     for finished in [2, 5] {
         env.sim.monuments_mut().get_mut("imperial_citadel").unwrap().set_stages_finished(finished, 1);
         monuments::show_stages(&env.new_sim_context(0.0));

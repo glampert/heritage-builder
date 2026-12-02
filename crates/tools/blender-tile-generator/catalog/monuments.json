@@ -2,12 +2,12 @@
   "realm": "daiLong",
   "palette": "viet",
   "density": 4,
-  "notes": "Heritage monuments (docs/plans/monuments.md, Phase 1): a tile per monument with a variation per stage, stage_0 (the ground laid out) to stage_N (finished), each showing the stages finished and the next under way in scaffolding (decision Q6). Rendered at 4 px per logical px, not 8, so a 6x6 stage's sprite is a 3x3's size in the atlas. The quarry, a 2x2 producer of stone, and the specialists, units, are at the usual 8.",
+  "notes": "Heritage monuments (docs/plans/monuments.md, Phase 1): a tile per monument with a variation per stage, stage_0 (the ground laid out) to stage_N (finished), each showing the stages finished and the next under way in scaffolding (decision Q6). Rendered at 4 px per logical px, not 8, so an 8x8 stage's sprite is a 4x4's size in the atlas and a 10x10's a 5x5's. The quarry, a 2x2 producer of stone, and the specialists, units, are at the usual 8.",
   "entries": [
     {
       "tile": "temple_of_learning",
       "recipe": "temple_of_learning",
-      "notes": "Campaign I's mission 7 (monument config 'temple_of_learning' in assets/configs/game/monuments/dailong.json): its four stages are the gate, the courtyards, the hall and the stele garden.",
+      "notes": "Campaign I's mission 7 (monument config 'temple_of_learning' in assets/configs/game/monuments/dailong.json), 8x8 (modelled on 6x6 and grown to fit): its four stages are the gate, the courtyards, the hall and the stele garden.",
       "tile_set": {
         "cost": 400,
         "construction": "Instant",
@@ -57,7 +57,7 @@
     {
       "tile": "imperial_citadel",
       "recipe": "imperial_citadel",
-      "notes": "Campaign I's mission 10 (monument config 'imperial_citadel' in assets/configs/game/monuments/dailong.json), 8x8: its five stages are the walls and moat, the gates, the flag tower, the throne hall and the gardens.",
+      "notes": "Campaign I's mission 10 (monument config 'imperial_citadel' in assets/configs/game/monuments/dailong.json), 10x10 (modelled on 8x8 and grown to fit): its five stages are the walls and moat, the gates, the flag tower, the throne hall and the gardens.",
       "tile_set": {
         "cost": 600,
         "construction": "Instant",

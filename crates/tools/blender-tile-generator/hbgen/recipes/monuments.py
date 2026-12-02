@@ -14,7 +14,10 @@ cross wall and its middle gate, the paths, lawns and trees); the hall at the bac
 front courtyard (the square pond, the stele houses either side of it and the
 pavilion over the cross wall's gate).
 
-The Imperial Citadel (Campaign I's mission 10), 8x8: see its section below.
+The Temple of Learning is modelled on 6x6 and the Imperial Citadel on 8x8, each grown
+evenly to its footprint (8x8 and 10x10) as it's built.
+
+The Imperial Citadel (Campaign I's mission 10), 10x10: see its section below.
 """
 
 import math
@@ -25,6 +28,14 @@ from .services import _brick_pallet, _timber_stack
 YARD_Z = 0.05
 WALL_H = 0.3        # the compound's walls
 SCAF_R = 0.02       # a scaffold pole's radius
+
+
+def _scale_model(B, factor):
+    """Scales the model about the footprint's middle at ground level, evenly on every axis: a
+    monument is modelled on a smaller footprint, then grown to the one it's placed on."""
+    for o in B.col.all_objects:
+        o.location *= factor
+        o.scale *= factor
 
 
 def _materials(B):
@@ -283,9 +294,14 @@ def _stele_garden(B, under_way=False):
 # The monument
 # ----------------------------------------------
 
+TEMPLE_MODEL_CELLS = 6   # the footprint the temple is modelled on
+TEMPLE_CELLS = 8         # the footprint it's placed on: the model grown to fit it
+
+
 def build_temple_of_learning(B, stage=4, **_):
-    """6x6: the Temple of Learning after `stage` of its four stages, the next one
-    under way in scaffolding (stage 0: the ground laid out, the gate begun)."""
+    """8x8: the Temple of Learning after `stage` of its four stages, the next one
+    under way in scaffolding (stage 0: the ground laid out, the gate begun). Modelled
+    on 6x6 and grown evenly to 8x8."""
     _materials(B)
     # Bare earth while the ground is worked, paving once the courtyards are laid.
     B.box("yard", 0, 0, 0, 6.0, 6.0, YARD_Z, "pave" if stage >= 2 else "earth")
@@ -300,14 +316,16 @@ def build_temple_of_learning(B, stage=4, **_):
         o = OUTER
         _stake_line(B, [(o, -o), (o, o), (-o, o), (-o, -o)])
         _stake_line(B, [(CROSS_X, -o), (CROSS_X, o)])
-    return 6
+    _scale_model(B, TEMPLE_CELLS / TEMPLE_MODEL_CELLS)
+    return TEMPLE_CELLS
 
 
 # ----------------------------------------------
 # The Imperial Citadel (Campaign I's mission 10)
 # ----------------------------------------------
 #
-# After Thăng Long's Imperial Citadel: a square walled enclosure inside a moat, 8x8. Its five
+# After Thăng Long's Imperial Citadel: a square walled enclosure inside a moat, modelled on 8x8 and
+# placed on 10x10. Its five
 # stages: the walls and moat (brick ramparts with merlons and corner bastions, the moat with its
 # stone kerbs and a bridge at each gate); the gates (Đoan Môn on the front right face, five arches
 # under a two-storey pavilion, and a smaller three-arched gate on the front left face); the flag
@@ -562,9 +580,14 @@ def _gardens(B, under_way=False):
     B.cone("kiosk_roof", kx, ky, Z + 0.3, 0.36, 0.02, 0.22, "roof", verts=6)
 
 
+CITADEL_MODEL_CELLS = 8  # the footprint the citadel is modelled on
+CITADEL_CELLS = 10       # the footprint it's placed on: the model grown to fit it
+
+
 def build_imperial_citadel(B, stage=5, **_):
-    """8x8: the Imperial Citadel after `stage` of its five stages, the next one under way in
-    scaffolding (stage 0: the ground laid out, the walls and moat begun)."""
+    """10x10: the Imperial Citadel after `stage` of its five stages, the next one under way in
+    scaffolding (stage 0: the ground laid out, the walls and moat begun). Modelled on 8x8 and
+    grown evenly to 10x10."""
     _materials(B)
     B.M.flat("banner", "c8281c", rough=0.7)   # the flag
     B.box("yard", 0, 0, 0, 8.0, 8.0, YARD_Z, "earth" if stage == 0 else "yard")
@@ -578,7 +601,8 @@ def build_imperial_citadel(B, stage=5, **_):
         # The throne hall's terraces and the axis from the front gate staked out.
         _stake_line(B, [(-0.4, -1.7), (-0.4, 1.7), (-2.8, 1.7), (-2.8, -1.7)])
         _stake_line(B, [(2.9, 0), (-0.4, 0)])
-    return 8
+    _scale_model(B, CITADEL_CELLS / CITADEL_MODEL_CELLS)
+    return CITADEL_CELLS
 
 
 # ----------------------------------------------

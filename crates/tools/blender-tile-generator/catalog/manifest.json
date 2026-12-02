@@ -378,20 +378,20 @@
       "category": "buildings",
       "density": 4,
       "draw_size": {
-        "height": 267,
-        "width": 512
+        "height": 334,
+        "width": 640
       },
       "fast": false,
       "frame": "imperial_citadel",
-      "hash": "fdea55d501472c39",
+      "hash": "ad0af8b818f1347b",
       "layer": "objects",
       "logical_size": {
-        "height": 256,
-        "width": 512
+        "height": 320,
+        "width": 640
       },
       "png_size": [
-        2048,
-        1068
+        2560,
+        1336
       ],
       "tile": "imperial_citadel",
       "variation": "stage_0"
@@ -400,20 +400,20 @@
       "category": "buildings",
       "density": 4,
       "draw_size": {
-        "height": 267,
-        "width": 512
+        "height": 334,
+        "width": 640
       },
       "fast": false,
       "frame": "imperial_citadel",
-      "hash": "766640f569952d18",
+      "hash": "5f547a6cc016dffe",
       "layer": "objects",
       "logical_size": {
-        "height": 256,
-        "width": 512
+        "height": 320,
+        "width": 640
       },
       "png_size": [
-        2048,
-        1068
+        2560,
+        1336
       ],
       "tile": "imperial_citadel",
       "variation": "stage_1"
@@ -422,20 +422,20 @@
       "category": "buildings",
       "density": 4,
       "draw_size": {
-        "height": 267,
-        "width": 512
+        "height": 334,
+        "width": 640
       },
       "fast": false,
       "frame": "imperial_citadel",
-      "hash": "4d45c63462382024",
+      "hash": "d0147ed63c948e8b",
       "layer": "objects",
       "logical_size": {
-        "height": 256,
-        "width": 512
+        "height": 320,
+        "width": 640
       },
       "png_size": [
-        2048,
-        1068
+        2560,
+        1336
       ],
       "tile": "imperial_citadel",
       "variation": "stage_2"
@@ -444,20 +444,20 @@
       "category": "buildings",
       "density": 4,
       "draw_size": {
-        "height": 267,
-        "width": 512
+        "height": 334,
+        "width": 640
       },
       "fast": false,
       "frame": "imperial_citadel",
-      "hash": "28c9623844e1ae31",
+      "hash": "1e414cae8c355764",
       "layer": "objects",
       "logical_size": {
-        "height": 256,
-        "width": 512
+        "height": 320,
+        "width": 640
       },
       "png_size": [
-        2048,
-        1068
+        2560,
+        1336
       ],
       "tile": "imperial_citadel",
       "variation": "stage_3"
@@ -466,20 +466,20 @@
       "category": "buildings",
       "density": 4,
       "draw_size": {
-        "height": 267,
-        "width": 512
+        "height": 334,
+        "width": 640
       },
       "fast": false,
       "frame": "imperial_citadel",
-      "hash": "c4c6dd705fd546c8",
+      "hash": "d5e341bce2c47959",
       "layer": "objects",
       "logical_size": {
-        "height": 256,
-        "width": 512
+        "height": 320,
+        "width": 640
       },
       "png_size": [
-        2048,
-        1068
+        2560,
+        1336
       ],
       "tile": "imperial_citadel",
       "variation": "stage_4"
@@ -488,20 +488,20 @@
       "category": "buildings",
       "density": 4,
       "draw_size": {
-        "height": 267,
-        "width": 512
+        "height": 334,
+        "width": 640
       },
       "fast": false,
       "frame": "imperial_citadel",
-      "hash": "fa7786aefa102b02",
+      "hash": "735d922b2499c1c9",
       "layer": "objects",
       "logical_size": {
-        "height": 256,
-        "width": 512
+        "height": 320,
+        "width": 640
       },
       "png_size": [
-        2048,
-        1068
+        2560,
+        1336
       ],
       "tile": "imperial_citadel",
       "variation": "stage_5"
@@ -730,20 +730,20 @@
       "category": "buildings",
       "density": 4,
       "draw_size": {
-        "height": 203,
-        "width": 384
+        "height": 270,
+        "width": 512
       },
       "fast": false,
       "frame": "temple_of_learning",
-      "hash": "a0dfde8bf5fa2301",
+      "hash": "27c83330acb00413",
       "layer": "objects",
       "logical_size": {
-        "height": 192,
-        "width": 384
+        "height": 256,
+        "width": 512
       },
       "png_size": [
-        1536,
-        812
+        2048,
+        1080
       ],
       "tile": "temple_of_learning",
       "variation": "stage_0"
@@ -752,20 +752,20 @@
       "category": "buildings",
       "density": 4,
       "draw_size": {
-        "height": 203,
-        "width": 384
+        "height": 270,
+        "width": 512
       },
       "fast": false,
       "frame": "temple_of_learning",
-      "hash": "b965e38fc7f2a949",
+      "hash": "6f90a5acc904f988",
       "layer": "objects",
       "logical_size": {
-        "height": 192,
-        "width": 384
+        "height": 256,
+        "width": 512
       },
       "png_size": [
-        1536,
-        812
+        2048,
+        1080
       ],
       "tile": "temple_of_learning",
       "variation": "stage_1"
@@ -774,20 +774,20 @@
       "category": "buildings",
       "density": 4,
       "draw_size": {
-        "height": 203,
-        "width": 384
+        "height": 270,
+        "width": 512
       },
       "fast": false,
       "frame": "temple_of_learning",
-      "hash": "6b220a2e2f74daed",
+      "hash": "d62fbe1e9e6c43b1",
       "layer": "objects",
       "logical_size": {
-        "height": 192,
-        "width": 384
+        "height": 256,
+        "width": 512
       },
       "png_size": [
-        1536,
-        812
+        2048,
+        1080
       ],
       "tile": "temple_of_learning",
       "variation": "stage_2"
@@ -796,20 +796,20 @@
       "category": "buildings",
       "density": 4,
       "draw_size": {
-        "height": 203,
-        "width": 384
+        "height": 270,
+        "width": 512
       },
       "fast": false,
       "frame": "temple_of_learning",
-      "hash": "784d38f313ccdbbf",
+      "hash": "dd80610d7cc98268",
       "layer": "objects",
       "logical_size": {
-        "height": 192,
-        "width": 384
+        "height": 256,
+        "width": 512
       },
       "png_size": [
-        1536,
-        812
+        2048,
+        1080
       ],
       "tile": "temple_of_learning",
       "variation": "stage_3"
@@ -818,20 +818,20 @@
       "category": "buildings",
       "density": 4,
       "draw_size": {
-        "height": 203,
-        "width": 384
+        "height": 270,
+        "width": 512
       },
       "fast": false,
       "frame": "temple_of_learning",
-      "hash": "6d21b6d5f7054868",
+      "hash": "02d6302752c6a834",
       "layer": "objects",
       "logical_size": {
-        "height": 192,
-        "width": 384
+        "height": 256,
+        "width": 512
       },
       "png_size": [
-        1536,
-        812
+        2048,
+        1080
       ],
       "tile": "temple_of_learning",
       "variation": "stage_4"

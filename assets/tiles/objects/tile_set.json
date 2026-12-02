@@ -1645,12 +1645,12 @@
           "sector": "CultureAndReligion",
           "minimap": { "landmark": "Monument" },
           "logical_size": {
-            "width": 384,
-            "height": 192
+            "width": 512,
+            "height": 256
           },
           "draw_size": {
-            "width": 384,
-            "height": 203
+            "width": 512,
+            "height": 270
           },
           "variations": [
             {
@@ -1809,12 +1809,12 @@
           "sector": "CultureAndReligion",
           "minimap": { "landmark": "Monument" },
           "logical_size": {
-            "width": 512,
-            "height": 256
+            "width": 640,
+            "height": 320
           },
           "draw_size": {
-            "width": 512,
-            "height": 267
+            "width": 640,
+            "height": 334
           },
           "variations": [
             {
