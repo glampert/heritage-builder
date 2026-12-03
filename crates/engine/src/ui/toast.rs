@@ -66,6 +66,20 @@ impl UiToasts {
         self.toasts.push(UiToast { text, time_left: TOAST_LIFETIME_SECS });
     }
 
+    // push, but a toast showing with the same text is taken out first: it starts again, newest.
+    pub fn push_once(&mut self, text: String) {
+        self.toasts.retain(|toast| toast.text != text);
+        self.push(text);
+    }
+
+    pub fn clear(&mut self) {
+        self.toasts.clear();
+    }
+
+    pub fn list(&self) -> Vec<(String, Seconds)> {
+        self.toasts.iter().map(|toast| (toast.text.clone(), toast.time_left)).collect()
+    }
+
     // Counts down every toast, and draws the live ones if `visible`. Newest at the bottom.
     pub fn update(&mut self, ui_sys: &UiSystem, delta_time_secs: Seconds, visible: bool) {
         self.toasts.retain_mut(|toast| {

@@ -258,7 +258,7 @@ Walls in three tiers × 16 junction pieces (`catalog/defence.json`, as the dyke'
 | Losing residents and workers by deaths leaves houses and employers inconsistent | Through the existing paths: a house's people leaving (`HouseBuilding`'s population) and `labour`'s next allocation; tests check the counts |
 | Arrows in flight make saves or determinism fragile | Saved in `CityDefence`, advanced with the simulation's clock, no RNG in a flight; `determinism.jsonl` gains a volley |
 | Bridges cut trade ships off from docks | Q13: refused, with its reason, where a bridge would block every dock's way to the map's edge |
-| The player isn't told why a bridge was refused | The game shows no placement errors yet (a refused placement plays the failure sound; its message reaches automation only): the bridge's reason is written for the player, and showing it waits for placement errors to be displayed (`TODO(defence)` at the road tool's failure) |
+| The player isn't told why a bridge was refused | The game shows no placement errors yet (a refused placement plays the failure sound; its message reaches automation only): the bridge's reason is written for the player, and showing it waits for placement errors to be displayed. Done since (2026-12-03): the road tool shows it in a toast (`menu::refusals::bridge`) |
 
 ## Open decisions
 

@@ -1,13 +1,18 @@
 use common::{Size, coords::Cell};
 use game::{
-    menu::{ElevationRefusal, HeightBrush, TilePlacement, end_height_stroke},
+    building::construction::ConstructionMode,
+    cheats,
+    menu::{ElevationRefusal, HeightBrush, PlaceOrClearResult, TilePlacement, end_height_stroke, refusals},
     tile::{
         TileKind,
         TileMapLayerKind,
         elevation::{self, Dir, Half, HeightTool, Shape},
         height_pieces::{self, Course, FaceEdge, RampSurface},
+        placement::{self, TilePlacementErrReason},
+        sets::{OBJECTS_FIELDS_CATEGORY, TileDef, TileSets},
     },
     undo_redo,
+    unit::config::UnitConfigKey,
 };
 
 mod test_utils;
@@ -15,10 +20,13 @@ use test_utils::{
     TestEnvironment,
     find_building_def,
     find_terrain_def,
+    find_unit,
     find_vegetation_def,
     find_water_def,
     place_tile_as_player,
     spawn_building,
+    spawn_unit,
+    unit_exists,
 };
 
 // ----------------------------------------------
@@ -56,6 +64,10 @@ fn main() {
         test_utils::test_fn!(test_placement_follows_heights),
         test_utils::test_fn!(test_road_segments_follow_heights),
         test_utils::test_fn!(test_picking_follows_heights),
+        // Placement refusals: birds step aside, walkers don't, and the player reads why.
+        test_utils::test_fn!(test_bird_steps_aside_for_a_building),
+        test_utils::test_fn!(test_walker_keeps_a_building_out),
+        test_utils::test_fn!(test_refusals_in_the_players_words),
     ]);
 }
 
@@ -693,4 +705,123 @@ fn test_picking_follows_heights() {
     // The topmost tile at the well's raised cell is the well.
     let tile = env.tile_map.topmost_tile_at_cursor(at(5, 5, 1.0), transform).expect("a tile");
     assert_eq!(tile.name(), "small_well");
+}
+
+// ----------------------------------------------
+// Placement refusals
+// ----------------------------------------------
+
+// Places `tile_def` as the player does, charging its cost if `charge`: the reason it failed, in the
+// player's words (menu::refusals), or None if it was placed.
+fn refusal(env: &mut TestEnvironment, cell: Cell, tile_def: &'static TileDef, charge: bool) -> Option<String> {
+    let context = env.new_sim_context(TestEnvironment::TICK_DELTA_SECS);
+    match TilePlacement::place(&context, cell, tile_def, charge, false, ConstructionMode::Finished) {
+        PlaceOrClearResult::Failed { reason, message, .. } => {
+            let reason = reason.unwrap_or_else(|| panic!("No reason for a failed placement: {message}"));
+            Some(refusals::placement(&context, reason, tile_def).unwrap_or_default())
+        }
+        _ => None,
+    }
+}
+
+// A bird flies over whatever stands below it: a building placed under it goes up, and the bird's
+// tile moves out of the footprint, the bird flying on. The preview doesn't count it either.
+fn test_bird_steps_aside_for_a_building() {
+    let mut env = grass_map();
+    let theater = find_building_def("theater"); // 2 × 2.
+    let bird = spawn_unit(&mut env, Cell::new(6, 6), UnitConfigKey::Bird);
+    let objects = env.tile_map.layer(TileMapLayerKind::Objects);
+    assert!(objects.try_tile(Cell::new(6, 6)).is_some_and(placement::is_flyer));
+    assert!(placement::occupant(objects, Cell::new(6, 6)).is_none(), "A bird is no occupant");
+
+    assert_eq!(refusal(&mut env, Cell::new(5, 5), theater, false), None);
+
+    assert!(unit_exists(&env, bird), "The bird stays on the map");
+    let cell = find_unit(&env, bird).cell();
+    let footprint = theater.cell_range(Cell::new(5, 5));
+    assert!(!footprint.contains(cell), "The bird's tile left the footprint: {cell}");
+    let tile = env.tile_map.find_tile(cell, TileKind::Unit).expect("The bird's tile at its cell");
+    assert_eq!(tile.name(), "bird");
+    let theater_at = |cell| env.tile_map.try_tile_from_layer(cell, TileMapLayerKind::Objects).map(|tile| tile.name());
+    assert_eq!(theater_at(Cell::new(5, 5)), Some("theater"));
+    assert_eq!(theater_at(Cell::new(6, 6)), Some("theater"), "The theater covers the bird's old cell");
+}
+
+// A walker in the footprint keeps a building out, and the player is told so.
+fn test_walker_keeps_a_building_out() {
+    let mut env = grass_map();
+    let theater = find_building_def("theater");
+    let walker = spawn_unit(&mut env, Cell::new(6, 6), UnitConfigKey::Peasant);
+    assert_eq!(
+        placement::occupant(env.tile_map.layer(TileMapLayerKind::Objects), Cell::new(6, 6)).map(|def| def.name.as_str()),
+        Some("peasant")
+    );
+
+    {
+        let context = env.new_sim_context(TestEnvironment::TICK_DELTA_SECS);
+        let result = TilePlacement::place(&context, Cell::new(5, 5), theater, false, false, ConstructionMode::Finished);
+        let PlaceOrClearResult::Failed { reason: Some(reason), .. } = result else {
+            panic!("A walker in the footprint should refuse the building");
+        };
+        assert!(reason.obstruction().is_some_and(|def| def.is(TileKind::Unit)), "Obstructed by the walker: {reason}");
+    }
+    assert_eq!(refusal(&mut env, Cell::new(5, 5), theater, false).as_deref(), Some("A walker is in the way."));
+    assert_eq!(find_unit(&env, walker).cell(), Cell::new(6, 6), "The walker stays where he is");
+    assert!(env.tile_map.find_tile(Cell::new(5, 5), TileKind::Building).is_none());
+}
+
+// What the player reads for a few of the reasons: the ground, the treasury, a field's farmstead,
+// and nothing for terrain painted over itself.
+fn test_refusals_in_the_players_words() {
+    let mut env = grass_map();
+    let well = find_building_def("small_well");
+    let grass = find_terrain_def("grass");
+    let temple = find_building_def("temple");
+
+    // A building on water; a building on a building.
+    place_tile_as_player(&mut env, Cell::new(5, 5), find_water_def());
+    assert_eq!(refusal(&mut env, Cell::new(5, 5), well, false).as_deref(), Some("It can't be built on water."));
+    place_tile_as_player(&mut env, Cell::new(7, 7), well);
+    assert_eq!(refusal(&mut env, Cell::new(7, 7), well, false).as_deref(), Some("A building stands there."));
+
+    // Grass over grass: nothing to tell.
+    assert_eq!(refusal(&mut env, Cell::new(6, 6), grass, false).as_deref(), Some(""));
+
+    // The treasury: short of the gold, or in debt (the harness's ignore_tile_cost off for it).
+    assert!(temple.cost > 0);
+    cheats::get_mut().ignore_tile_cost = false;
+    env.sim.finance_mut().set_balance_unrecorded(0);
+    assert_eq!(
+        refusal(&mut env, Cell::new(4, 7), temple, true),
+        Some(format!("Not enough gold: it costs {}.", temple.cost))
+    );
+    env.sim.finance_mut().set_balance_unrecorded(-10);
+    assert_eq!(
+        refusal(&mut env, Cell::new(4, 7), temple, true).as_deref(),
+        Some("The treasury is in debt: it can't pay for building.")
+    );
+    // Gold enough, but no wood in storage.
+    env.sim.finance_mut().set_balance_unrecorded(1000);
+    let wood = temple.materials.iter().next().expect("The temple takes materials");
+    assert_eq!(
+        refusal(&mut env, Cell::new(4, 7), temple, true),
+        Some(format!("Not enough {} in storage: it needs {}, the stores hold 0.", wood.kind.display_name(), wood.count))
+    );
+    cheats::get_mut().ignore_tile_cost = true;
+
+    // A field beyond every farmstead's reach.
+    let field = TileSets::get()
+        .find_tile_def_by_name(TileMapLayerKind::Objects, OBJECTS_FIELDS_CATEGORY.string, "rice_field")
+        .expect("rice_field");
+    assert_eq!(
+        refusal(&mut env, Cell::new(8, 4), field, false).as_deref(),
+        Some("A field must lie within a farmstead's reach.")
+    );
+    assert!(matches!(
+        {
+            let context = env.new_sim_context(TestEnvironment::TICK_DELTA_SECS);
+            TilePlacement::place(&context, Cell::new(8, 4), field, false, false, ConstructionMode::Finished)
+        },
+        PlaceOrClearResult::Failed { reason: Some(TilePlacementErrReason::FieldOutOfReach), .. }
+    ));
 }

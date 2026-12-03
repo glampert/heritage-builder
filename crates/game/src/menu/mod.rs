@@ -53,6 +53,7 @@ pub(crate) mod dialog;
 pub mod gallery;
 pub mod home;
 pub mod in_game;
+pub mod refusals;
 pub mod skin;
 mod skin_hud;
 pub mod stele;
@@ -143,6 +144,14 @@ fn changes_irrigation(tile_def: &TileDef) -> bool {
     tile_def.is(TileKind::Terrain) || farms::is_field_def(tile_def) || tile_def.requires_dyke
 }
 
+// Tells the player why a placement failed (menu::refusals) in a toast. The same reason again while
+// its toast shows (a click held down, or tried again) keeps that one up rather than stacking more.
+fn show_refusal(context: &GameUiContext, text: Option<String>) {
+    if let Some(text) = text {
+        context.ui_sys.show_toast_once(text);
+    }
+}
+
 fn can_afford_cost(context: &GameUiContext, cost: u32) -> bool {
     context.sim.finance().can_afford(cost)
 }
@@ -224,10 +233,7 @@ pub trait GameMenusSystem: Any + Save + Load {
                 ClearedTile,
                 PlacedTile,
                 PlacedBuildingOrUnit,
-                Failed {
-                    placement_attempt_tile_def: Option<&'static TileDef>,
-                    obstructing_tile_def: Option<&'static TileDef>,
-                },
+                Failed { placement_attempt_tile_def: Option<&'static TileDef>, reason: Option<TilePlacementErrReason> },
             }
 
             let construction_mode = self.placement().construction_mode();
@@ -241,19 +247,19 @@ pub trait GameMenusSystem: Any + Save + Load {
                         PlacementResult::PlacedTile
                     }
                 }
-                PlaceOrClearResult::Failed { placement_attempt_tile_def, obstructing_tile_def, .. } => {
-                    PlacementResult::Failed { placement_attempt_tile_def, obstructing_tile_def }
+                PlaceOrClearResult::Failed { placement_attempt_tile_def, reason, .. } => {
+                    PlacementResult::Failed { placement_attempt_tile_def, reason }
                 }
             };
 
             // Exit tile placement mode if we've placed a building|unit. Keep current selection otherwise.
             match result {
-                PlacementResult::Failed { placement_attempt_tile_def, obstructing_tile_def } => {
+                PlacementResult::Failed { placement_attempt_tile_def, reason } => {
                     let mut fail_placement = true;
 
                     // If attempting to place vacant lot over existing vacant lot, ignore.
                     if let Some(tile_to_place) = placement_attempt_tile_def
-                        && let Some(obstruction) = obstructing_tile_def
+                        && let Some(obstruction) = reason.and_then(TilePlacementErrReason::obstruction)
                         && tile_to_place.is_vacant_lot()
                         && obstruction.is_vacant_lot()
                     {
@@ -261,6 +267,13 @@ pub trait GameMenusSystem: Any + Save + Load {
                     }
 
                     if fail_placement {
+                        // Why, in a toast.
+                        if let Some(tile_def) = placement_attempt_tile_def
+                            && let Some(reason) = reason
+                        {
+                            let text = refusals::placement(&context.new_sim_context(), reason, tile_def);
+                            show_refusal(context, text);
+                        }
                         self.palette().on_tile_placement_failed(context);
                     }
                 }
@@ -349,6 +362,11 @@ pub trait GameMenusSystem: Any + Save + Load {
                             clear_selection(context);
                             let placed = TilePlacement::place_area(&context.new_sim_context(), &cells, tile_def, true);
                             if placed.placed.is_empty() {
+                                // Why the first cell refused it, in a toast.
+                                if let Some(reason) = placed.first_refusal {
+                                    let text = refusals::placement(&context.new_sim_context(), reason, tile_def);
+                                    show_refusal(context, text);
+                                }
                                 self.palette().on_tile_placement_failed(context);
                             } else {
                                 self.palette().on_tile_placed(context);
@@ -454,8 +472,8 @@ pub enum PlaceOrClearResult {
     Elevated, // A height brush changed some cells (TilePalette's Height tools).
     Failed {
         placement_attempt_tile_def: Option<&'static TileDef>, // Tile we've failed to place. None for a tile clear op.
-        obstructing_tile_def: Option<&'static TileDef>,       // Tile that prevented placement, if any.
-        message: String,                                      // Why it failed.
+        reason: Option<TilePlacementErrReason>, /* Why a placement failed, for the player (menu::refusals); None for a clear. */
+        message: String,                        // Why it failed, for the log and automation.
     },
 }
 
@@ -500,6 +518,7 @@ impl ElevationRefusal {
 pub struct AreaPlacement {
     pub placed: Vec<Cell>,
     pub refused: Vec<Cell>,
+    pub first_refusal: Option<TilePlacementErrReason>, // Why the first cell refused was refused.
 }
 
 enum PlaceRoadSegmentResult {
@@ -583,12 +602,13 @@ impl TilePlacement {
 
         // Place road segment if valid & we can afford it:
         let placement = Self::place_road_segment(&context.new_sim_context(), &self.current_road_segment, true);
-        // TODO(defence): show the player why (a bridge's refusal is written for them: tile::bridge);
-        // the game shows no placement errors yet, only the failure sound.
+        // Why, in a toast.
         if let Err(err) = &placement
             && !road_segment_is_empty
         {
             log::info!("Road segment refused: {err}");
+            let text = refusals::road_segment(&context.new_sim_context(), err);
+            show_refusal(context, text);
         }
         let is_valid_road_placement = placement.is_ok();
 
@@ -912,7 +932,7 @@ impl TilePlacement {
 
         PlaceOrClearResult::Failed {
             placement_attempt_tile_def: None,
-            obstructing_tile_def: None,
+            reason: None,
             message: "Nothing to place or clear under the cursor.".into(),
         }
     }
@@ -949,7 +969,7 @@ impl TilePlacement {
         {
             return PlaceOrClearResult::Failed {
                 placement_attempt_tile_def: Some(tile_def),
-                obstructing_tile_def: None,
+                reason: Some(TilePlacementErrReason::UnderFlood),
                 message: format!("'{}' can't go on land under the flood until the water goes.", tile_def.name),
             };
         }
@@ -961,18 +981,18 @@ impl TilePlacement {
             if trade::ships::docks_cut_off(context, &cells) {
                 return PlaceOrClearResult::Failed {
                     placement_attempt_tile_def: Some(tile_def),
-                    obstructing_tile_def: None,
+                    reason: Some(TilePlacementErrReason::CutsOffDocks),
                     message: format!("'{}' would cut the dock off from the sea: no ship passes them.", tile_def.name),
                 };
             }
         }
 
         // A monument is placed once, if the game offers it, on its site (crate::monuments).
-        if let Some(message) = crate::monuments::placement_refusal(context, tile_def, target_cell) {
+        if let Some(err) = crate::monuments::placement_refusal(context, tile_def, target_cell) {
             return PlaceOrClearResult::Failed {
                 placement_attempt_tile_def: Some(tile_def),
-                obstructing_tile_def: None,
-                message,
+                reason: Some(err.reason),
+                message: err.message,
             };
         }
 
@@ -982,7 +1002,7 @@ impl TilePlacement {
         {
             return PlaceOrClearResult::Failed {
                 placement_attempt_tile_def: Some(tile_def),
-                obstructing_tile_def: None,
+                reason: Some(TilePlacementErrReason::FieldOutOfReach),
                 message: format!("'{}' must lie within reach of a farmstead.", tile_def.name),
             };
         }
@@ -1056,12 +1076,9 @@ impl TilePlacement {
                 // A gatehouse or tower that couldn't be placed after all gives its wall back.
                 opening.close(context, target_cell);
 
-                let obstructing_tile_def =
-                    { if let TilePlacementErrReason::Obstruction(tile_def) = err.reason { Some(tile_def) } else { None } };
-
                 return PlaceOrClearResult::Failed {
                     placement_attempt_tile_def: Some(tile_def),
-                    obstructing_tile_def,
+                    reason: Some(err.reason),
                     message: err.message.clone(),
                 };
             }
@@ -1106,7 +1123,7 @@ impl TilePlacement {
     ) -> Result<WallOpening, PlaceOrClearResult> {
         let failed = |err: &placement::TilePlacementErr| PlaceOrClearResult::Failed {
             placement_attempt_tile_def: Some(tile_def),
-            obstructing_tile_def: if let TilePlacementErrReason::Obstruction(def) = err.reason { Some(def) } else { None },
+            reason: Some(err.reason),
             message: err.message.clone(),
         };
 
@@ -1165,7 +1182,14 @@ impl TilePlacement {
         for cell in cells {
             match Self::place(context, cell, tile_def, true, false, ConstructionMode::Finished) {
                 PlaceOrClearResult::PlacedTile(_) => result.placed.push(cell),
-                _ => result.refused.push(cell),
+                failed => {
+                    if result.refused.is_empty()
+                        && let PlaceOrClearResult::Failed { reason, .. } = failed
+                    {
+                        result.first_refusal = reason;
+                    }
+                    result.refused.push(cell);
+                }
             }
         }
         if undo_redo && !result.placed.is_empty() {
@@ -1282,7 +1306,7 @@ impl TilePlacement {
 
         PlaceOrClearResult::Failed {
             placement_attempt_tile_def: None,
-            obstructing_tile_def: None,
+            reason: None,
             message: format!("Terrain tile '{}' can't be cleared. Only roads and vacant lots can.", tile_def.name),
         }
     }

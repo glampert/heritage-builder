@@ -21,7 +21,13 @@ use crate::{
     pathfind::NodeKind as PathNodeKind,
     realm::Realm,
     sim::{SimContext, SimContextMut, monuments::MonumentState, resources::ResourceKind},
-    tile::{TileKind, TileMap, TileMapLayerKind, sets::TileDef},
+    tile::{
+        TileKind,
+        TileMap,
+        TileMapLayerKind,
+        placement::{TilePlacementErr, TilePlacementErrReason},
+        sets::TileDef,
+    },
     unit::{Unit, task::UnitTaskDeliverToBuilding},
 };
 
@@ -30,30 +36,43 @@ pub fn monument_for_tile(tile_def: &TileDef) -> Option<&'static MonumentDef> {
     MonumentConfigs::get_or_load().realms.values().find_map(|def| def.monuments.iter().find(|m| m.tile == tile_def.name))
 }
 
+// Why a monument's tile can't be placed (placement_refusal): the player reads it in the toast
+// (menu::refusals).
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum MonumentRefusal {
+    AlreadyBuilt, // It stands already: a monument is built once a game.
+    NotOffered,   // The game doesn't offer it (decision Q12).
+    OffSite,      // Its footprint isn't within the site its offer marks (Q7).
+}
+
 // Why the player can't place a monument's tile at `cell` (docs/plans/monuments.md, §2), if they
 // can't: the game doesn't offer it (decision Q12), it stands already (once a game), or its footprint
 // isn't within the site its offer marks (Q7). None for any other tile. The `instant_monuments`
 // cheat lets one stand anywhere in any game, once.
-pub fn placement_refusal(context: &SimContext, tile_def: &TileDef, cell: Cell) -> Option<String> {
+pub fn placement_refusal(context: &SimContext, tile_def: &TileDef, cell: Cell) -> Option<TilePlacementErr> {
+    let refused = |refusal, message| Some(TilePlacementErr { reason: TilePlacementErrReason::Monument(refusal), message });
     let def = monument_for_tile(tile_def)?;
     let monuments = context.monuments();
     let name = monument_name(&def.id);
     if monuments.get(&def.id).is_some() {
-        return Some(format!("{name} stands already: a monument is built once."));
+        return refused(MonumentRefusal::AlreadyBuilt, format!("{name} stands already: a monument is built once."));
     }
     if crate::cheats::get().instant_monuments {
         return None;
     }
     let Some(offer) = monuments.offer(&def.id) else {
-        return Some(format!("{name} isn't offered in this game."));
+        return refused(MonumentRefusal::NotOffered, format!("{name} isn't offered in this game."));
     };
     if let Some(site) = offer.site
         && !tile_def.cell_range(cell).iter().all(|cell| site.contains(cell))
     {
-        return Some(format!(
-            "{name} must stand on its site, from [{}, {}] to [{}, {}].",
-            site.from[0], site.from[1], site.to[0], site.to[1]
-        ));
+        return refused(
+            MonumentRefusal::OffSite,
+            format!(
+                "{name} must stand on its site, from [{}, {}] to [{}, {}].",
+                site.from[0], site.from[1], site.to[0], site.to[1]
+            ),
+        );
     }
     None
 }

@@ -10,6 +10,7 @@ use engine::{log, ui::UiSystem};
 use navigation::*;
 use patrol::*;
 use serde::{Deserialize, Serialize};
+use smallvec::SmallVec;
 use task::*;
 
 use super::{
@@ -42,8 +43,10 @@ use crate::{
         TileMap,
         TileMapLayerKind,
         TilePoolIndex,
-        placement::TilePlacementErr,
+        placement::{self, TilePlacementErr},
+        sets::TileDef,
     },
+    world::object::Spawner,
 };
 
 pub mod anim;
@@ -296,6 +299,18 @@ impl Unit {
     #[inline]
     pub(crate) fn debug_mut(&mut self) -> &mut UnitDebug {
         &mut self.debug
+    }
+
+    // Moves its tile to `cell` and nothing else: where it's drawn and the way it faces stay, so a
+    // flying unit stepping aside for a tile placed under it flies on as it was (make_way_for_tile).
+    fn move_tile_aside(&mut self, tile_map: &mut TileMap, cell: Cell) -> bool {
+        let iso_coords = tile_map.tile_at_index(self.tile_index, TileMapLayerKind::Objects).iso_coords_f32();
+        if !tile_map.try_move_tile_with_stacking(self.tile_index, self.map_cell, cell, TileMapLayerKind::Objects) {
+            return false;
+        }
+        tile_map.tile_at_index_mut(self.tile_index, TileMapLayerKind::Objects).set_iso_coords_f32(iso_coords);
+        self.map_cell = cell;
+        true
     }
 
     // Teleports to new tile cell and updates direction and animation.
@@ -772,6 +787,88 @@ impl Unit {
     fn log_going_to(&mut self, goal: &UnitNavGoal) {
         debug_popup_msg!(self.debug, "Goto: {} -> {}", goal.origin_debug_name(), goal.destination_debug_name());
     }
+}
+
+// ----------------------------------------------
+// Flying units and placement
+// ----------------------------------------------
+
+// How much further than a footprint's size make_way_for_tile looks for a cell to move a flying unit to.
+const MAKE_WAY_REACH: i32 = 4;
+
+// Flying units (the bird: placement::is_flyer) fly over whatever stands below them, so they don't keep
+// `tile_def` from being placed at `target_cell`: each whose tile is in its footprint moves it to the
+// nearest cell outside it that takes a unit, flying on as it was (drawn along its flight, as over a
+// building), or leaves the map if none is near. Only once nothing else is in the way and the ground
+// takes the tile, so a placement that fails anyway leaves them be. Walkers aren't moved: they keep
+// a tile from being placed. The Spawner calls it before it places an object.
+pub fn make_way_for_tile(context: &SimContextMut, target_cell: Cell, tile_def: &'static TileDef) {
+    if tile_def.is(TileKind::Unit) || tile_def.layer_kind() != TileMapLayerKind::Objects {
+        return;
+    }
+
+    let tile_map = context.tile_map();
+    let layers = tile_map.layers();
+    let objects = layers.get(TileMapLayerKind::Objects);
+    let footprint = tile_def.cell_range(target_cell);
+    let mut flyers: SmallVec<[UnitId; 4]> = SmallVec::new();
+
+    for cell in &footprint {
+        let Some(head) = objects.try_tile(cell) else {
+            continue;
+        };
+        if placement::occupant(objects, cell).is_some() {
+            return; // Something else is in the way.
+        }
+        let mut gather = |tile: &Tile| {
+            if let Some(unit) = context.world().find_unit_for_tile(tile) {
+                flyers.push(unit.id());
+            }
+        };
+        gather(head);
+        tile_map.visit_next_tiles(head, gather);
+    }
+
+    if flyers.is_empty()
+        || placement::internal::is_placement_on_terrain_valid(layers, target_cell, tile_def).is_err()
+        || placement::internal::is_placement_on_heights_valid(layers, tile_map.elevation(), target_cell, tile_def).is_err()
+    {
+        return;
+    }
+
+    for id in flyers {
+        let Some(unit) = context.find_unit_mut(id) else {
+            continue;
+        };
+        match cell_aside(context.tile_map(), footprint, unit.cell()) {
+            Some(cell) if unit.move_tile_aside(context.tile_map_mut(), cell) => {}
+            _ => Spawner::new(context).despawn_unit(unit),
+        }
+    }
+}
+
+// The cell nearest `from` outside `footprint`, on the playable area, that a unit's tile can move to
+// (empty, or with units only), looked for ring by ring around `from` in a fixed order.
+fn cell_aside(tile_map: &TileMap, footprint: CellRange, from: Cell) -> Option<Cell> {
+    const ALLOW_STACKING: bool = true;
+    let reach = footprint.width().max(footprint.height()) + MAKE_WAY_REACH;
+    for radius in 1..=reach {
+        for dy in -radius..=radius {
+            for dx in -radius..=radius {
+                if dx.abs().max(dy.abs()) != radius {
+                    continue;
+                }
+                let cell = Cell::new(from.x + dx, from.y + dy);
+                if !footprint.contains(cell)
+                    && tile_map.is_cell_within_playable_area(cell)
+                    && tile_map.can_move_tile(from, cell, TileMapLayerKind::Objects, ALLOW_STACKING)
+                {
+                    return Some(cell);
+                }
+            }
+        }
+    }
+    None
 }
 
 // ----------------------------------------------

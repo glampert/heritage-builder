@@ -272,10 +272,11 @@ impl TileSelection {
                         // terrain.
                         if !tile_def.is(TileKind::Terrain) {
                             // Placement candidate would overlap another object? (A wall piece makes
-                            // way for a gatehouse or a tower: tile::wall.)
-                            if let Some(object) = layers.get(TileMapLayerKind::Objects).try_tile(cell)
+                            // way for a gatehouse or a tower: tile::wall; a bird for anything, it
+                            // flies over it: placement::occupant.)
+                            if let Some(object) = placement::occupant(layers.get(TileMapLayerKind::Objects), cell)
                                 && !((tile_def.requires_wall || tile_def.on_or_beside_wall)
-                                    && super::wall::tier_of(object.tile_def()).is_some())
+                                    && super::wall::tier_of(object).is_some())
                             {
                                 flags = TileFlags::Invalidated;
                                 break;

@@ -21,8 +21,7 @@
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/goals", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["Temple of Learning: stages built", "4"]]}}
 {"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
 {"method": "sim.pause"}
-# Risks off, so no fire or outbreak in the town holds the game up (the run's outbreaks follow the
-# simulation's random rolls, which the bird taken off the map below changes).
+# Risks off, so no fire or outbreak in the town holds the game up.
 {"method": "risks.set", "params": {"enabled": false}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/realm", "value": "dailong"}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/offered/0/id", "value": "temple_of_learning"}}
@@ -50,17 +49,24 @@
 # ---- Phase 1: the monument on the map ----
 # Picked from the Culture grid (shown in a game that offers it) and placed with a click on its site:
 # its fee taken, built at once (no construction site), its ground laid out (stage_0); then the grid
-# says it stands already. The sample map's bird is over the site now, and a unit in a footprint
-# refuses the placement (known-issues.md), so it's taken off the map first.
+# says it stands already. A click off its site places nothing, and a toast says why. The sample
+# map's bird is over the site: it flies over what's placed under it, so its tile steps aside, out
+# of the footprint (a walker there would refuse the placement).
 {"method": "sim.pause"}
 {"method": "assert.eq", "params": {"query": "world.list", "args": {"type": "unit", "name": "Bird"}, "path": "/items/1", "value": {"cell": [40, 28], "id": "unit:13:1394", "name": "Bird"}}}
-{"method": "world.despawn", "params": {"id": "unit:13:1394"}}
 {"method": "camera.teleport", "params": {"cell": [37, 27]}}
 {"method": "assert.eq", "params": {"query": "sim.state", "path": "/gold", "value": 2206}}
 {"method": "ui.click", "params": {"path": "TilePaletteMenu/culture_and_religion"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteChildMenu: culture_and_religion/Temple Of Learning", "fields": ["enabled", "tooltip"]}, "path": "/widgets/0", "value": {"enabled": true, "tooltip": "Temple of Learning\n8×8 · 400 gold"}}}
 {"method": "ui.click", "params": {"path": "TilePaletteChildMenu: culture_and_religion/Temple Of Learning"}}
+{"method": "ui.toasts", "params": {"clear": true}}
+{"method": "input.click", "params": {"cell": [30, 24]}}
+{"method": "assert.eq", "params": {"query": "ui.toasts", "path": "/texts", "value": ["Temple of Learning must stand on its site, the marked ground."]}}
+{"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed", "value": []}}
+{"method": "ui.toasts", "params": {"clear": true}}
 {"method": "input.click", "params": {"cell": [34, 24]}}
+{"method": "assert.eq", "params": {"query": "ui.toasts", "path": "/count", "value": 0}}
+{"method": "assert.eq", "params": {"query": "world.list", "args": {"type": "unit", "name": "Bird"}, "path": "/items/1", "value": {"cell": [42, 26], "id": "unit:13:1394", "name": "Bird"}}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/cell", "value": [34, 24]}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/tile_variation", "value": "stage_0"}}
 {"method": "assert.eq", "params": {"query": "monuments.state", "path": "/placed/0/stage_under_way", "value": "gate"}}

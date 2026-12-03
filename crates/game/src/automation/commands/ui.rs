@@ -185,6 +185,13 @@ pub(super) const COMMANDS: &[CommandDef] = &[
         run: cmd_sounds,
     },
     CommandDef {
+        name: "ui.toasts",
+        help: "The toasts showing, oldest first: each one's text and the seconds it has left. A failed placement \
+               shows why in one (menu::refusals).",
+        params: &[ParamDef { name: "clear", kind: "bool", required: false, help: "Take them all away after reading them." }],
+        run: cmd_toasts,
+    },
+    CommandDef {
         name: "ui.layout_issues",
         help: "The widgets drawn last frame that fall outside their menu's content area or overlap a sibling, and their \
                count. For the retail screens: the developer windows have no content area.",
@@ -732,6 +739,25 @@ const LAYOUT_TOLERANCE: f32 = 1.0;
 
 // Widgets that hold other widgets: they're checked against their menu, not against siblings.
 const LAYOUT_CONTAINER_KINDS: &[&str] = &["menu_content", "window", "item_list"];
+
+fn cmd_toasts(context: &mut CommandContext, params: Value) -> CommandResult {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Params {
+        #[serde(default)]
+        clear: bool,
+    }
+
+    let params: Params = parse_params(params)?;
+    let ui_sys = context.engine.ui_system();
+    let toasts = ui_sys.toasts();
+    if params.clear {
+        ui_sys.clear_toasts();
+    }
+
+    let items: Vec<Value> = toasts.iter().map(|(text, time_left)| json!({ "text": text, "time_left": time_left })).collect();
+    done(json!({ "count": items.len(), "texts": toasts.iter().map(|(text, _)| text).collect::<Vec<_>>(), "items": items }))
+}
 
 fn cmd_sounds(_context: &mut CommandContext, params: Value) -> CommandResult {
     #[derive(Deserialize)]

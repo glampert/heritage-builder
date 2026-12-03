@@ -39,7 +39,7 @@ use crate::{
         sets::{PresetTiles, TileDef},
     },
     undo_redo::GameObjectSavedState,
-    unit::{Unit, UnitId, config::UnitConfigKey},
+    unit::{self, Unit, UnitId, config::UnitConfigKey},
 };
 
 // ----------------------------------------------
@@ -654,6 +654,8 @@ impl<'game> Spawner<'game> {
         building_tile_def: &'static TileDef,
     ) -> Result<&'game mut Building, TilePlacementErr> {
         self.check_tile_cost(building_tile_def).or_else(|missing| cost_error(building_tile_def, &missing))?;
+        // A bird in the way steps aside; a walker stays, and the placement fails.
+        unit::make_way_for_tile(self.context, building_base_cell, building_tile_def);
 
         let result =
             self.context.world_mut().try_spawn_building_with_tile_def(self.context, building_base_cell, building_tile_def);
@@ -755,6 +757,7 @@ impl<'game> Spawner<'game> {
         prop_tile_def: &'static TileDef,
     ) -> Result<&'game mut Prop, TilePlacementErr> {
         self.check_tile_cost(prop_tile_def).or_else(|missing| cost_error(prop_tile_def, &missing))?;
+        unit::make_way_for_tile(self.context, prop_base_cell, prop_tile_def);
 
         let result = self.context.world_mut().try_spawn_prop_with_tile_def(self.context, prop_base_cell, prop_tile_def);
 
@@ -863,6 +866,7 @@ impl<'game> Spawner<'game> {
     #[inline]
     fn try_place_tile_with_def(&self, target_cell: Cell, tile_def: &'static TileDef) -> Result<&mut Tile, TilePlacementErr> {
         self.check_tile_cost(tile_def).or_else(|missing| cost_error(tile_def, &missing))?;
+        unit::make_way_for_tile(self.context, target_cell, tile_def);
 
         let prev_tile_def = self.context.try_tile_from_layer(target_cell, tile_def.layer_kind()).map(|tile| tile.tile_def());
 

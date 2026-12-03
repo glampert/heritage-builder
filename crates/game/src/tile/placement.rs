@@ -87,11 +87,26 @@ pub enum TilePlacementErrReason {
     RequiresDyke,                    // A sluice gate away from every dyke.
     RequiresRocks,                   // A quarry away from every rock (docs/plans/monuments.md, Q9).
     RequiresWall, // A gatehouse not in a wall (between two pieces, on one or in a gap), a tower not on or beside one.
-    Obstruction(&'static TileDef), // Tile obstructing the placement.
+    RequiresOpenWater, // A dock, wharf or river stakes off open water (land, or a canal).
+    RequiresShore, // A dock or wharf on open water away from the shore.
+    Obstruction(&'static TileDef), // Tile obstructing the placement: a walker, a building, a prop, terrain.
     // Terrain height (docs/plans/terrain-height.md, §7):
     UnevenGround,       // A footprint on a ramp, or across levels.
     BesideHigherGround, // A building beside ground more than a level higher at its side (Q4).
     RaisedGround,       // Water, a canal, or a dock or wharf away from the ground at level 0.
+    // The player's placement paths' own checks (menu::TilePlacement::place_variation):
+    UnderFlood,                                  // Land under the flood takes nothing new (crate::floods).
+    CutsOffDocks,                                // River stakes cutting every dock off from the sea (Q13).
+    FieldOutOfReach,                             // A field beyond every farmstead's reach (crate::farms).
+    Monument(crate::monuments::MonumentRefusal), // A monument not offered, built already or off its site.
+}
+
+impl TilePlacementErrReason {
+    // The tile in the way, if that's what refused the placement.
+    #[inline]
+    pub fn obstruction(self) -> Option<&'static TileDef> {
+        if let Self::Obstruction(tile_def) = self { Some(tile_def) } else { None }
+    }
 }
 
 // ----------------------------------------------
@@ -138,6 +153,30 @@ pub fn is_near_rocks(objects: &TileMapLayer, footprint: common::coords::CellRang
             !footprint.contains(cell) && objects.try_tile(cell).is_some_and(|tile| tile.is(TileKind::Rocks))
         })
     })
+}
+
+// Whether a tile flies (the bird, a unit whose tile def is a `flying_object`): it flies over
+// whatever stands below it, so it never keeps a tile from being placed (unit::make_way_for_tile
+// moves it aside). Walkers do.
+#[inline]
+pub fn is_flyer(tile: &Tile) -> bool {
+    tile.is(TileKind::Unit) && tile.tile_def().flying_object
+}
+
+// What stands at `cell` in `layer` that a tile placed there would have to share it with: the first
+// tile of the cell's stack that doesn't fly (is_flyer).
+pub fn occupant(layer: &TileMapLayer, cell: Cell) -> Option<&'static TileDef> {
+    let head = layer.try_tile(cell)?;
+    if !is_flyer(head) {
+        return Some(head.tile_def());
+    }
+    let mut found = None;
+    layer.visit_next_tiles(head.next_index, |tile| {
+        if found.is_none() && !is_flyer(tile) {
+            found = Some(tile.tile_def());
+        }
+    });
+    found
 }
 
 pub mod internal {
@@ -254,10 +293,7 @@ pub mod internal {
                     if let Some(tile) = layers.get(TileMapLayerKind::Terrain).try_tile(cell)
                         && (!tile.path_kind().is_water() || water::is_canal_def(tile.tile_def()))
                     {
-                        return err!(
-                            Placement::RequiresProximity(PathNodeKind::Water),
-                            "Building must be placed on open water."
-                        );
+                        return err!(Placement::RequiresOpenWater, "Building must be placed on open water.");
                     }
                 }
 
@@ -280,10 +316,7 @@ pub mod internal {
                 });
 
                 if !is_near_land {
-                    return err!(
-                        Placement::RequiresProximity(PathNodeKind::Water),
-                        "Building must be placed near the water edge."
-                    );
+                    return err!(Placement::RequiresShore, "Building must be placed near the water edge.");
                 }
             } else {
                 let has_proximity_requirements = !tile_def_to_place.required_proximity.is_empty();

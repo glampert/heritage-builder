@@ -330,6 +330,23 @@ impl UiSystem {
         self.toasts.borrow_mut().push(text.into());
     }
 
+    // show_toast, unless a toast with the same text is showing: that one starts its time again and
+    // moves to the bottom, so a message given again and again (a click held) shows once.
+    #[inline]
+    pub fn show_toast_once(&self, text: impl Into<String>) {
+        self.toasts.borrow_mut().push_once(text.into());
+    }
+
+    // The toasts showing, oldest first: their text and the seconds each has left.
+    pub fn toasts(&self) -> Vec<(String, Seconds)> {
+        self.toasts.borrow().list()
+    }
+
+    // Takes every toast away at once (automation, between checks).
+    pub fn clear_toasts(&self) {
+        self.toasts.borrow_mut().clear();
+    }
+
     // How toasts look from now on, the ones showing included: e.g. a skin's caption panel.
     pub fn set_toast_look(&self, look: UiToastLook) {
         self.toasts.borrow_mut().set_look(look);
