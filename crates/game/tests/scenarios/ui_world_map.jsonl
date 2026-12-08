@@ -28,13 +28,17 @@
 {"method": "ui.click", "params": {"path": "Home/Campaign"}}
 {"method": "wait.until", "params": {"query": "session.state", "path": "/menus_mode", "op": "eq", "value": "InGame", "timeout_frames": 600}}
 {"method": "assert.eq", "params": {"query": "session.state", "path": "/campaign/mission_index", "value": 0}}
-# The mission's briefing opens first (MissionBriefing, after I-A); Begin goes to the city, whose island
-# already meets the mission's goal: the debrief opens, and Keep playing goes back to the city.
+# The mission's briefing opens first (MissionBriefing, after I-A); Begin goes to the city and its
+# first event's popup (Ok closes it); campaign.complete finishes it as its goals would: the debrief
+# opens, and Keep playing goes back to the city.
 # Its story sequence (I-A) plays before the briefing: skipped (ui_story.jsonl steps through it).
 {"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "StoryComic", "timeout_frames": 300}}
 {"method": "input.key", "params": {"key": "Escape"}}
 {"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionBriefing", "timeout_frames": 60}}
 {"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "EventPopup", "timeout_frames": 120}}
+{"method": "ui.click", "params": {"path": "EventPopup/Ok"}}
+{"method": "campaign.complete"}
 {"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionComplete", "timeout_frames": 300}}
 {"method": "ui.click", "params": {"path": "MissionComplete/panel/Keep playing"}}
 {"method": "finance.set", "params": {"balance": 3240}}

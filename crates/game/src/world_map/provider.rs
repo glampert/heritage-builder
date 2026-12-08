@@ -108,8 +108,8 @@ pub struct CourtRequest {
 }
 
 // The next mission's choice: "Next: The Southern Shore", "Choose Hội Thủy or Vân Cảng", and its sites.
-// Or, from WorldMapProvider::next_mission, the next mission without a choice: "Next: A Thriving
-// Town" and "Begin the mission", with no sites.
+// Or, from WorldMapProvider::next_mission, the next mission without a choice: "Next: Fish and
+// Clay" and "Begin the mission", with no sites.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NextMissionChoice {
     pub mission_index: usize, // The choice point.

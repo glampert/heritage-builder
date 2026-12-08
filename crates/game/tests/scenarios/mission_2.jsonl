@@ -1,0 +1,94 @@
+# Campaign I, mission 2, Fish and Clay (docs/plans/missions-1-5.md, Phase 3), played to victory
+# through the player's paths: the village and its storage yard's wood and bricks, a town of lots on
+# three streets with wells, farmsteads, a granary, a fishing wharf on the coast, a clay pit, a pottery
+# kiln, a market and the tax office, fast-forwarded until its goals are met (population 300, 1,500
+# gold, 15 houses at level 3) and the debrief opens. Its last goals.state line's months_elapsed is
+# the months it took, a guide for the balance. Its map is a map file, so it needs no sample saves.
+# From the repository root:
+#   cargo run -p HeritageBuilder --release -- --headless --script crates/game/tests/scenarios/mission_2.jsonl --default-configs --fresh-profile
+{"method": "time.fixed_dt", "params": {"dt": 0.016667}}
+{"method": "config.set", "params": {"path": "/display/event_popups", "value": false}}
+{"method": "ui.tree", "params": {"fields": ["path"]}}
+{"method": "session.start_mission", "params": {"campaign": "dragon_legacy", "mission": "fish_and_clay"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionBriefing", "timeout_frames": 300}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/name"}, "path": "/widgets/0/value", "value": "Fish and Clay"}}
+{"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "sim.pause"}
+
+# The map: the village's six huts and their twelve people, the yard's wood and bricks.
+{"method": "assert.eq", "params": {"query": "session.state", "path": "/map_size", "value": [80, 80]}}
+{"method": "assert.eq", "params": {"query": "world.stats", "path": "/population/total", "value": 12}}
+{"method": "assert.eq", "params": {"query": "world.stats", "path": "/city_stock", "value": {"Bricks": 8, "Wood": 8}}}
+{"method": "assert.eq", "params": {"query": "finance.state", "path": "/balance", "value": 1000}}
+
+# Food first: four fishing wharves on the coast by the village.
+{"method": "world.road", "params": {"from": [32, 54], "to": [28, 54]}}
+{"method": "world.road", "params": {"from": [28, 55], "to": [28, 58]}}
+{"method": "world.place", "params": {"tile": "fishing_wharf", "cell": [28, 59]}}
+{"method": "world.clear", "params": {"cell": [34, 57]}}
+{"method": "world.road", "params": {"from": [34, 55], "to": [34, 57]}}
+{"method": "world.place", "params": {"tile": "fishing_wharf", "cell": [34, 58]}}
+{"method": "world.clear", "params": {"cell": [31, 58]}}
+{"method": "world.road", "params": {"from": [31, 55], "to": [31, 58]}}
+{"method": "world.place", "params": {"tile": "fishing_wharf", "cell": [31, 59]}}
+{"method": "world.road", "params": {"from": [27, 54], "to": [24, 54]}}
+{"method": "world.road", "params": {"from": [24, 55], "to": [24, 59]}}
+{"method": "world.place", "params": {"tile": "fishing_wharf", "cell": [24, 60]}}
+# Four streets down from the village lane to a farm road that runs back to the river track.
+{"method": "world.road", "params": {"from": [46, 53], "to": [46, 32]}}
+{"method": "world.road", "params": {"from": [40, 53], "to": [40, 32]}}
+{"method": "world.road", "params": {"from": [34, 53], "to": [34, 32]}}
+{"method": "world.clear", "params": {"cell": [28, 34]}}
+{"method": "world.clear", "params": {"cell": [28, 43]}}
+{"method": "world.road", "params": {"from": [28, 53], "to": [28, 32]}}
+{"method": "world.road", "params": {"from": [28, 31], "to": [51, 31]}}
+# The granary, the tax office (from the yard's wood and bricks) a market at three streets' foot and one by the village.
+{"method": "world.place", "params": {"tile": "granary", "cell": [47, 28]}}
+{"method": "world.place", "params": {"tile": "tax_office", "cell": [49, 32]}}
+{"method": "world.place", "params": {"tile": "market", "cell": [41, 32]}}
+{"method": "world.place", "params": {"tile": "market", "cell": [35, 32]}}
+{"method": "world.place", "params": {"tile": "market", "cell": [47, 32]}}
+{"method": "world.place", "params": {"tile": "market", "cell": [49, 55]}}
+# Lots on both sides of the streets, wells between them.
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [47, 36], "to": [48, 50]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [44, 36], "to": [45, 53]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [41, 36], "to": [42, 53]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [38, 36], "to": [39, 53]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [35, 36], "to": [36, 53]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [32, 36], "to": [33, 53]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [29, 36], "to": [30, 53]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [26, 36], "to": [27, 53]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [43, 40]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [43, 49]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [37, 40]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [37, 49]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [31, 44]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [25, 44]}}
+# Rice: two farmsteads on the farm road, fields beyond it.
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [35, 29]}}
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [42, 29]}}
+{"method": "world.place_area", "params": {"tile": "rice_field", "from": [31, 24], "to": [46, 28]}}
+# Pottery: two clay pits on the river bank by the track and one on the shore, a storage yard and two pottery kilns on the farm road.
+{"method": "world.clear", "params": {"cell": [54, 33]}}
+{"method": "world.place", "params": {"tile": "clay_pit", "cell": [53, 33]}}
+{"method": "world.place", "params": {"tile": "clay_pit", "cell": [53, 35]}}
+{"method": "world.place", "params": {"tile": "clay_pit", "cell": [25, 58]}}
+{"method": "world.place", "params": {"tile": "storage_yard", "cell": [43, 32]}}
+{"method": "world.place", "params": {"tile": "pottery_kiln", "cell": [38, 32]}}
+{"method": "world.place", "params": {"tile": "pottery_kiln", "cell": [38, 34]}}
+{"method": "finance.state"}
+
+{"method": "time.fast_forward", "params": {"sim_secs": 7200, "resume": true, "stop_if_paused": true}}
+{"method": "assert.eq", "params": {"query": "dialog.current", "path": "/current", "value": "MissionComplete"}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/completed", "value": true}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/2/met", "value": true}}
+# The events told: the taxes, a wharf, clay, pottery, the tax office, the Finances page, the caravan.
+{"method": "assert.eq", "params": {"query": "missions.events", "path": "/events/6/fired", "value": true}}
+{"method": "assert.eq", "params": {"query": "missions.events", "path": "/events/0/fired", "value": true}}
+{"method": "goals.state"}
+{"method": "world.stats"}
+{"method": "finance.state"}
+{"method": "camera.teleport", "params": {"cell": [38, 44]}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/mission_2/town.png", "include_ui": false}}

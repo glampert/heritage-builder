@@ -6,6 +6,9 @@
 {"method": "time.fixed_dt", "params": {"dt": 0.016667}}
 
 # ---- Campaign I's third mission: goals the city hasn't met ----
+# Every tile offered (unlock_all), so the build palette's grids below show the hospital and the
+# rest: Campaign I offers only its missions' tiles up to this one.
+{"method": "cheats.set", "params": {"name": "unlock_all", "value": true}}
 {"method": "session.start_mission", "params": {"campaign": "dragon_legacy", "mission": 2}}
 {"method": "wait.frames", "params": {"frames": 5}}
 {"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}

@@ -361,7 +361,7 @@ fn test_next_mission_without_a_choice() {
     let next = provider(&profile, "dragon_legacy", Some(finished)).next_mission().expect("the next mission");
     assert_eq!(next.mission_index, 1);
     assert!(next.sites.is_empty() && next.open);
-    assert_eq!(next.title, "Next: A Thriving Town");
+    assert_eq!(next.title, "Next: Fish and Clay");
     assert_eq!(next.subtitle, "Begin the mission");
 
     let last = ActiveMission { campaign_id: index, mission_index: 2, completed: true };

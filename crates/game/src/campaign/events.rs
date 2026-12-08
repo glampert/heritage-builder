@@ -54,8 +54,12 @@ fn mission_events() -> Vec<MissionEventDef> {
 }
 
 // The events whose triggers hold now and that haven't fired, in the mission's order. None once the
-// mission is finished or lost.
+// mission is finished or lost, nor while its start waits for its map (the session in hand is the
+// one before it, whose log the switch empties).
 pub fn due(world: &World, tile_map: &TileMap, sim: &Simulation) -> Vec<MissionEventDef> {
+    if super::is_mission_start_pending() {
+        return Vec::new();
+    }
     let Some(active) = active_mission() else {
         return Vec::new();
     };

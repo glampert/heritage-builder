@@ -11,40 +11,80 @@
       ],
       "missions": [
         {
-          "name": "A Humble Beginning",
-          "description": "Establish your first settlement and grow its population.",
+          "id": "river_gift",
+          "name": "The River's Gift",
+          "description": "I-1: found Phù Sa on the empty flood plain: roads, house lots, wells, a market, rice from farmsteads. Can't be lost.",
           "stele_line": "mission.dragon_legacy.1.stele",
           "lead_in": "mission.dragon_legacy.1.lead_in",
           "briefing": "mission.dragon_legacy.1.briefing",
-          "briefing_new": ["mission.dragon_legacy.1.new.1", "mission.dragon_legacy.1.new.2"],
+          "briefing_new": ["mission.dragon_legacy.1.new.1", "mission.dragon_legacy.1.new.2", "mission.dragon_legacy.1.new.3"],
           "briefing_threats": "mission.dragon_legacy.1.threats",
-          "map": { "Map": { "map": "dragon_legacy/placeholder_1" } },
+          "map": { "Map": { "map": "dragon_legacy/river_gift" } },
           "city": { "id": "phu_sa", "name": "city.phu_sa", "position": [690, 120], "label": "above" },
           "calendar": { "start_year": 1, "start_month": 1 },
+          "finance": { "starting_gold": 1000 },
+          "risks": { "enabled": false },
+          "failure": { "debt": false, "legitimacy": false },
+          "faith": { "favour": false, "festivals": false },
+          "unlocks": ["dirt_road", "vacant_lot", "small_well", "market", "granary", "farmstead", "rice_field"],
           "requirements": {
             "goals": [
-              { "Population": { "min": 20 } }
+              { "Population": { "min": 150 } },
+              { "HousesAtLevel": { "level": 2, "count": 10 } }
             ]
-          }
+          },
+          "distinctions": [
+            { "id": "never_short_of_rice", "condition": { "NeverShortOf": { "good": "Rice" } }, "stele_line": "distinction.dragon_legacy.1.never_short_of_rice" },
+            { "id": "within_24_months", "condition": { "Within": { "months": 24 } }, "stele_line": "distinction.dragon_legacy.1.within_24_months" }
+          ],
+          "events": [
+            { "id": "landing", "when": "start", "message": "mission_event.dragon_legacy.1.landing", "target": { "cell": [43, 28] },
+              "popup": { "title": "mission_event.dragon_legacy.1.landing.title", "text": "mission_event.dragon_legacy.1.landing.text" } },
+            { "id": "lots", "when": { "built": "vacant_lot" }, "message": "mission_event.dragon_legacy.1.lots" },
+            { "id": "well", "when": { "built": "small_well" }, "message": "mission_event.dragon_legacy.1.well" },
+            { "id": "market", "when": { "built": "market" }, "message": "mission_event.dragon_legacy.1.market", "target": { "building": "market" } },
+            { "id": "farmstead", "when": { "built": "farmstead" }, "message": "mission_event.dragon_legacy.1.farmstead", "target": { "building": "farmstead" } },
+            { "id": "city_book", "when": { "population": 50 }, "message": "mission_event.dragon_legacy.1.city_book", "target": { "page": "population" } }
+          ]
         },
         {
-          "name": "A Thriving Town",
-          "description": "Put your citizens to work and build up your reserves.",
+          "id": "fish_and_clay",
+          "name": "Fish and Clay",
+          "description": "I-2: Bến Gốm at the river mouth: fishing wharves, clay pits, kilns, lumberyards and storage yards; taxes and the treasury. Lost to debt.",
           "stele_line": "mission.dragon_legacy.2.stele",
           "lead_in": "mission.dragon_legacy.2.lead_in",
           "briefing": "mission.dragon_legacy.2.briefing",
           "briefing_new": ["mission.dragon_legacy.2.new.1", "mission.dragon_legacy.2.new.2", "mission.dragon_legacy.2.new.3"],
           "briefing_threats": "mission.dragon_legacy.2.threats",
-          "map": { "Map": { "map": "dragon_legacy/placeholder_2" } },
+          "map": { "Map": { "map": "dragon_legacy/fish_and_clay" } },
           "city": { "id": "ben_gom", "name": "city.ben_gom", "position": [836, 170], "label": "right" },
           "calendar": { "start_year": 3, "start_month": 1 },
+          "finance": { "starting_gold": 1000 },
+          "risks": { "enabled": false },
+          "failure": { "legitimacy": false },
+          "faith": { "favour": false, "festivals": false },
+          "unlocks": ["fishing_wharf", "clay_pit", "lumberyard", "pottery_kiln", "brick_maker", "storage_yard", "tax_office"],
           "requirements": {
             "goals": [
-              { "Population": { "min": 50 } },
-              { "Employment": { "min_employed": 30 } },
-              { "Treasury": { "min_gold": 1000 } }
+              { "Population": { "min": 300 } },
+              { "Treasury": { "min_gold": 1500 } },
+              { "HousesAtLevel": { "level": 3, "count": 15 } }
             ]
-          }
+          },
+          "distinctions": [
+            { "id": "never_in_debt", "condition": "NoDebt", "stele_line": "distinction.dragon_legacy.2.never_in_debt" },
+            { "id": "twenty_houses", "condition": { "Goal": { "HousesAtLevel": { "level": 3, "count": 20 } } }, "stele_line": "distinction.dragon_legacy.2.twenty_houses" }
+          ],
+          "events": [
+            { "id": "taxes", "when": "start", "message": "mission_event.dragon_legacy.2.taxes", "target": { "building": "storage_yard" },
+              "popup": { "title": "mission_event.dragon_legacy.2.taxes.title", "text": "mission_event.dragon_legacy.2.taxes.text" } },
+            { "id": "wharf", "when": { "built": "fishing_wharf" }, "message": "mission_event.dragon_legacy.2.wharf", "target": { "building": "fishing_wharf" } },
+            { "id": "clay", "when": { "built": "clay_pit" }, "message": "mission_event.dragon_legacy.2.clay", "target": { "building": "clay_pit" } },
+            { "id": "pottery", "when": { "built": "pottery_kiln" }, "message": "mission_event.dragon_legacy.2.pottery", "target": { "building": "pottery_kiln" } },
+            { "id": "tax_office", "when": { "built": "tax_office" }, "message": "mission_event.dragon_legacy.2.tax_office", "target": { "building": "tax_office" } },
+            { "id": "finances", "when": { "month": 6 }, "message": "mission_event.dragon_legacy.2.finances", "target": { "page": "finances" } },
+            { "id": "caravan", "when": { "goal_met": 1 }, "message": "mission_event.dragon_legacy.2.caravan", "target": { "page": "finances" } }
+          ]
         },
         {
           "name": "Master of the Realm",

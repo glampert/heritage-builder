@@ -48,19 +48,19 @@
 {"method": "input.move", "params": {"park": true}}
 {"method": "wait.frames", "params": {"frames": 3}}
 {"method": "assert.eq", "params": {"query": "sim.state", "path": "/paused", "value": true}}
-# No step has run yet: its map already meets its goal, but it isn't finished before Begin.
+# No step has run yet: it isn't finished before Begin.
 {"method": "assert.eq", "params": {"query": "session.state", "path": "/campaign/completed", "value": false}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/kicker"}, "path": "/widgets/0/value", "value": "CAMPAIGN I · MISSION 1"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/name"}, "path": "/widgets/0/value", "value": "A Humble Beginning"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/name"}, "path": "/widgets/0/value", "value": "The River's Gift"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/place"}, "path": "/widgets/0/value", "value": "Phù Sa · Long Thái era, year 1"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/image", "kind": "canvas"}, "path": "/widgets/0/value/city", "value": "Phù Sa"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/caption"}, "path": "/widgets/0/value", "value": "The land around Phù Sa"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/new", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["Roads, houses and wells"], ["Rice fields and the granary"]]}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/threats", "kind": "rich_text"}, "path": "/widgets/0/value", "value": "Fire, in a village of thatch and timber."}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/new", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["Roads, houses and wells"], ["Rice fields and the granary"], ["The market"]]}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/threats", "kind": "rich_text"}, "path": "/widgets/0/value", "value": "Hunger, until the first harvest is in."}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/lead_in"}, "path": "/widgets/0/value", "value": "“The river had emptied the plain, and the court sent him to fill it.”"}}
 {"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/text_2"}, "path": "/widgets/0"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/goals", "kind": "table"}, "path": "/widgets/0/value/columns", "value": ["GOALS", "TARGET"]}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/goals", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["Population", "20"]]}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/goals", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["Population", "150"], ["Houses at level 2 or above", "10"]]}}
 {"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/Begin"}, "path": "/widgets/0"}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
 {"method": "screenshot", "params": {"path": "out/ui_intermission/briefing_dailong.png"}}
@@ -98,17 +98,25 @@
 {"method": "config.set", "params": {"path": "/display/ui_scale_percent", "value": 100}}
 {"method": "ui.realm", "params": {"realm": "auto"}}
 {"method": "wait.frames", "params": {"frames": 3}}
-# Begin: the briefing closes and the game goes on.
+# Begin: the briefing closes, the mission's first event opens its popup (it waited for the
+# briefing), and once it's closed the game goes on.
 {"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "EventPopup", "timeout_frames": 120}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "EventPopup/title"}, "path": "/widgets/0/value", "value": "The river landing"}}
+{"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "EventPopup/Show on map"}, "path": "/widgets/0"}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "ui.click", "params": {"path": "EventPopup/Ok"}}
 {"method": "assert.eq", "params": {"query": "sim.state", "path": "/paused", "value": false}}
 
-# ---- Finished at once: the debrief opens ----
+# ---- campaign.complete finishes it as its goals would: the debrief opens ----
+{"method": "campaign.complete"}
 {"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionComplete", "timeout_frames": 300}}
 {"method": "assert.eq", "params": {"query": "session.state", "path": "/campaign/completed", "value": true}}
 {"method": "input.move", "params": {"park": true}}
 {"method": "wait.frames", "params": {"frames": 3}}
-# The stele: the campaign's title, mission 1's line freshly carved, a row for each mission to come.
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/stele", "kind": "canvas"}, "path": "/widgets/0/value", "value": {"title": "The Deeds of the Governor of the South", "lines": ["In the first year, Khai Sơn raised Phù Sa from the empty flood plain."], "newest": "In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "rows_to_come": 2}}}
+# The stele: the campaign's title, mission 1's line freshly carved, its two distinctions' lines
+# (finished by command, early, it earned both), a row for each mission to come.
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/stele", "kind": "canvas"}, "path": "/widgets/0/value", "value": {"title": "The Deeds of the Governor of the South", "lines": ["In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "The granary at Phù Sa was never empty.", "Within two years, Phù Sa's lanes were full."], "newest": "In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "rows_to_come": 2}}}
 # intermission.state reads the same stele from the profile: by default the mission being played's
 # campaign, mission 1's line carved and freshly marked, two rows to come; newest by index; full,
 # every step carved at its first mission, the last line freshly marked.
@@ -118,14 +126,15 @@
 {"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy", "full": true}, "path": "/stele/rows_to_come", "value": 0}}
 {"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy", "full": true}, "path": "/stele/lines/2/newest", "value": true}}
 {"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy", "full": true}, "path": "/stele/lines/0/newest", "value": false}}
-# The panel: the heading, the goals (one: twenty residents, met), the stats and the note.
+# The panel: the heading, the goals (a hundred and fifty residents and ten houses at level 2, not
+# met: it was finished by command), the stats and the note.
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/kicker"}, "path": "/widgets/0/value", "value": "MISSION 1 COMPLETE"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/name"}, "path": "/widgets/0/value", "value": "A Humble Beginning"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/name"}, "path": "/widgets/0/value", "value": "The River's Gift"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/place"}, "path": "/widgets/0/value", "value": "Phù Sa · Long Thái era, year 1"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/goals", "kind": "table"}, "path": "/widgets/0/value/columns", "value": ["GOALS", "TARGET", "ACHIEVED"]}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/goals", "kind": "table"}, "path": "/widgets/0/value/rows/0/0", "value": "Population"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/goals", "kind": "table"}, "path": "/widgets/0/value/rows/0/1", "value": "20"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/goals", "kind": "table"}, "path": "/widgets/0/value/status", "value": ["done"]}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/goals", "kind": "table"}, "path": "/widgets/0/value/rows/0/1", "value": "150"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/goals", "kind": "table"}, "path": "/widgets/0/value/status", "value": ["pending", "pending"]}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/stats", "kind": "key_values"}, "path": "/widgets/0/value/2", "value": ["Years taken", "1"]}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/stats", "kind": "key_values"}, "path": "/widgets/0/value/0/0", "value": "Population"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/note/joins"}, "path": "/widgets/0/value", "value": "Phù Sa joins the world map as one of your cities."}}
@@ -191,7 +200,7 @@
 {"method": "assert.eq", "params": {"query": "dialog.current", "path": "/current", "value": "MissionBriefing"}}
 {"method": "assert.eq", "params": {"query": "dialog.list", "path": "/dialogs/MainGame", "value": false}}
 {"method": "assert.eq", "params": {"query": "sim.state", "path": "/paused", "value": true}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/name"}, "path": "/widgets/0/value", "value": "A Humble Beginning"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/name"}, "path": "/widgets/0/value", "value": "The River's Gift"}}
 {"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
 {"method": "assert.eq", "params": {"query": "dialog.list", "path": "/dialogs/MissionBriefing", "value": false}}
 {"method": "assert.eq", "params": {"query": "sim.state", "path": "/paused", "value": false}}
@@ -205,14 +214,14 @@
 {"method": "wait.frames", "params": {"frames": 3}}
 {"method": "assert.eq", "params": {"query": "dialog.current", "path": "/current", "value": "WorldMap"}}
 {"method": "assert.eq", "params": {"query": "dialog.list", "path": "/dialogs/MissionComplete", "value": false}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "WorldMap/choice", "kind": "choice_box"}, "path": "/widgets/0/value", "value": {"title": "Next: A Thriving Town", "subtitle": "Begin the mission", "mission": 1, "open": true}}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "WorldMap/choice", "kind": "choice_box"}, "path": "/widgets/0/value", "value": {"title": "Next: Fish and Clay", "subtitle": "Begin the mission", "mission": 1, "open": true}}}
 {"method": "assert.eq", "params": {"query": "world_map.state", "path": "/next_mission/choice", "value": false}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "WorldMap/choice/Begin the mission", "kind": "choice_option"}, "path": "/widgets/0/value", "value": {"mission": 1}}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
 {"method": "screenshot", "params": {"path": "out/ui_intermission/world_map_next.png"}}
 # Begin the mission asks first; Cancel keeps the city being played.
 {"method": "ui.click", "params": {"path": "WorldMap/choice/Begin the mission"}}
-{"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "Begin Mission Popup/Begin A Thriving Town?"}, "path": "/widgets/0"}}
+{"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "Begin Mission Popup/Begin Fish and Clay?"}, "path": "/widgets/0"}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
 {"method": "input.move", "params": {"park": true}}
 {"method": "wait.frames", "params": {"frames": 2}}
@@ -227,7 +236,7 @@
 {"method": "assert.eq", "params": {"query": "session.state", "path": "/campaign/completed", "value": false}}
 {"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionBriefing", "timeout_frames": 60}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/kicker"}, "path": "/widgets/0/value", "value": "CAMPAIGN I · MISSION 2"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/goals", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["Population", "50"], ["Workers employed", "30"], ["Treasury", "1,000"]]}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/goals", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["Population", "300"], ["Treasury", "1,500"], ["Houses at level 3 or above", "15"]]}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
 {"method": "input.move", "params": {"park": true}}
 {"method": "wait.frames", "params": {"frames": 2}}
@@ -240,9 +249,9 @@
 {"method": "input.move", "params": {"park": true}}
 {"method": "wait.frames", "params": {"frames": 3}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/kicker"}, "path": "/widgets/0/value", "value": "MISSION 2 COMPLETE"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/name"}, "path": "/widgets/0/value", "value": "A Thriving Town"}}
-# Finished by command, its debrief says what it met: the population, not the workers nor the gold.
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/goals", "kind": "table"}, "path": "/widgets/0/value/status", "value": ["done", "pending", "pending"]}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/name"}, "path": "/widgets/0/value", "value": "Fish and Clay"}}
+# Finished by command, its debrief says what it met: nothing yet (its village has twelve people).
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/goals", "kind": "table"}, "path": "/widgets/0/value/status", "value": ["pending", "pending", "pending"]}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/stele", "kind": "canvas"}, "path": "/widgets/0/value/rows_to_come", "value": 1}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
 {"method": "screenshot", "params": {"path": "out/ui_intermission/debrief_mission_2.png"}}
@@ -264,6 +273,8 @@
 # Its goals: a hundred residents (its town has 44: three large houses take 75 more) and 5,000 gold.
 {"method": "cheats.set", "params": {"name": "instant_construction", "value": true}}
 {"method": "cheats.set", "params": {"name": "ignore_tile_cost", "value": true}}
+# The houses aren't among the tiles the campaign offers by then: unlock_all lifts that.
+{"method": "cheats.set", "params": {"name": "unlock_all", "value": true}}
 {"method": "world.place", "params": {"tile": "house4", "cell": [20, 20]}}
 {"method": "world.place", "params": {"tile": "house4", "cell": [20, 30]}}
 {"method": "world.place", "params": {"tile": "house4", "cell": [20, 40]}}
@@ -286,17 +297,19 @@
 {"method": "assert.eq", "params": {"query": "profile.state", "path": "/profile/campaigns/2/id", "value": "temple_mountain"}}
 {"method": "assert.eq", "params": {"query": "profile.state", "path": "/profile/campaigns/2/reached", "value": true}}
 
-# ---- The campaign-complete screen: the stele carved in full, the closing line, the missions, the
-# stats and the note that Campaign II is open ----
+# ---- The campaign-complete screen: the stele carved in full (the missions' lines and the three
+# distinctions earned: both of mission 1's, mission 2's never in debt), the closing line, the
+# missions, the stats and the note that Campaign II is open ----
 {"method": "input.move", "params": {"park": true}}
 {"method": "wait.frames", "params": {"frames": 3}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/stele", "kind": "canvas"}, "path": "/widgets/0/value", "value": {"title": "The Deeds of the Governor of the South", "lines": ["In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "He drew fish from the sea and clay from the shore at Bến Gốm.", "In the valley of spirits, the villages of Thần Khê came to his shrines."], "newest": "In the valley of spirits, the villages of Thần Khê came to his shrines.", "rows_to_come": 0}}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/stele", "kind": "canvas"}, "path": "/widgets/0/value", "value": {"title": "The Deeds of the Governor of the South", "lines": ["In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "The granary at Phù Sa was never empty.", "Within two years, Phù Sa's lanes were full.", "He drew fish from the sea and clay from the shore at Bến Gốm.", "Bến Gốm's treasury never owed a coin.", "In the valley of spirits, the villages of Thần Khê came to his shrines."], "newest": "In the valley of spirits, the villages of Thần Khê came to his shrines.", "rows_to_come": 0}}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/kicker"}, "path": "/widgets/0/value", "value": "CAMPAIGN I COMPLETE"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/name"}, "path": "/widgets/0/value", "value": "The Dragon Legacy"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/closing"}, "path": "/widgets/0/value", "value": "“The dragon rose from the river, and the river remembered.”"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/missions", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["1", "A Humble Beginning"], ["2", "A Thriving Town"], ["3", "Master of the Realm"]]}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/missions", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["1", "The River's Gift"], ["2", "Fish and Clay"], ["3", "Master of the Realm"]]}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/stats", "kind": "key_values"}, "path": "/widgets/0/value/0", "value": ["Missions", "3 of 3"]}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/stats", "kind": "key_values"}, "path": "/widgets/0/value/1/0", "value": "Last city"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/stats", "kind": "key_values"}, "path": "/widgets/0/value/1", "value": ["Distinctions", "3 of 4"]}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/stats", "kind": "key_values"}, "path": "/widgets/0/value/2/0", "value": "Last city"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/note/next"}, "path": "/widgets/0/value", "value": "Campaign II comes next: The Temple Mountain, in Kambara. Coming soon."}}
 {"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/Return to the menu"}, "path": "/widgets/0"}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}

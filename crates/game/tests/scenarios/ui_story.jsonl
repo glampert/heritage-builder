@@ -283,8 +283,12 @@
 {"method": "wait.frames", "params": {"frames": 3}}
 {"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/Return to the menu"}, "path": "/widgets/0"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/Watch the epilogue"}, "path": "/widgets", "value": []}}
-# (dialog.open closed the briefing under it: once it closes, the simulation steps and the mission, whose goals the map meets, is finished.)
+# (dialog.open closed the briefing under it: once it closes, the mission's first event's popup
+# opens; Ok closes it, and campaign.complete finishes the mission as its goals would.)
 {"method": "dialog.close"}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "EventPopup", "timeout_frames": 120}}
+{"method": "ui.click", "params": {"path": "EventPopup/Ok"}}
+{"method": "campaign.complete"}
 {"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionComplete", "timeout_frames": 300}}
 
 # Starting the mission again doesn't play I-A again: its briefing opens at once.
@@ -293,6 +297,9 @@
 {"method": "assert.eq", "params": {"query": "dialog.list", "path": "/dialogs/StoryComic", "value": false}}
 # A save of the mission under way loads without the sequence or the briefing.
 {"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "EventPopup", "timeout_frames": 120}}
+{"method": "ui.click", "params": {"path": "EventPopup/Ok"}}
+{"method": "campaign.complete"}
 {"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionComplete", "timeout_frames": 300}}
 {"method": "ui.click", "params": {"path": "MissionComplete/panel/Keep playing"}}
 {"method": "wait.frames", "params": {"frames": 2}}

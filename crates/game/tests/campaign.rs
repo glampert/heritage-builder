@@ -1100,6 +1100,11 @@ fn test_mission_events_fire_once() {
         let due = |env: &TestEnvironment| -> Vec<String> {
             campaign::events::due(&env.world, &env.tile_map, &env.sim).into_iter().map(|event| event.id).collect()
         };
+        // Nothing fires while the mission's start waits for its map (the session in hand is the one
+        // before it, whose log the switch empties); its map's load takes the start.
+        assert!(campaign::is_mission_start_pending());
+        assert!(due(&env).is_empty());
+        assert!(campaign::take_mission_start());
         assert_eq!(due(&env), ["hello", "well"]);
 
         campaign::events::mark_fired("hello");

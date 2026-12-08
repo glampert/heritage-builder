@@ -28,7 +28,7 @@
 {"method": "ui.click", "params": {"path": "Screens"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Screens/Realm"}, "path": "/widgets/0/value", "value": "auto"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Screens/Campaign"}, "path": "/widgets/0/value", "value": "dragon_legacy"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Screens/Mission"}, "path": "/widgets/0/value", "value": "1 · A Humble Beginning"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Screens/Mission"}, "path": "/widgets/0/value", "value": "1 · The River's Gift"}}
 {"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "Screens/Mission briefing"}, "path": "/widgets/0"}}
 {"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "Screens/Debrief"}, "path": "/widgets/0"}}
 {"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "Screens/Campaign complete"}, "path": "/widgets/0"}}

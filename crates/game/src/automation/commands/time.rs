@@ -46,6 +46,13 @@ pub(super) const COMMANDS: &[CommandDef] = &[
                 required: false,
                 help: "Resume a paused simulation first. Default false.",
             },
+            ParamDef {
+                name: "stop_if_paused",
+                kind: "bool",
+                required: false,
+                help: "End the run, as a success, if the simulation pauses on the way (a debrief opening once a \
+                       mission's goals are met); the result says `paused`. Default false: a pause is an error.",
+            },
         ],
         run: cmd_fast_forward,
     },
@@ -133,6 +140,8 @@ fn cmd_fast_forward(context: &mut CommandContext, params: Value) -> CommandResul
         step: Option<Seconds>,
         #[serde(default)]
         resume: bool,
+        #[serde(default)]
+        stop_if_paused: bool,
     }
 
     let params: Params = parse_params(params)?;
@@ -164,9 +173,23 @@ fn cmd_fast_forward(context: &mut CommandContext, params: Value) -> CommandResul
     let start_sim_time = context.session.sim().elapsed_secs();
     let start_frame = context.frame();
     let mut steps_done = 0;
+    let stop_if_paused = params.stop_if_paused;
+    let result = move |context: &CommandContext, steps_done: u64, paused: bool| {
+        let sim_time = context.session.sim().elapsed_secs();
+        json!({
+            "sim_secs": sim_time - start_sim_time,
+            "sim_time": sim_time,
+            "steps": steps_done,
+            "frames": context.frame() - start_frame + 1,
+            "paused": paused,
+        })
+    };
 
     pending(move |context| {
         if context.session.sim().is_paused() {
+            if stop_if_paused {
+                return Some(Ok(result(context, steps_done, true)));
+            }
             return Some(Err(CommandError::failed(format!(
                 "The simulation was paused after {steps_done} of {total_steps} steps."
             ))));
@@ -178,15 +201,7 @@ fn cmd_fast_forward(context: &mut CommandContext, params: Value) -> CommandResul
         }
         steps_done += steps;
 
-        (steps_done == total_steps).then(|| {
-            let sim_time = context.session.sim().elapsed_secs();
-            Ok(json!({
-                "sim_secs": sim_time - start_sim_time,
-                "sim_time": sim_time,
-                "steps": total_steps,
-                "frames": context.frame() - start_frame + 1,
-            }))
-        })
+        (steps_done == total_steps).then(|| Ok(result(context, steps_done, false)))
     })
 }
 

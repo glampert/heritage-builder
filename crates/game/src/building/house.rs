@@ -666,14 +666,12 @@ impl HouseBuilding {
 
         // Shop for resources needed for this level.
         let current_level_shopping_list = &self.upgrade_state.curr_level_config.unwrap().resources_required;
+        self.shop_items(market, current_level_shopping_list);
 
-        const ALL_OR_NOTHING: bool = false;
-        self.shop_items(market, current_level_shopping_list, ALL_OR_NOTHING);
-
-        // And if we have space to upgrade, shop for resources needed for the next
-        // level, so we can advance. But only take any if we have the whole
-        // shopping list. No point in shopping partially since we wouldn't be
-        // able to upgrade and would wasted those resources.
+        // And if we have space to upgrade, shop for resources needed for the next level, so we
+        // can advance: whatever the market has of them, a visit at a time. A market's runner
+        // brings one good a trip, so one that holds all of a level's goods at once is rare
+        // (docs/plans/missions-1-5.md, Phase 3); what a house buys early waits in its stock.
         if self.is_upgrade_available(context) {
             let mut next_level_shopping_list = ResourceKinds::none();
 
@@ -685,31 +683,11 @@ impl HouseBuilding {
                 }
             }
 
-            // Only succeed if we can shop all required items.
-            const ALL_OR_NOTHING: bool = true;
-            self.shop_items(market, &next_level_shopping_list, ALL_OR_NOTHING);
+            self.shop_items(market, &next_level_shopping_list);
         }
     }
 
-    fn shop_items(&mut self, market: &mut Building, shopping_list: &ResourceKinds, all_or_nothing: bool) {
-        if all_or_nothing {
-            for wanted_resources in shopping_list.iter() {
-                let mut has_any = false;
-
-                for single_resource in wanted_resources.iter() {
-                    if market.available_resources(single_resource) != 0 {
-                        has_any = true;
-                        break;
-                    }
-                }
-
-                // If any resource is unavailable we take nothing.
-                if !has_any {
-                    return;
-                }
-            }
-        }
-
+    fn shop_items(&mut self, market: &mut Building, shopping_list: &ResourceKinds) {
         // Buy up to our remaining capacity (capped per visit). For OR-groups we
         // stock only a single member so we don't over-stock the whole group:
         // prefer topping up a member we already hold, otherwise pick the first
