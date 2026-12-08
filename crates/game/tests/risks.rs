@@ -20,7 +20,7 @@ use game::{
     campaign::config::MissionRisksDef,
     cheats,
     config::{GameConfigs, RiskConfigs},
-    debug::{game_object_debug::GameObjectDebugVarRef, preset_maps},
+    debug::game_object_debug::GameObjectDebugVarRef,
     menu::{PlaceOrClearResult, TilePlacement},
     sim::{SimCmdQueue, SimContextMut, resources::ResourceKind, risks::CityRisks},
     tile::{
@@ -880,7 +880,7 @@ fn test_a_burnt_yard_loses_its_goods_at_once() {
 // A market's runner on its way to a granary that collapses comes back empty.
 fn test_a_runner_comes_back_empty_from_a_collapsed_granary() {
     const TICK: Seconds = 1.0;
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_MARKET_1_GRANARY);
+    let mut env = TestEnvironment::with_map("debug/market_granary");
     let market = test_utils::find_building_id(&env, BuildingKind::Market);
     let granary = test_utils::find_building_id(&env, BuildingKind::Granary);
 

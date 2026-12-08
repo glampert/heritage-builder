@@ -417,8 +417,8 @@ impl GameLoop {
     }
 
     #[inline]
-    pub fn load_preset_map(&mut self, preset_number: usize) {
-        self.session_cmd_queue.push_load_preset_map(preset_number);
+    pub fn load_map(&mut self, map: &str) {
+        self.session_cmd_queue.push_load_map(map);
     }
 
     #[inline]

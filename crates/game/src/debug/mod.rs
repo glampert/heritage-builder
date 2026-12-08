@@ -30,7 +30,6 @@ use crate::{
 pub mod game_object_debug;
 pub mod log_viewer;
 pub mod popups;
-pub mod preset_maps;
 pub mod utils;
 
 mod building;

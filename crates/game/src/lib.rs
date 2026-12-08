@@ -22,6 +22,7 @@ pub mod floods;
 pub mod inspect;
 pub mod labour;
 pub mod launch;
+pub mod map;
 pub mod menu;
 pub mod messages;
 pub mod monuments;

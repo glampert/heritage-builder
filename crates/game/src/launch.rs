@@ -3,11 +3,14 @@
 
 use std::{path::PathBuf, sync::OnceLock};
 
-use engine::cli::{self, CliOption, CommandLine};
+use engine::{
+    cli::{self, CliOption, CommandLine},
+    file_sys,
+};
 
 use crate::{
     config::{GameConfigs, LoadMapSetting},
-    debug::preset_maps,
+    map,
     tile::sets::TERRAIN_LAND_CATEGORY,
 };
 
@@ -19,8 +22,8 @@ pub const GAME_CLI_OPTIONS: &[CliOption] = &[
     },
     CliOption {
         name: "map",
-        value_name: Some("preset:N|empty:WxH"),
-        help: "Start in-game on a debug preset map or on an empty map of WxH cells.",
+        value_name: Some("MAP|empty:WxH"),
+        help: "Start in-game on a map file (its id under assets/maps: debug/hamlet) or on an empty map of WxH cells.",
     },
     CliOption { name: "load-save", value_name: Some("NAME"), help: "Start in-game by loading saves/NAME.json." },
     CliOption {
@@ -149,18 +152,6 @@ impl LaunchOptions {
 }
 
 fn parse_map(value: &str, configs: &GameConfigs) -> Result<LoadMapSetting, String> {
-    if let Some(number) = value.strip_prefix("preset:") {
-        let preset_count = preset_maps::preset_tile_maps_list().len();
-
-        let preset_number = number
-            .parse::<usize>()
-            .ok()
-            .filter(|preset_number| *preset_number < preset_count)
-            .ok_or_else(|| format!("Expected a preset number from 0 to {}, got '{number}'.", preset_count - 1))?;
-
-        return Ok(LoadMapSetting::Preset { preset_number });
-    }
-
     if let Some(size) = value.strip_prefix("empty:") {
         let size_in_cells = cli::parse_size(size)?;
 
@@ -175,7 +166,12 @@ fn parse_map(value: &str, configs: &GameConfigs) -> Result<LoadMapSetting, Strin
         return Ok(LoadMapSetting::EmptyMap { size_in_cells, terrain_tile_category, terrain_tile_name });
     }
 
-    Err(format!("Expected preset:N or empty:WxH, got '{value}'."))
+    // A map file, by its id.
+    let id = value.trim_end_matches(".json");
+    if !id.is_empty() && file_sys::exists(map::MapFile::file_path(id)) {
+        return Ok(LoadMapSetting::Map { map: id.to_string() });
+    }
+    Err(format!("Expected a map's id under assets/maps (such as debug/hamlet) or empty:WxH, got '{value}'."))
 }
 
 // ----------------------------------------------

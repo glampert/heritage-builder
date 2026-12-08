@@ -19,11 +19,11 @@ All three run the same commands with the same JSON parameters and results.
 
 **Local tests always run headless** (`--headless`): no window on the person's desktop. hb-ctl and MCP do it by default; add it yourself when you run the game binary or `cargo run`, for scripts, replays and screenshots alike. Open a window only when the person asks to watch or the check needs one. CI is the exception: its runs keep the window (under Xvfb), so leave `--headless` out of `.github/workflows/ci.yml`.
 
-- MCP: `game_launch` with `args`, e.g. `["--map", "preset:2", "--fixed-dt", "0.016667"]`. It builds the game first (slow the first time). `game_connect` attaches to one already running with `--automation`.
-- Bash: `cargo run -q -p hb-ctl -- launch --map preset:2 --fixed-dt 0.016667`. It prints the pid, port and log file (`logs/game-<pid>.log`).
+- MCP: `game_launch` with `args`, e.g. `["--map", "debug/hamlet", "--fixed-dt", "0.016667"]`. It builds the game first (slow the first time). `game_connect` attaches to one already running with `--automation`.
+- Bash: `cargo run -q -p hb-ctl -- launch --map debug/hamlet --fixed-dt 0.016667`. It prints the pid, port and log file (`logs/game-<pid>.log`).
 - Both start the game headless: no window and no sound, so look at it with `screenshot`. Pass `window: true` (MCP) or `--window` (hb-ctl) to open a window, e.g. for the person to watch. A headless game runs until it's told to `quit`.
-- Start options: `--map preset:N` (debug presets, 9x9 to 15x15; `session.list_presets`), `--map empty:WxH`, `--load-save NAME`, `--seed N`, `--fixed-dt SECONDS`, `--window-size WxH`, `--fresh-profile` (an empty player profile; the run neither reads nor writes `saves/user/profile.json`, which a live game otherwise does). `--render-api Wgpu` (or `OpenGl`) picks the renderer without editing `configs.json`.
-- In a running game: `session.new_map size=[16,16]`, `session.load_preset preset=2`, `session.load_save name=...`.
+- Start options: `--map NAME` (a map file under `assets/maps`: the debug maps, `debug/hamlet` and others, 9x9 to 15x15; `session.maps`), `--map empty:WxH`, `--load-save NAME`, `--seed N`, `--fixed-dt SECONDS`, `--window-size WxH`, `--fresh-profile` (an empty player profile; the run neither reads nor writes `saves/user/profile.json`, which a live game otherwise does). `--render-api Wgpu` (or `OpenGl`) picks the renderer without editing `configs.json`.
+- In a running game: `session.new_map size=[16,16]`, `session.load_map map=debug/hamlet`, `session.load_save name=...`.
 
 ## Act and look
 
@@ -65,7 +65,7 @@ cargo run -p HeritageBuilder -- --headless --fresh-profile --script crates/game/
 ## Gotchas
 
 - At the home menu, map commands fail with `NotInGame`. Load a map first.
-- The preset maps have roads on many cells; check with `tile.at` before placing.
+- The debug maps have roads on many cells; check with `tile.at` before placing.
 - `world.place` takes the first cell (lowest x and y) of a multi-cell building.
 - Without `--fixed-dt`, frames advance in real time and runs aren't repeatable.
 - Quit games you started (`quit`, or `hb-ctl quit`): a headless one has no window to close and runs until then (or Ctrl+C on its pid). A game launched through MCP quits when the MCP client disconnects.

@@ -76,6 +76,14 @@ pub(super) const COMMANDS: &[CommandDef] = &[
         }],
         run: cmd_campaign_fail,
     },
+    CommandDef {
+        name: "campaign.complete",
+        help: "Finishes the campaign mission being played now as if its goals were met: its debrief \
+               (MissionComplete) opens and the profile records it, with the distinctions that hold now. Fails \
+               outside a mission, and for one finished or lost. Reports goals.state.",
+        params: &[],
+        run: cmd_campaign_complete,
+    },
 ];
 
 fn cmd_state(context: &mut CommandContext, _params: Value) -> CommandResult {
@@ -142,6 +150,19 @@ fn cmd_campaign_fail(context: &mut CommandContext, params: Value) -> CommandResu
     sim.ratings_mut().set_failure(Some(reason));
     sim.pause();
     campaign::request_failure_screen();
+    cmd_goals_state(context, Value::Null)
+}
+
+fn cmd_campaign_complete(context: &mut CommandContext, _params: Value) -> CommandResult {
+    context.require_map()?;
+    if campaign::active_mission().is_none() {
+        return Err(CommandError::invalid_params("No campaign mission is being played."));
+    }
+    let delta_time_secs = context.engine.frame_clock().delta_time();
+    let finished = context.session.with_sim_context(delta_time_secs, |sim_context| campaign::complete_now(sim_context));
+    if !finished {
+        return Err(CommandError::invalid_params("The mission is finished or lost already."));
+    }
     cmd_goals_state(context, Value::Null)
 }
 

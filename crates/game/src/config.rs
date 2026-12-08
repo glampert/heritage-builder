@@ -66,8 +66,9 @@ pub enum LoadMapSetting {
         terrain_tile_category: String,
         terrain_tile_name: String,
     },
-    Preset {
-        preset_number: usize,
+    // A map file (crate::map) by its id under assets/maps: "debug/hamlet".
+    Map {
+        map: String,
     },
     SaveGame {
         save_file: PathBuf,

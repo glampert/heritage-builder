@@ -89,7 +89,7 @@
 {"method": "wait.frames", "params": {"frames": 3}}
 
 # ---- In-game HUD, palette, inspector and dialogs (paused, so units hold still) ----
-{"method": "session.load_preset", "params": {"preset": 2}}
+{"method": "session.load_map", "params": {"map": "debug/hamlet"}}
 {"method": "sim.pause"}
 {"method": "input.move", "params": {"park": true}}
 {"method": "wait.frames", "params": {"frames": 3}}
@@ -191,7 +191,7 @@
 {"method": "assert.image", "params": {"golden": "ingame_campaign_complete.png", "path": "out/ui_snapshot/ingame_campaign_complete.png"}}
 {"method": "dialog.close"}
 # The story comic and the briefing, a campaign mission's only: a hidden test campaign's first
-# mission (on this preset map), its sequence before it, then the preset again for the developer editor.
+# mission (on this debug map), its sequence before it, then the map again for the developer editor.
 {"method": "profile.set", "params": {"reached": ["dragon_legacy", "test_choices"]}}
 {"method": "session.start_mission", "params": {"campaign": "test_choices", "mission": 0}}
 # Its story sequence plays first, in the comic viewer (StoryComic); Escape skips it.
@@ -208,7 +208,7 @@
 {"method": "ui.tree", "params": {"fields": ["path", "kind", "enabled", "value"]}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
 {"method": "assert.image", "params": {"golden": "ingame_mission_briefing.png", "path": "out/ui_snapshot/ingame_mission_briefing.png"}}
-{"method": "session.load_preset", "params": {"preset": 2}}
+{"method": "session.load_map", "params": {"map": "debug/hamlet"}}
 {"method": "wait.frames", "params": {"frames": 3}}
 
 # ---- Developer editor: palette, menu bar, minimap debug, tile inspector, debug windows ----

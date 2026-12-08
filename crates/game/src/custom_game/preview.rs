@@ -2,7 +2,7 @@
 // isn't loaded, drawn in the world's isometric projection (a diamond, north up and to the right) on
 // the sea, with its roads and buildings painted over it cell by cell, in a realm's minimap style.
 //
-// A blank map's grid is one terrain, and a preset's comes from its layout (preset_maps::preset_layout).
+// A blank map's grid is one terrain, and a map file's comes from its grids (crate::map).
 // A save's map would need the save's tile map read, which for the sample saves (up to 50 MB of JSON)
 // takes seconds: the dialog shows the realm's emblem for those instead.
 // TODO(realm-ui): preview a save's map, e.g. from a small preview image written beside the save, or
@@ -12,8 +12,8 @@ use common::Size;
 use minimap_bake::{Cover, Grid, Scratch, Terrain};
 
 use crate::{
-    debug::preset_maps::{self, PresetGround},
-    tile::{minimap::style::MinimapStyle, sets::PresetTiles},
+    map::MapFile,
+    tile::{TileKind, minimap::style::MinimapStyle, sets::PresetTiles},
 };
 
 // The preview image's size in pixels at the mockup's shape (its well is 470 × 330 points). The
@@ -69,28 +69,37 @@ impl PreviewGrid {
         Self::new(Size::new(width, height), ground)
     }
 
-    // A preset map, from its layout; None if there's no such preset. `style` colours its buildings.
-    pub fn preset(preset_number: usize, style: &MinimapStyle) -> Option<Self> {
-        let layout = preset_maps::preset_layout(preset_number)?;
-        let mut grid = Self::new(layout.size, Terrain::Land);
-        for (index, ground) in layout.ground.iter().enumerate() {
-            match ground {
-                PresetGround::Land => {}
-                PresetGround::Road => grid.roads[index] = true,
-                PresetGround::VacantLot => grid.terrain[index] = Terrain::VacantLot,
-            }
+    // A map file's map, from its grids; None if it doesn't resolve. `style` colours its buildings.
+    pub fn map_file(map: &MapFile, style: &MinimapStyle) -> Option<Self> {
+        let resolved = map.resolve().ok()?;
+        let mut grid = Self::new(resolved.size, Terrain::None);
+        for placed in &resolved.terrain {
+            let Some(index) = grid.index(placed.cell.x, placed.cell.y) else { continue };
+            let path_kind = placed.tile_def.path_kind;
+            grid.terrain[index] = if path_kind.is_water() {
+                Terrain::Water
+            } else if path_kind.is_vacant_lot() {
+                Terrain::VacantLot
+            } else {
+                Terrain::Land
+            };
+            grid.roads[index] = path_kind.is_road() && !path_kind.is_water();
         }
-        for tree in layout.trees {
-            if let Some(index) = grid.index(tree.x, tree.y) {
-                grid.cover[index] = Cover::Vegetation;
-            }
-        }
-        for (base_cell, tile_def) in layout.buildings {
-            let color = style.sector_colors.color(tile_def.sector);
-            for cell in &tile_def.cell_range(base_cell) {
-                if let Some(index) = grid.index(cell.x, cell.y) {
-                    grid.cover[index] = Cover::Building;
-                    grid.buildings[index] = Some([color.r, color.g, color.b]);
+        for placed in &resolved.objects {
+            let tile_def = placed.tile_def;
+            if tile_def.is(TileKind::Building) {
+                let color = style.sector_colors.color(tile_def.sector);
+                for cell in &tile_def.cell_range(placed.cell) {
+                    if let Some(index) = grid.index(cell.x, cell.y) {
+                        grid.cover[index] = Cover::Building;
+                        grid.buildings[index] = Some([color.r, color.g, color.b]);
+                    }
+                }
+            } else if let Some(index) = grid.index(placed.cell.x, placed.cell.y) {
+                if tile_def.is(TileKind::Vegetation) {
+                    grid.cover[index] = Cover::Vegetation;
+                } else if tile_def.is(TileKind::Rocks) {
+                    grid.cover[index] = Cover::Rocks;
                 }
             }
         }

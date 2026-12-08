@@ -28,7 +28,7 @@ Commands:
   launch [--release] [--no-build] [--window] [--no-capture] [--wait SECS] [GAME_ARGS...]
                             Build the game, start it with --automation=0 and wait until it
                             answers. Prints its pid, port and log file. GAME_ARGS go to the game,
-                            e.g. --map preset:2 --fixed-dt 0.016667. The game runs headless (no
+                            e.g. --map debug/hamlet --fixed-dt 0.016667. The game runs headless (no
                             window, no sound; see screenshots instead) unless --window is given, and
                             runs until `quit` (or Ctrl+C on its pid). It ignores the real mouse and
                             keyboard (--capture-input) unless --no-capture is given.

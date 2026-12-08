@@ -175,7 +175,7 @@ impl McpServer<'_> {
             json!({
                 "name": "game_launch",
                 "description": "Build and start the game with its automation server, and connect to it. Takes a while on the \
-                                first build. Game arguments, e.g. [\"--map\", \"preset:2\", \"--fixed-dt\", \"0.016667\"], \
+                                first build. Game arguments, e.g. [\"--map\", \"debug/hamlet\", \"--fixed-dt\", \"0.016667\"], \
                                 start it on a map with a fixed time step. It runs headless (no window, no sound: look at it \
                                 with screenshot) unless window is true.",
                 "inputSchema": {

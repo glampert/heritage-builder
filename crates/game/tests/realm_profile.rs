@@ -13,7 +13,6 @@ use game::{
             assign_campaign_ids,
         },
     },
-    debug::preset_maps,
     profile::{self, CampaignRecord, ChoiceRecord, PROFILE_VERSION, Profile},
     realm::{self, Realm, UiRealm, UiRealmInputs, UiRealmSource, choose_ui_realm},
     tile::minimap::style,
@@ -55,14 +54,14 @@ fn main() {
     ]);
 }
 
-const TEST_PRESET: usize = preset_maps::PRESET_1_FARM_1_GRANARY_1_HOUSE_2_WELLS_1_MARKET;
+const TEST_MAP: &str = "debug/hamlet";
 
 fn mission(name: &str) -> MissionDef {
     MissionDef {
         id: String::new(),
         name: name.into(),
         description: String::new(),
-        map: MissionMap::Preset { preset_number: TEST_PRESET },
+        map: MissionMap::Map { map: TEST_MAP.into() },
         requirements: MissionRequirements::default(),
         calendar: None,
         finance: None,

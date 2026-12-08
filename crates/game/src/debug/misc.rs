@@ -229,7 +229,7 @@ impl CampaignConfigs {
 
         match &mission.map {
             MissionMap::SaveGame { save_file } => ui::text(ui_sys, format_small!("Map: save game '{save_file}'")),
-            MissionMap::Preset { preset_number } => ui::text(ui_sys, format_small!("Map: preset #{preset_number}")),
+            MissionMap::Map { map } => ui::text(ui_sys, format_small!("Map: {map}")),
         }
 
         if mission.requirements.goals.is_empty() {

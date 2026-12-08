@@ -5,7 +5,7 @@
 //
 // Each line holds one command, in any of the console's forms (see text.rs). JSON objects are
 // the usual form in files:
-//   {"method": "session.load_preset", "params": {"preset": 1}}
+//   {"method": "session.load_map", "params": {"map": "debug/farm_granary"}}
 // Blank lines and lines starting with # are skipped.
 //
 // Results go straight to stdout, not through engine::log: they are the run's machine-readable
@@ -218,7 +218,7 @@ mod tests {
     fn test_parse_script() {
         let source = r#"
 # Comment
-{"method": "session.load_preset", "params": {"preset": 1}}
+{"method": "session.load_map", "params": {"map": "debug/farm_granary"}}
 
    wait.frames frames=2
 ping
@@ -226,8 +226,8 @@ ping
 
         let lines = parse_script(source).unwrap_or_else(|_| panic!("Expected the script to parse."));
         let summary: Vec<(usize, &str)> = lines.iter().map(|line| (line.number, line.name.as_str())).collect();
-        assert_eq!(summary, [(3, "session.load_preset"), (5, "wait.frames"), (6, "ping")]);
-        assert_eq!(lines[0].params, json!({"preset": 1}));
+        assert_eq!(summary, [(3, "session.load_map"), (5, "wait.frames"), (6, "ping")]);
+        assert_eq!(lines[0].params, json!({"map": "debug/farm_granary"}));
         assert_eq!(lines[1].params, json!({"frames": 2}));
     }
 

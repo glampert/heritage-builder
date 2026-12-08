@@ -625,7 +625,7 @@ fn load_mission_map(map: &MissionMap) {
     let game_loop = crate::GameLoop::get_mut();
     match map {
         MissionMap::SaveGame { save_file } => game_loop.load_save_game(PathRef::from_str(save_file)),
-        MissionMap::Preset { preset_number } => game_loop.load_preset_map(*preset_number),
+        MissionMap::Map { map } => game_loop.load_map(map),
     }
 }
 

@@ -22,7 +22,7 @@ use crate::{
     cheats,
     config::{GameConfigs, LoadMapSetting},
     custom_game::{self, ActiveCustomGame, CustomGameSettings},
-    debug::{DevEditorMenus, preset_maps},
+    debug::DevEditorMenus,
     launch::{self, LaunchOptions},
     menu::{GameMenusInputArgs, GameMenusMode, GameMenusSystem, home::HomeMenus, in_game::InGameMenus},
     profile,
@@ -55,7 +55,7 @@ enum GameSessionCmd {
     QuitToMainMenu,
     ToggleMenusMode,
     Reset { reset_map_with_tile_def: Option<&'static TileDef>, new_map_size: Option<Size> },
-    LoadPreset { preset_number: usize },
+    LoadMap { map: String },
     StartCustomGame { settings: Box<CustomGameSettings> },
     LoadSaveGame { save_file: PathBuf },
     SaveGame { save_file: PathBuf, autosave: bool },
@@ -145,8 +145,9 @@ impl GameSessionCmdQueue {
         self.queue.push_back(GameSessionCmd::Reset { reset_map_with_tile_def, new_map_size });
     }
 
-    pub fn push_load_preset_map(&mut self, preset_number: usize) {
-        self.queue.push_back(GameSessionCmd::LoadPreset { preset_number });
+    // A new game on a map file (crate::map), by its id: "debug/hamlet".
+    pub fn push_load_map(&mut self, map: impl Into<String>) {
+        self.queue.push_back(GameSessionCmd::LoadMap { map: map.into() });
     }
 
     pub fn push_start_custom_game(&mut self, settings: CustomGameSettings) {
@@ -210,8 +211,8 @@ impl GameSessionCmdQueue {
                 GameSessionCmd::Reset { reset_map_with_tile_def, new_map_size } => {
                     self.cmd_reset_session(session, engine, configs, reset_map_with_tile_def, new_map_size);
                 }
-                GameSessionCmd::LoadPreset { preset_number } => {
-                    self.cmd_load_preset(session, engine, configs, preset_number);
+                GameSessionCmd::LoadMap { map } => {
+                    self.cmd_load_map(session, engine, configs, &map);
                 }
                 GameSessionCmd::StartCustomGame { settings } => {
                     self.cmd_start_custom_game(session, engine, configs, &settings);
@@ -234,7 +235,7 @@ impl GameSessionCmdQueue {
         // Reset campaign progress here, at the command site, rather than inside
         // GameSession::reset (or a CampaignSystem::reset). GameSession::reset --
         // and systems.reset() with it -- also runs while tearing down the session
-        // during a campaign-driven mission load (cmd_load_preset / load_save_game),
+        // during a campaign-driven mission load (cmd_load_map / load_save_game),
         // where the active mission must be PRESERVED across the session swap.
         // Only the explicit "abandon the campaign" intents -- quitting to the main
         // menu (here) and starting a fresh sandbox game (cmd_reset_session) --
@@ -269,15 +270,28 @@ impl GameSessionCmdQueue {
         log::info!(log::channel!("session"), "--- Game Session Reset ---");
     }
 
-    fn cmd_load_preset(
-        &mut self,
-        session: &mut GameSession,
-        engine: &mut Engine,
-        configs: &'static GameConfigs,
-        preset_number: usize,
-    ) {
+    // Replaces the session with a new game on a map file. A map that can't be read or names what
+    // the game doesn't have leaves the session as it was, and the player is told (LoadFailure); a
+    // campaign mission waiting for it doesn't start.
+    fn cmd_load_map(&mut self, session: &mut GameSession, engine: &mut Engine, configs: &'static GameConfigs, map: &str) {
+        let loaded = if cheats::get().fail_loads {
+            Err(format!("Loading '{map}' is turned off by the fail_loads cheat."))
+        } else {
+            crate::map::load(map).and_then(|file| file.resolve().map(|_| ()))
+        };
+        if let Err(reason) = loaded {
+            log::error!(log::channel!("session"), "The map '{map}' can't be loaded: {reason}");
+            let kind = if campaign::is_mission_start_pending() {
+                campaign::cancel_mission_start();
+                LoadFailureKind::MissionMap
+            } else {
+                LoadFailureKind::Load
+            };
+            self.load_failures.push(LoadFailure::new(PathRef::from_str(map), reason, kind));
+            return;
+        }
         destroy(session, engine, configs);
-        *session = create(engine, configs, Some(preset_number));
+        *session = create(engine, configs, Some(map));
     }
 
     // Replaces the session with a custom game on its map, then sets it up as the Custom Game dialog
@@ -291,8 +305,8 @@ impl GameSessionCmdQueue {
         settings: &CustomGameSettings,
     ) {
         campaign::reset();
-        // A preset map turns on its developer cheats as it's built (preset_maps::create_preset_tile_map,
-        // for session.load_preset); a custom game keeps the player's.
+        // A test map turns on its developer cheats as it's built (map::build_tile_map, for
+        // session.load_map); a custom game keeps the player's.
         let cheats = cheats::get().snapshot();
         replace_with_new_game(session, engine, configs, &settings.map.load_map_setting());
         cheats::get_mut().restore(&cheats);
@@ -303,9 +317,14 @@ impl GameSessionCmdQueue {
                 "Custom game: the map '{}' didn't load. Back to the home menu.",
                 settings.map_id
             );
-            if let LoadMapSetting::SaveGame { save_file } = settings.map.load_map_setting() {
+            let file = match settings.map.load_map_setting() {
+                LoadMapSetting::SaveGame { save_file } => Some(save_file.to_string_lossy().into_owned()),
+                LoadMapSetting::Map { map } => Some(map),
+                _ => None,
+            };
+            if let Some(file) = file {
                 let reason = session.map_load_error.take().unwrap_or_else(|| "the map didn't load.".to_string());
-                let failure = LoadFailure::new(PathRef::from_path(&save_file), reason, LoadFailureKind::CustomGameMap);
+                let failure = LoadFailure::new(PathRef::from_str(&file), reason, LoadFailureKind::CustomGameMap);
                 self.load_failures.push(failure);
             }
             destroy(session, engine, configs);
@@ -390,10 +409,10 @@ fn new_generation() {
 // Session creation helpers
 // ----------------------------------------------
 
-pub fn create(engine: &mut Engine, configs: &'static GameConfigs, preset_number: Option<usize>) -> GameSession {
+pub fn create(engine: &mut Engine, configs: &'static GameConfigs, map: Option<&str>) -> GameSession {
     let session = {
-        if let Some(preset_number) = preset_number {
-            GameSession::create_with_preset_map(engine, configs, preset_number)
+        if let Some(map) = map {
+            GameSession::create_with_settings(engine, configs, &LoadMapSetting::Map { map: map.to_string() }, false)
         } else {
             let load_map_setting = &configs.save.load_map_setting;
             let home_menu = !configs.debug.skip_home_menu;
@@ -421,11 +440,18 @@ pub fn create_initial(
 
     let session = GameSession::create_with_settings(engine, configs, load_map_setting, false);
 
-    // A save that fails to load leaves the empty placeholder map in place.
-    if let LoadMapSetting::SaveGame { save_file } = load_map_setting
-        && !session.tile_map().size_in_cells().is_valid()
-    {
-        return Err(format!("Failed to load save game '{}'. See the log above for details.", save_file.display()));
+    // A save or map that fails to load leaves the empty placeholder map in place.
+    if !session.tile_map().size_in_cells().is_valid() {
+        match load_map_setting {
+            LoadMapSetting::SaveGame { save_file } => {
+                return Err(format!("Failed to load save game '{}'. See the log above for details.", save_file.display()));
+            }
+            LoadMapSetting::Map { map } => {
+                let reason = session.map_load_error.clone().unwrap_or_default();
+                return Err(format!("Failed to load the map '{map}': {reason}"));
+            }
+            _ => {}
+        }
     }
 
     log::info!(log::channel!("session"), "--- Game Session Created ({load_map_setting}) ---");
@@ -733,7 +759,7 @@ impl GameSession {
         custom_game::end();
 
         let mut world = World::new();
-        let tile_map = Self::create_tile_map(&mut world, configs, load_map_setting);
+        let (tile_map, map_load_error) = Self::create_tile_map(&mut world, configs, load_map_setting);
 
         let sim = Simulation::new(tile_map.size_in_cells(), configs);
         let systems = GameSystems::register_all();
@@ -753,7 +779,7 @@ impl GameSession {
             menus: None,
             time_played_secs: 0.0,
             last_saved: None,
-            map_load_error: None,
+            map_load_error,
         };
 
         session.menus = Some(session.create_game_menus_from_config(engine, configs, home_menu));
@@ -762,7 +788,7 @@ impl GameSession {
             // Failures are logged, and kept for whoever made this session to tell.
             session.map_load_error = session.load_save_game(engine, configs, PathRef::from_path(save_file)).err();
         } else if campaign::take_mission_start() {
-            // A preset mission map: a save load would have started the calendar in post_load.
+            // A mission on a map file: a save load would have started the calendar in post_load.
             session.start_mission();
         }
 
@@ -886,11 +912,6 @@ impl GameSession {
         self.rate_city();
     }
 
-    fn create_with_preset_map(engine: &mut Engine, configs: &'static GameConfigs, preset_number: usize) -> Self {
-        // Override GameConfigs.load_map_setting
-        Self::create_with_settings(engine, configs, &LoadMapSetting::Preset { preset_number }, false)
-    }
-
     fn reset(
         &mut self,
         engine: &mut Engine,
@@ -1003,8 +1024,14 @@ impl GameSession {
         RandomGenerator::seed_from_u64(launch::get().random_seed(configs))
     }
 
-    fn create_tile_map(world: &mut World, configs: &GameConfigs, load_map_setting: &LoadMapSetting) -> RcMut<TileMap> {
-        RcMut::new(match load_map_setting {
+    // The new session's tile map, and why its map didn't load if it didn't (an empty map then).
+    fn create_tile_map(
+        world: &mut World,
+        configs: &GameConfigs,
+        load_map_setting: &LoadMapSetting,
+    ) -> (RcMut<TileMap>, Option<String>) {
+        let mut error = None;
+        let tile_map = match load_map_setting {
             LoadMapSetting::None => {
                 TileMap::default() // Empty dummy map.
             }
@@ -1036,7 +1063,17 @@ impl GameSession {
 
                 tile_map
             }
-            LoadMapSetting::Preset { preset_number } => preset_maps::create_preset_tile_map(world, *preset_number),
+            LoadMapSetting::Map { map } => {
+                log::info!(log::channel!("session"), "Building the map '{map}' ...");
+                match crate::map::load(map).and_then(|file| crate::map::build_tile_map(world, &file)) {
+                    Ok(tile_map) => tile_map,
+                    Err(err) => {
+                        log::error!(log::channel!("session"), "The map '{map}' can't be loaded: {err}");
+                        error = Some(err);
+                        TileMap::default()
+                    }
+                }
+            }
             LoadMapSetting::SaveGame { save_file } => {
                 if save_file.to_str().unwrap().is_empty() {
                     log::error!(log::channel!("session"), "LoadMapSetting::SaveGame: No save file path provided!");
@@ -1046,7 +1083,8 @@ impl GameSession {
                 // a dummy map here. The actual loading will be handled by the caller.
                 TileMap::default()
             }
-        })
+        };
+        (RcMut::new(tile_map), error)
     }
 }
 

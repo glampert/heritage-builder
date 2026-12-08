@@ -15,8 +15,8 @@ use crate::{
     },
     config::LoadMapSetting,
     custom_game,
-    debug::preset_maps,
     launch,
+    map,
     menu::GameMenusMode,
     profile,
     session::{self, GameSession},
@@ -49,17 +49,37 @@ pub(super) const COMMANDS: &[CommandDef] = &[
         ],
         run: cmd_new_map,
     },
-    CommandDef { name: "session.list_presets", help: "List the debug preset maps.", params: &[], run: cmd_list_presets },
     CommandDef {
-        name: "session.load_preset",
-        help: "Start a new game on a debug preset map. Ends any campaign.",
+        name: "session.maps",
+        help: "List the map files in assets/maps: each one's id, name and size.",
+        params: &[],
+        run: cmd_list_maps,
+    },
+    CommandDef {
+        name: "session.load_map",
+        help: "Start a new game on a map file (assets/maps). Ends any campaign.",
         params: &[ParamDef {
-            name: "preset",
-            kind: "int",
+            name: "map",
+            kind: "string",
             required: true,
-            help: "Preset number, see session.list_presets.",
+            help: "The map's id, its path under assets/maps without .json: debug/hamlet. See session.maps.",
         }],
-        run: cmd_load_preset,
+        run: cmd_load_map,
+    },
+    CommandDef {
+        name: "map.export",
+        help: "Write the map in play as a map file (crate::map): its tiles, heights, stores' stock, houses' \
+               residents and spawn points.",
+        params: &[
+            ParamDef { name: "name", kind: "string", required: true, help: "The map's name, written into the file." },
+            ParamDef {
+                name: "path",
+                kind: "string",
+                required: false,
+                help: "Where to write it, from the directory the game was started from. Default out/maps/<name>.json.",
+            },
+        ],
+        run: cmd_export_map,
     },
     CommandDef { name: "session.list_saves", help: "List the save games in saves/.", params: &[], run: cmd_list_saves },
     CommandDef {
@@ -265,42 +285,53 @@ fn cmd_new_map(context: &mut CommandContext, params: Value) -> CommandResult {
     after_session_settles(context, false, move |_| reply.clone())
 }
 
-fn cmd_list_presets(_context: &mut CommandContext, _params: Value) -> CommandResult {
-    let presets: Vec<Value> = preset_maps::preset_tile_maps_list()
-        .iter()
-        .enumerate()
-        .map(|(preset, name)| json!({ "preset": preset, "name": name }))
+fn cmd_list_maps(_context: &mut CommandContext, _params: Value) -> CommandResult {
+    let maps: Vec<Value> = map::list()
+        .into_iter()
+        .map(|id| match map::load(&id) {
+            Ok(file) => json!({ "id": id, "name": file.name, "size": file.size }),
+            Err(err) => json!({ "id": id, "error": err }),
+        })
         .collect();
-
-    done(json!({ "presets": presets }))
+    done(json!({ "maps": maps }))
 }
 
-fn cmd_load_preset(context: &mut CommandContext, params: Value) -> CommandResult {
+fn cmd_export_map(context: &mut CommandContext, params: Value) -> CommandResult {
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Params {
-        preset: usize,
+        name: String,
+        path: Option<String>,
     }
 
     let params: Params = parse_params(params)?;
+    context.require_map()?;
+    let path = params.path.unwrap_or_else(|| map::export_path(&params.name));
+    let file = map::export(context.session.world(), context.session.tile_map(), &params.name);
+    map::write(&file, &path).map_err(CommandError::failed)?;
+    let bytes = map::to_json(&file).len();
+    done(json!({ "path": path, "bytes": bytes, "size": file.size }))
+}
 
-    // create_preset_tile_map clamps out-of-range numbers instead of failing.
-    let presets = preset_maps::preset_tile_maps_list();
-    let Some(preset_name) = presets.get(params.preset).copied() else {
-        return Err(CommandError::invalid_params(format!(
-            "No preset {}. Presets go from 0 to {}.",
-            params.preset,
-            presets.len() - 1
-        )));
-    };
+fn cmd_load_map(context: &mut CommandContext, params: Value) -> CommandResult {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Params {
+        map: String,
+    }
 
-    // Loading a preset keeps the active campaign mission otherwise.
+    let params: Params = parse_params(params)?;
+    let file = map::load(&params.map).map_err(CommandError::not_found)?;
+    file.resolve().map_err(|err| CommandError::failed(format!("The map '{}' can't be built: {err}.", params.map)))?;
+
+    // Loading a map keeps the active campaign mission otherwise.
     campaign::reset();
-    context.session_cmds.push_load_preset_map(params.preset);
+    context.session_cmds.push_load_map(params.map.clone());
 
+    let name = file.name;
     after_session_settles(context, true, move |context| {
         let map_size = context.session.tile_map().size_in_cells();
-        json!({ "preset": params.preset, "name": preset_name, "map_size": [map_size.width, map_size.height] })
+        json!({ "map": params.map, "name": name, "map_size": [map_size.width, map_size.height] })
     })
 }
 
@@ -335,11 +366,10 @@ fn cmd_start_mission(context: &mut CommandContext, params: Value) -> CommandResu
         )));
     };
     // A save map this game can't load would start nothing: refused before the campaign changes.
-    let map = campaign::start_mission_if_loadable(campaign_index, mission_index)
-        .map_err(|err| CommandError::failed(format!("{err} Extract saves/sample_saves.zip.")))?;
+    let map = campaign::start_mission_if_loadable(campaign_index, mission_index).map_err(CommandError::failed)?;
     match map {
         MissionMap::SaveGame { save_file } => context.session_cmds.push_load_save_game(PathRef::from_str(&save_file)),
-        MissionMap::Preset { preset_number } => context.session_cmds.push_load_preset_map(preset_number),
+        MissionMap::Map { map } => context.session_cmds.push_load_map(map),
     }
 
     after_session_settles(context, true, move |_| {

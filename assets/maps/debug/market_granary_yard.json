@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "size": [9,9],
+  "name": "1 market, 1 granary (source), 1 storage yard (sink)",
+  "cheats": ["ignore_worker_requirements"],
+  "terrain_tiles": ["dirt_road","grass"],
+  "object_tiles": ["market","granary","storage_yard"],
+  "variations": ["1001","1010","0011","0101","var2","var3","var1","1100","0110"],
+  "terrain": "AQoCBwECAgcBAgIHAQICBwECAgcBAgIHAQICBwEK",
+  "terrain_variations": "AQECBwMBBAEFAgABBgEFAQcCBAIAAQYBBwIFAgcBBAIHAQUBBgEFAQcCBQEEAgACBgEFAQcBBQIEAgYBAAEGAQABBwEFAQcBBAIHAQUBBwEGAQcBAAEHAQQCBwIGAQAEBAEIAQIHCQE",
+  "objects": "AAoBAQADAgEAIwMBAB4"
+}

@@ -3,10 +3,11 @@
 //
 // - `maps`: each with an `id` (saves name the map by it), a `name` (the Menu string `map.<id>`, if
 //   en.json has one, wins: MapDef::display_name) and a `source`: a Blank map with its default
-//   width, height and terrain (the player picks them), a preset map (debug/preset_maps.rs) or a
-//   save's map (by its name in saves/; listed only while that save is there).
+//   width, height and terrain (the player picks them), a map file (crate::map, by its id under
+//   assets/maps) or a save's map (by its name in saves/; listed only while that save is there).
 //   TODO(realm-ui): real custom maps, made for it, in place of the sample saves' test maps and the
-//   debug presets (which turn on their cheats, as session.load_preset does).
+//   debug maps (which turn on their cheats, as session.load_map does; a custom game keeps the
+//   player's).
 //   A map may name the partners a game on it trades with (`trade`, as a mission's block).
 // - `starting_treasury`: the gold choices, and the one picked at first.
 // - `goal_sets`: what a custom game can aim for besides the Sandbox, which has no goals
@@ -67,7 +68,8 @@ pub struct MapDef {
 pub enum MapSource {
     // An empty map of one terrain: its default size and terrain ("grass", "dirt" or "water").
     Blank { width: i32, height: i32, terrain: String },
-    Preset { preset_number: usize },
+    // A map file (crate::map) by its id under assets/maps: "debug/hamlet".
+    Map { map: String },
     SaveGame { save_file: String },
 }
 
@@ -120,12 +122,12 @@ impl MapConfigs {
                 );
                 return false;
             }
-            if let MapSource::Preset { preset_number } = &map.source
-                && crate::debug::preset_maps::preset_size(*preset_number).is_none()
+            if let MapSource::Map { map: file } = &map.source
+                && !engine::file_sys::exists(crate::map::MapFile::file_path(file))
             {
                 log::error!(
                     log::channel!("game"),
-                    "maps.json: the map '{}' names no preset {preset_number}; it's left out.",
+                    "maps.json: the map '{}' names no map file '{file}'; it's left out.",
                     map.id
                 );
                 return false;
@@ -228,14 +230,17 @@ mod tests {
     }
 
     #[test]
-    fn preset_maps_need_their_preset() {
-        let preset = |id: &str, preset_number| MapDef {
+    fn file_maps_need_their_file() {
+        let file_map = |id: &str, map: &str| MapDef {
             id: id.into(),
             name: id.into(),
-            source: MapSource::Preset { preset_number },
+            source: MapSource::Map { map: map.into() },
             trade: None,
         };
-        let mut configs = MapConfigs { maps: vec![preset("farm", 2), preset("nowhere", 9999)], ..Default::default() };
+        let mut configs = MapConfigs {
+            maps: vec![file_map("farm", "debug/hamlet"), file_map("nowhere", "debug/nowhere")],
+            ..Default::default()
+        };
         configs.post_load();
         let ids: Vec<&str> = configs.maps.iter().map(|map| map.id.as_str()).collect();
         assert_eq!(ids, ["farm"]);

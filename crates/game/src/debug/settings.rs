@@ -8,7 +8,7 @@ use engine::{
 };
 use proc_macros::DrawDebugUi;
 
-use super::{log_viewer, preset_maps, screens::ScreensDevMenu};
+use super::{log_viewer, screens::ScreensDevMenu};
 use crate::{
     GameLoop,
     building::config::BuildingConfigs,
@@ -38,7 +38,11 @@ pub struct DebugSettingsDevMenu {
     draw_elevation: bool,
 
     #[debug_ui(skip)]
-    preset_tile_map_number: usize,
+    map_ids: Vec<String>, // The map files, read when the Save menu first shows them.
+    #[debug_ui(skip)]
+    map_selected: usize,
+    #[debug_ui(skip)]
+    export_map_name: String,
     #[debug_ui(skip)]
     save_file_name: String,
     #[debug_ui(skip)]
@@ -292,24 +296,6 @@ impl DebugSettingsDevMenu {
             game_loop.reset_session(water_tile_def, None);
         }
 
-        // Map presets:
-        ui::separator(ui_sys);
-
-        let preset_tile_map_names = preset_maps::preset_tile_maps_list();
-
-        if ui::combo(ui_sys, "Preset Map", &mut self.preset_tile_map_number, &preset_tile_map_names) {
-            self.preset_tile_map_number = self.preset_tile_map_number.min(preset_tile_map_names.len());
-        }
-
-        if ui::button(ui_sys, "Load Preset") {
-            log::info!(
-                log::channel!("debug"),
-                "Loading preset tile map '{}' ...",
-                preset_tile_map_names[self.preset_tile_map_number]
-            );
-            game_loop.load_preset_map(self.preset_tile_map_number);
-        }
-
         // New game options:
         ui::separator(ui_sys);
 
@@ -454,6 +440,38 @@ impl DebugSettingsDevMenu {
 
         if ui::button(ui_sys, "Load") && !save_files.is_empty() {
             game_loop.load_save_game(PathRef::from_str(save_files[self.save_file_selected].to_str().unwrap()));
+        }
+
+        // Map files (crate::map): a new game on one, or this map written as one.
+        ui::separator(ui_sys);
+
+        if self.map_ids.is_empty() {
+            self.map_ids = crate::map::list();
+        }
+        if ui::combo(ui_sys, "Map", &mut self.map_selected, &self.map_ids) {
+            self.map_selected = self.map_selected.min(self.map_ids.len().saturating_sub(1));
+        }
+        if ui::button(ui_sys, "Load Map")
+            && let Some(map) = self.map_ids.get(self.map_selected)
+        {
+            log::info!(log::channel!("debug"), "Loading the map '{map}' ...");
+            game_loop.load_map(map);
+        }
+
+        if self.export_map_name.is_empty() {
+            self.export_map_name = "map".to_string();
+        }
+        ui::input_text(ui_sys, "Map Name", &mut self.export_map_name, false);
+        if ui::button(ui_sys, "Export Map") {
+            let file = crate::map::export(context.world, context.tile_map, &self.export_map_name);
+            let path = crate::map::export_path(&self.export_map_name);
+            match crate::map::write(&file, &path) {
+                Ok(()) => {
+                    log::info!(log::channel!("debug"), "Map written to {path}.");
+                    ui_sys.show_toast(format!("Map written to {path}"));
+                }
+                Err(err) => log::error!(log::channel!("debug"), "The map wasn't written: {err}"),
+            }
         }
     }
 

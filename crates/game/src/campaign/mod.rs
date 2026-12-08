@@ -251,11 +251,26 @@ pub fn start_mission_if_loadable(campaign_id: usize, mission_index: usize) -> Re
     let Some(mission) = CampaignConfigs::get().mission(campaign_id, mission_index) else {
         return Err(format!("Campaign {campaign_id} has no mission {mission_index}."));
     };
-    if let MissionMap::SaveGame { save_file } = &mission.map {
-        match crate::session::probe_save(engine::file_sys::paths::PathRef::from_str(save_file)) {
-            Ok(summary) if summary.loadable => {}
-            Ok(_) => return Err(format!("The mission's map '{save_file}' is of another save version.")),
-            Err(err) => return Err(format!("The mission's map '{save_file}' doesn't load: {err}")),
+    match &mission.map {
+        MissionMap::SaveGame { save_file } => {
+            match crate::session::probe_save(engine::file_sys::paths::PathRef::from_str(save_file)) {
+                Ok(summary) if summary.loadable => {}
+                Ok(_) => {
+                    return Err(format!(
+                        "The mission's map '{save_file}' is of another save version. Extract saves/sample_saves.zip."
+                    ));
+                }
+                Err(err) => {
+                    return Err(format!(
+                        "The mission's map '{save_file}' doesn't load: {err} Extract saves/sample_saves.zip."
+                    ));
+                }
+            }
+        }
+        MissionMap::Map { map } => {
+            if let Err(err) = crate::map::load(map).and_then(|file| file.resolve().map(|_| ())) {
+                return Err(format!("The mission's map '{map}' doesn't load: {err}."));
+            }
         }
     }
     start_mission(campaign_id, mission_index)
@@ -527,21 +542,50 @@ pub fn tick(context: &SimContext) {
     }
 
     if mission.requirements.all_met(context.world().stats()) {
-        if let Some(active) = mgr.progress.active.as_mut() {
-            active.completed = true;
-        }
-        mgr.pending_prompt = Some(CampaignPrompt::MissionComplete);
-        let distinctions = crate::ratings::distinctions::earned(context, &mission.distinctions);
-        if !mission.distinctions.is_empty() {
-            log::info!(
-                log::channel!("campaign"),
-                "Mission {mission_index} finished, earning {} of its {} distinctions: {distinctions:?}.",
-                distinctions.len(),
-                mission.distinctions.len()
-            );
-        }
-        let finished = FinishedMission { campaign_id, mission_index, distinctions };
-        mgr.award = Some(finished.clone());
-        mgr.finished_missions.push(finished);
+        finish_active(context, campaign_id, mission_index);
     }
+}
+
+// Finishes the mission being played now, as if its goals were met (automation's campaign.complete):
+// the debrief opens and the profile records it, with the distinctions that hold now. False if no
+// mission is being played, or it's finished or lost.
+pub fn complete_now(context: &SimContext) -> bool {
+    let Some((campaign_id, mission_index)) = CampaignManager::get()
+        .progress
+        .active
+        .as_ref()
+        .filter(|active| !active.completed)
+        .map(|a| (a.campaign_id, a.mission_index))
+    else {
+        return false;
+    };
+    if context.ratings().failure().is_some() {
+        return false;
+    }
+    finish_active(context, campaign_id, mission_index);
+    true
+}
+
+// The mission's end: its debrief asked for, its distinctions awarded and queued for the profile.
+fn finish_active(context: &SimContext, campaign_id: usize, mission_index: usize) {
+    let mgr = CampaignManager::get_mut();
+    let Some(mission) = CampaignConfigs::get().mission(campaign_id, mission_index) else {
+        return;
+    };
+    if let Some(active) = mgr.progress.active.as_mut() {
+        active.completed = true;
+    }
+    mgr.pending_prompt = Some(CampaignPrompt::MissionComplete);
+    let distinctions = crate::ratings::distinctions::earned(context, &mission.distinctions);
+    if !mission.distinctions.is_empty() {
+        log::info!(
+            log::channel!("campaign"),
+            "Mission {mission_index} finished, earning {} of its {} distinctions: {distinctions:?}.",
+            distinctions.len(),
+            mission.distinctions.len()
+        );
+    }
+    let finished = FinishedMission { campaign_id, mission_index, distinctions };
+    mgr.award = Some(finished.clone());
+    mgr.finished_missions.push(finished);
 }

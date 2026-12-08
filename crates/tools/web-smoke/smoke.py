@@ -2,7 +2,7 @@
 """Web smoke test for Heritage Builder.
 
 Serves web/, opens the game in headless Chromium with Playwright, and drives it through the
-automation bridge (window.heritage.exec): ping, version, load a preset map, check the state, take
+automation bridge (window.heritage.exec): ping, version, load a debug map, check the state, take
 a screenshot through the game (base64 PNG) and one through Playwright to compare.
 
 Build the web target first, then from the repository root:
@@ -145,7 +145,7 @@ def main():
             smoke.report("load", True, url=url, seconds=round(time.monotonic() - started, 1), frame=ping.get("frame"))
 
             smoke.check("version", "version", expect=lambda result: result.get("render_api") == "Wgpu")
-            smoke.check("load preset", "session.load_preset", {"preset": 2}, expect=lambda result: result.get("map_size") == [9, 9])
+            smoke.check("load map", "session.load_map", {"map": "debug/hamlet"}, expect=lambda result: result.get("map_size") == [9, 9])
             smoke.check("in game", "session.state", expect=lambda result: result.get("menus_mode") == "InGame")
             smoke.check(
                 "buildings",
@@ -181,6 +181,19 @@ def main():
             download.save_as(str(hotkey_path))
             size = png_size(hotkey_path.read_bytes())
             smoke.report("hotkey download", size is not None, file_name=download.suggested_filename, size=size)
+
+            # Campaign I's first mission, on its map file (assets/maps): the web has no saves/ to load one from.
+            smoke.check(
+                "campaign mission",
+                "session.start_mission",
+                {"campaign": "dragon_legacy", "mission": 0},
+                expect=lambda result: result.get("started") is True,
+            )
+            smoke.check(
+                "mission map",
+                "session.state",
+                expect=lambda result: (result.get("campaign") or {}).get("campaign_id") == "dragon_legacy",
+            )
         except Exception as error:  # noqa: BLE001 - any failure fails the smoke test.
             smoke.report("error", False, error=str(error))
         finally:

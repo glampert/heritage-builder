@@ -415,8 +415,8 @@ fn test_validation_finds_errors() {
     // A campaign's choices: a choice point needs sites A and B naming missions after it.
     let mut configs: CampaignConfigs = serde_json::from_str(
         r#"{ "campaigns": [ { "id": "c", "name": "C", "missions": [
-            { "name": "One", "map": { "Preset": { "preset_number": 2 } } },
-            { "name": "Two", "map": { "Preset": { "preset_number": 2 } },
+            { "name": "One", "map": { "Map": { "map": "debug/hamlet" } } },
+            { "name": "Two", "map": { "Map": { "map": "debug/hamlet" } },
               "choices": [ { "site": "B", "name": "city.x", "position": [1, 1], "mission": 0 },
                            { "site": "A", "name": "city.y", "position": [1, 1], "mission": "nope" } ] }
         ] } ] }"#,
@@ -432,7 +432,7 @@ fn test_validation_finds_errors() {
 
     // A mistyped mission field is refused, not ignored.
     let typo = r#"{ "campaigns": [ { "id": "c", "name": "C", "missions": [
-        { "name": "One", "map": { "Preset": { "preset_number": 2 } }, "cty": { "id": "x" } } ] } ] }"#;
+        { "name": "One", "map": { "Map": { "map": "debug/hamlet" } }, "cty": { "id": "x" } } ] } ] }"#;
     assert!(serde_json::from_str::<CampaignConfigs>(typo).is_err());
 
     // A visible campaign after a hidden one would take its index in saves.

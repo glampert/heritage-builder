@@ -204,7 +204,7 @@ fn test_campaign_problems_are_found() {
     let json = r#"{"campaigns": [{
         "id": "test", "name": "Test", "realm": "dailong",
         "missions": [{
-            "name": "One", "map": { "Preset": { "preset_number": 1 } },
+            "name": "One", "map": { "Map": { "map": "debug/farm_granary" } },
             "monuments": [
                 { "id": "temple_of_learning", "site": { "from": [10, 10], "to": [5, 20] } },
                 { "id": "temple_of_learning" },

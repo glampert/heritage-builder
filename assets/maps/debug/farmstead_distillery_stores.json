@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "size": [12,12],
+  "name": "1 farmstead, a granary and a storage yard, 1 distillery",
+  "cheats": ["ignore_worker_requirements"],
+  "terrain_tiles": ["dirt_road","grass"],
+  "object_tiles": ["distillery","granary","farmstead","storage_yard"],
+  "variations": ["1001","1010","1011","0011","0101","var2","var3","var1","1101","0111","1100","1110","0110"],
+  "terrain": "AQ0CBgEBAgMBAgIGAQECAwECAgYBAQIDAQICBgEBAgMBAgIGAQECAwECAgYBAQIDAQkCAwECAgYBAQIDAQICBgEBAgMBAgIGAQECAwEN",
+  "terrain_variations": "AQECBgMBAgMEAQUBBgIAAQcBBgEIAQUBCAEAAQcBBQIIAgYCCAIFAQYBBwEGAQUCCAIGAQACBwEFAQYBCAEGAQUCBgEHAQABBwEAAQgBBQEGAQgCBQIGAQgBBwEIAQABCAEFAQgCBwEFAgAGBQEAAQgCBQEJAQIGCgEAAgYBBQIHAgYBBwMFAQYBAAEHAQUCAAEIAQABBwIGAQUBAAIHAQUCAAEIBAYBBQEHAQACBQELAQIGDAECAw0B",
+  "objects": "AA0BAQAGAgEATAMBAAYEAQAn"
+}

@@ -8,7 +8,7 @@ use game::{
         config::BuildingConfigs,
         construction::ConstructionMode,
     },
-    debug::{game_object_debug::GameObjectDebugVarRef, preset_maps},
+    debug::game_object_debug::GameObjectDebugVarRef,
     menu::{PlaceOrClearResult, TilePlacement},
     pathfind::{Node, NodeKind as PathNodeKind, Path, SearchResult},
     sim::{
@@ -349,7 +349,7 @@ fn tick_until_runner_despawned(env: &mut TestEnvironment, runner_id: UnitId, max
 // Lumberyard -> StorageYard: producer dispatches Runner, Runner walks the road
 // network, storage receives the delivery, producer's output stock drained.
 fn test_deliver_transfers_resources_to_storage() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_LUMBERYARD_1_STORAGE_YARD);
+    let mut env = TestEnvironment::with_map("debug/lumberyard_yard");
 
     let lumberyard = find_building_id(&env, BuildingKind::Lumberyard);
     let storage = find_building_id(&env, BuildingKind::StorageYard);
@@ -388,7 +388,7 @@ fn test_deliver_transfers_resources_to_storage() {
 // runner's primary delivery search fails and the fallback routes to a producer
 // that consumes Rice as a raw material (Distillery -> Wine).
 fn test_deliver_producer_fallback_when_no_storage() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_FARM_1_DISTILLERY);
+    let mut env = TestEnvironment::with_map("debug/farmstead_distillery");
 
     let farmstead = find_building_id(&env, BuildingKind::Farm);
     let distillery = find_building_id(&env, BuildingKind::Factory);
@@ -432,7 +432,7 @@ fn test_deliver_producer_fallback_when_no_storage() {
 // idle (still owns the task, but no goal/path), then recover once the road is
 // restored and finish the delivery.
 fn test_delivery_path_blocked_recovery() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_LUMBERYARD_1_STORAGE_YARD);
+    let mut env = TestEnvironment::with_map("debug/lumberyard_yard");
 
     let lumberyard = find_building_id(&env, BuildingKind::Lumberyard);
     let storage = find_building_id(&env, BuildingKind::StorageYard);
@@ -507,7 +507,7 @@ fn seed_storage(env: &mut TestEnvironment, handle: BuildingKindAndId, kind: Reso
 // to the granary, picks up rice, returns home, callback deposits rice into the
 // market's stock.
 fn test_fetch_picks_up_and_returns_with_resource() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_MARKET_1_GRANARY);
+    let mut env = TestEnvironment::with_map("debug/market_granary");
 
     let market = find_building_id(&env, BuildingKind::Market);
     let granary = find_building_id(&env, BuildingKind::Granary);
@@ -550,7 +550,7 @@ fn test_fetch_picks_up_and_returns_with_resource() {
 // Restoring the cleared cell lets the runner walk back via the short path on
 // the return leg.
 fn test_fetch_path_blocked_recovery() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_MARKET_1_GRANARY);
+    let mut env = TestEnvironment::with_map("debug/market_granary");
 
     let market = find_building_id(&env, BuildingKind::Market);
     let granary = find_building_id(&env, BuildingKind::Granary);
@@ -605,7 +605,7 @@ fn test_fetch_path_blocked_recovery() {
 // fetch task gives up and transitions to ReturningToOrigin. The runner walks
 // home empty-handed and despawns.
 fn test_fetch_path_blocked_no_recovery() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_MARKET_1_GRANARY);
+    let mut env = TestEnvironment::with_map("debug/market_granary");
 
     let market = find_building_id(&env, BuildingKind::Market);
     let granary = find_building_id(&env, BuildingKind::Granary);
@@ -661,7 +661,7 @@ fn total_rice_in_storages(env: &TestEnvironment) -> u32 {
 // return path is blocked, try_return_to_origin fails on the next task tick,
 // and the recovery routes the surplus to a storage building instead.
 fn test_fetch_recovers_by_shipping_back_to_storage_when_origin_unreachable() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_MARKET_1_GRANARY_1_STORAGE_YARD);
+    let mut env = TestEnvironment::with_map("debug/market_granary_yard");
 
     let market = find_building_id(&env, BuildingKind::Market);
     let granary = find_building_id(&env, BuildingKind::Granary);
@@ -716,7 +716,7 @@ fn test_fetch_recovers_by_shipping_back_to_storage_when_origin_unreachable() {
 // branch in completed() with a non-empty inventory and ships the surplus
 // to a storage instead of dropping the cargo.
 fn test_fetch_recovers_when_unload_at_origin_fails() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_MARKET_1_GRANARY_1_STORAGE_YARD);
+    let mut env = TestEnvironment::with_map("debug/market_granary_yard");
 
     let market = find_building_id(&env, BuildingKind::Market);
     let granary = find_building_id(&env, BuildingKind::Granary);
@@ -772,7 +772,7 @@ fn test_fetch_recovers_when_unload_at_origin_fails() {
 // picks up the rice, try_return_to_origin fails (origin no longer exists),
 // and the in-callback recovery routes the surplus to a storage instead.
 fn test_fetch_recovers_when_origin_destroyed_mid_return() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_MARKET_1_GRANARY_1_STORAGE_YARD);
+    let mut env = TestEnvironment::with_map("debug/market_granary_yard");
 
     let market = find_building_id(&env, BuildingKind::Market);
     let granary = find_building_id(&env, BuildingKind::Granary);
@@ -825,7 +825,7 @@ fn storage_yard_slot_capacity() -> u32 {
 // with wood in a slot between them: one trip brings back everything the
 // market asked for, not just the first slot's, and leaves the wood.
 fn test_fetch_takes_more_than_one_slot() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_MARKET_1_GRANARY_1_STORAGE_YARD);
+    let mut env = TestEnvironment::with_map("debug/market_granary_yard");
 
     let market = find_building_id(&env, BuildingKind::Market);
     let storage_yard = find_building_id(&env, BuildingKind::StorageYard);
@@ -866,7 +866,7 @@ fn test_fetch_takes_more_than_one_slot() {
 // take it: it passes the nearer granary, which has free slots but can't hold
 // wine, and takes it back to the storage yard.
 fn test_fetch_surplus_skips_storage_that_cannot_hold_it() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_MARKET_1_GRANARY_1_STORAGE_YARD);
+    let mut env = TestEnvironment::with_map("debug/market_granary_yard");
 
     let market = find_building_id(&env, BuildingKind::Market);
     let granary = find_building_id(&env, BuildingKind::Granary);
@@ -901,7 +901,7 @@ fn test_fetch_surplus_skips_storage_that_cannot_hold_it() {
 // runner comes straight back. It used to go for rice it had no room for and
 // stay at the granary, taking nothing, while the market waited on it.
 fn test_fetch_skips_goods_the_origin_has_no_room_for() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_MARKET_1_GRANARY);
+    let mut env = TestEnvironment::with_map("debug/market_granary");
 
     let market = find_building_id(&env, BuildingKind::Market);
     let granary = find_building_id(&env, BuildingKind::Granary);
@@ -973,7 +973,7 @@ fn drain_harvest_pipeline(env: &mut TestEnvironment, lumberyards: &[BuildingKind
 fn test_harvest_traverses_off_road() {
     set_short_harvest_interval();
 
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_LUMBERYARD_1_STORAGE_YARD_WITH_TREES);
+    let mut env = TestEnvironment::with_map("debug/lumberyard_trees");
 
     let lumberyard = find_building_id(&env, BuildingKind::Lumberyard);
 
@@ -995,7 +995,7 @@ fn test_harvest_traverses_off_road() {
     );
 
     // The goal cell (a tree-adjacent neighbor, from harvest.rs) sits on
-    // EmptyLand grass -- preset 7 has trees at (5,3)/(6,4)/(4,5), all interior
+    // EmptyLand grass -- debug/lumberyard_trees has trees at (5,3)/(6,4)/(4,5), all interior
     // cells with no road in reach. If the off-road flags hadn't been added in
     // initialize(), pathfinding from the road link would have failed and the
     // goal would remain unset.
@@ -1020,7 +1020,7 @@ fn test_harvest_traverses_off_road() {
 fn test_harvest_claims_tree_then_returns_wood() {
     set_short_harvest_interval();
 
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_1_LUMBERYARD_1_STORAGE_YARD_WITH_TREES);
+    let mut env = TestEnvironment::with_map("debug/lumberyard_trees");
 
     let lumberyard = find_building_id(&env, BuildingKind::Lumberyard);
     assert_eq!(find_building(&env, lumberyard).available_resources(ResourceKind::Wood), 0);
@@ -1071,7 +1071,7 @@ fn test_harvest_claims_tree_then_returns_wood() {
 fn test_harvest_reroutes_when_tree_already_claimed() {
     set_short_harvest_interval();
 
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_2_LUMBERYARDS_2_TREES);
+    let mut env = TestEnvironment::with_map("debug/two_lumberyards");
 
     // Collect both lumberyard handles.
     let mut lumberyard_ids = Vec::new();
@@ -1079,7 +1079,7 @@ fn test_harvest_reroutes_when_tree_already_claimed() {
         lumberyard_ids.push(b.kind_and_id());
         true
     });
-    assert_eq!(lumberyard_ids.len(), 2, "preset should expose two lumberyards");
+    assert_eq!(lumberyard_ids.len(), 2, "the map should hold two lumberyards");
 
     // Tick until both lumberyards have at least one unit of wood.
     let ticks = tick_until(&mut env, 200, HARVEST_TICK_DELTA_SECS, |env| {
@@ -1137,9 +1137,9 @@ fn tick_until_settler_despawned(env: &mut TestEnvironment, settler_id: UnitId, m
 // After despawn, `Settler::on_settled` spawns a new house at the lot cell and
 // seeds it with the settler's population.
 fn test_settler_prefers_vacant_lot() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_SETTLER_VACANT_LOT_AND_HOUSE);
+    let mut env = TestEnvironment::with_map("debug/settler_lot_house");
 
-    // NOTE: Cells assumed from the preset map above.
+    // NOTE: Cells assumed from the map above.
     let spawn_point = Cell::new(4, 0);
     let vacant_lot_cell = Cell::new(4, 3);
     let original_house = Cell::new(4, 7);
@@ -1175,9 +1175,9 @@ fn test_settler_prefers_vacant_lot() {
 // adds to its population. Exercises the `fallback_to_houses_with_room`
 // branch in settler.rs plus HouseBuilding::visited_by_settler.
 fn test_settler_falls_back_to_house_when_no_lot() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_SETTLER_HOUSE_ONLY);
+    let mut env = TestEnvironment::with_map("debug/settler_house");
 
-    // NOTE: Cells assumed from the preset map above.
+    // NOTE: Cells assumed from the map above.
     let spawn_point = Cell::new(4, 0);
     let house_cell = Cell::new(4, 4);
 
@@ -1197,7 +1197,7 @@ fn test_settler_falls_back_to_house_when_no_lot() {
 // No vacant lot, no house -> settler routes back to its spawn point and despawns empty.
 // Exercises the `return_to_spawn_point_if_failed` branch in settler.rs.
 fn test_settler_returns_to_spawn_when_no_settlement() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_SETTLER_SPAWN_POINT_ONLY);
+    let mut env = TestEnvironment::with_map("debug/settler_spawn_point");
 
     // Spawn the settler away from the spawn point so the return walk is
     // observable (and the test doesn't trivially pass on tick zero).
@@ -1279,7 +1279,7 @@ fn spawn_patrol_from_building(
 // Patrol unit leaves its origin road link, wanders out to a waypoint, then
 // returns home -- the chained UnitTaskDespawn fires once the patrol task ends.
 fn test_patrol_leaves_and_returns_to_origin() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_PATROL_CROSSROADS_MARKET);
+    let mut env = TestEnvironment::with_map("debug/crossroads_market");
 
     let market = find_building_id(&env, BuildingKind::Market);
 
@@ -1304,7 +1304,7 @@ fn test_patrol_leaves_and_returns_to_origin() {
 // places houses immediately off the crossroads so the unit can hardly avoid
 // passing at least one BuildingRoadLink node next to a house.
 fn test_patrol_visits_target_buildings() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_PATROL_CROSSROADS_MARKET_WITH_HOUSES);
+    let mut env = TestEnvironment::with_map("debug/crossroads_houses");
 
     let market = find_building_id(&env, BuildingKind::Market);
     set_building_debug_bool(&mut env, market, "freeze_patrol", true);
@@ -1347,7 +1347,7 @@ fn test_patrol_visits_target_buildings() {
 // so at no point during the run should the unit be farther than
 // `max_distance` from the origin road link.
 fn test_patrol_respects_max_distance() {
-    let mut env = TestEnvironment::with_preset_map(preset_maps::PRESET_PATROL_CROSSROADS_MARKET);
+    let mut env = TestEnvironment::with_map("debug/crossroads_market");
 
     let market = find_building_id(&env, BuildingKind::Market);
     set_building_debug_bool(&mut env, market, "freeze_patrol", true);

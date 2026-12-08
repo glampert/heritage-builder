@@ -230,7 +230,10 @@ mod tests {
 
     #[test]
     fn test_parse_json_forms() {
-        assert_eq!(parse(r#"session.load_preset {"preset": 2}"#), ("session.load_preset".to_string(), json!({"preset": 2})));
+        assert_eq!(
+            parse(r#"session.load_map {"map": "debug/hamlet"}"#),
+            ("session.load_map".to_string(), json!({"map": "debug/hamlet"}))
+        );
         assert_eq!(parse(r#"{"method": "ping"}"#), ("ping".to_string(), json!({})));
         assert_eq!(
             parse(r#"{"method": "sim.speed", "params": {"speed": 3}}"#),

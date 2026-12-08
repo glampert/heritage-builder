@@ -93,7 +93,7 @@ pub fn blank_terrain(name: &str) -> PresetTiles {
 #[derive(Clone, PartialEq, Debug)]
 pub enum ChosenMap {
     Blank { width: i32, height: i32, terrain: PresetTiles },
-    Preset { preset_number: usize },
+    Map { map: String },
     SaveGame { save_file: String },
 }
 
@@ -112,7 +112,7 @@ impl ChosenMap {
                 .to_string(),
                 terrain_tile_name: terrain.to_string().to_lowercase(),
             },
-            Self::Preset { preset_number } => LoadMapSetting::Preset { preset_number: *preset_number },
+            Self::Map { map } => LoadMapSetting::Map { map: map.clone() },
             Self::SaveGame { save_file } => LoadMapSetting::SaveGame { save_file: save_file.into() },
         }
     }
@@ -292,7 +292,7 @@ impl ActiveCustomGame {
             (MapSource::Blank { width, height, terrain }, None) => {
                 ChosenMap::Blank { width: *width, height: *height, terrain: blank_terrain(terrain) }
             }
-            (MapSource::Preset { preset_number }, _) => ChosenMap::Preset { preset_number: *preset_number },
+            (MapSource::Map { map }, _) => ChosenMap::Map { map: map.clone() },
             (MapSource::SaveGame { save_file }, _) => ChosenMap::SaveGame { save_file: save_file.clone() },
         };
         Some(CustomGameSettings {

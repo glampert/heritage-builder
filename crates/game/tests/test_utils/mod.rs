@@ -7,7 +7,6 @@ use game::{
     building::{Building, BuildingKind, BuildingKindAndId, config::BuildingConfigs},
     cheats,
     config::GameConfigs,
-    debug::preset_maps,
     faith::FaithConfigs,
     menu::{PlaceOrClearResult, TilePlacement},
     prop::{PropId, config::PropConfigs},
@@ -163,9 +162,12 @@ impl TestEnvironment {
         }
     }
 
-    pub fn with_preset_map(preset_number: usize) -> Self {
+    // A map file's map (crate::map), by its id under assets/maps: "debug/market_granary".
+    pub fn with_map(map_id: &str) -> Self {
         let mut world = World::new();
-        let tile_map = preset_maps::create_preset_tile_map(&mut world, preset_number);
+        let file = game::map::load(map_id).unwrap_or_else(|err| panic!("{err}"));
+        let tile_map =
+            game::map::build_tile_map(&mut world, &file).unwrap_or_else(|err| panic!("The map '{map_id}': {err}"));
         let map_size_in_cells = tile_map.size_in_cells();
 
         Self { tile_map, world, sim: Simulation::new(map_size_in_cells, GameConfigs::get()) }

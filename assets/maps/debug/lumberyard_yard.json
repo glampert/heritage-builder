@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "size": [9,9],
+  "name": "1 lumberyard, 1 storage yard",
+  "cheats": ["ignore_worker_requirements"],
+  "terrain_tiles": ["dirt_road","grass"],
+  "object_tiles": ["lumberyard","storage_yard"],
+  "variations": ["1001","1010","0011","0101","var2","var3","var1","1100","0110"],
+  "terrain": "AQoCBwECAgcBAgIHAQICBwECAgcBAgIHAQICBwEK",
+  "terrain_variations": "AQECBwMBBAEFAgABBgEFAQcCBAIAAQYBBwIFAgcBBAIHAQUBBgEFAQcCBQEEAgACBgEFAQcBBQIEAgYBAAEGAQABBwEFAQcBBAIHAQUBBwEGAQcBAAEHAQQCBwIGAQAEBAEIAQIHCQE",
+  "objects": "ABMBAQAdAgEAHw"
+}

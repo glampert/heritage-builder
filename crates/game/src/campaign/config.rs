@@ -693,8 +693,8 @@ pub struct MissionPartnerDef {
 pub enum MissionMap {
     // PRIMARY: load an existing map through the save-game framework.
     SaveGame { save_file: String },
-    // Dev/testing fallback: a built-in preset map (see debug/preset_maps.rs).
-    Preset { preset_number: usize },
+    // A map file (crate::map) by its id under assets/maps: "dragon_legacy/river_gift".
+    Map { map: String },
 }
 
 // A mission is complete once every goal in this list is satisfied. With a time limit, the goals must

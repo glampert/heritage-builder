@@ -40,7 +40,7 @@ fn index_of(id: &str) -> usize {
 // A campaign of four missions whose second is a choice point (site A starts it, site B the third,
 // its variant), with no files behind it.
 fn synthetic_campaigns() -> CampaignConfigs {
-    let mission = |name: &str| serde_json::json!({ "name": name, "map": { "Preset": { "preset_number": 0 } } });
+    let mission = |name: &str| serde_json::json!({ "name": name, "map": { "Map": { "map": "debug/ring_road" } } });
     let mut choice_point = mission("two");
     choice_point["choices"] = serde_json::json!([
         { "site": "A", "name": "city.a", "position": [0, 0], "mission": 1 },

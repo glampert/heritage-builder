@@ -49,7 +49,6 @@ use crate::{
         config::TreasuryDef,
         preview::{self, GridStats, PreviewGrid},
     },
-    debug::preset_maps,
     menu::skin::EmblemState,
     profile,
     realm::{self, Realm},
@@ -229,7 +228,7 @@ pub(super) fn prepare(in_home_menu: bool) {
         .iter()
         .map(|map| match &map.source {
             MapSource::Blank { width, height, .. } => Some(Size::new(*width, *height)),
-            MapSource::Preset { preset_number } => preset_maps::preset_size(*preset_number),
+            MapSource::Map { map } => crate::map::load(map).ok().map(|file| file.size()),
             MapSource::SaveGame { save_file } => {
                 save_header::read_map_size(engine::file_sys::paths::PathRef::from_str(save_file))
             }
@@ -279,7 +278,7 @@ fn chosen_settings() -> Option<CustomGameSettings> {
             height: state.blank_height,
             terrain: BLANK_MAP_TERRAINS.get(state.blank_terrain).copied().unwrap_or_default(),
         },
-        MapSource::Preset { preset_number } => ChosenMap::Preset { preset_number: *preset_number },
+        MapSource::Map { map } => ChosenMap::Map { map: map.clone() },
         MapSource::SaveGame { save_file } => ChosenMap::SaveGame { save_file: save_file.clone() },
     };
     let dates = custom_game::starting_dates(state.realm);
@@ -704,7 +703,7 @@ fn update_preview(context: &mut GameUiContext, state: &mut CustomGameDialogState
             let terrain = BLANK_MAP_TERRAINS.get(state.blank_terrain).copied().unwrap_or_default();
             Some(PreviewGrid::blank(state.blank_width, state.blank_height, terrain))
         }
-        Some(MapSource::Preset { preset_number }) => PreviewGrid::preset(*preset_number, style),
+        Some(MapSource::Map { map }) => crate::map::load(map).ok().and_then(|file| PreviewGrid::map_file(&file, style)),
         Some(MapSource::SaveGame { .. }) | None => None,
     };
 

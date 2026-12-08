@@ -1,0 +1,250 @@
+# Missions I-1 to I-5
+
+**Status (2026-12-08): decided; Phase 0 done but the web smoke test's run (CI).** The user settled Q1 (map files, the debug presets made map files too, a compact format), the house ladder (the large well at level 4), Q12 (the mission scenarios run headless in CI) and Q13 (every mission built first, then one playtest from start to finish); the other open decisions take their defaults. This plan is milestone M13 of the [roadmap](roadmap.md#m13-missions-i-1-to-i-5-large-content), the last one of Phase 1. It turns Campaign I's three placeholder missions into the five designed ones ([campaigns.md](../design/campaigns.md), missions 1 to 5): The River's Gift, Fish and Clay, The Village of Spirits, Taming the Cinnabar River and The Mountain Market. It covers their maps, their rules, their text and their balance, and a scenario for each that plays it to victory. Once it's done, Phase 1 is done: a player can start the campaign, play missions 1 to 5 with their briefings, meet each mission's goals and see the debrief, on desktop and on the web.
+
+## How to resume this work
+
+- Work through the [phases](#phases) in order. Tick the checkboxes and add dated notes as tasks land.
+- The [open decisions](#open-decisions) are settled: the user's answers where they gave them (2026-12-08), the defaults elsewhere.
+- Follow [AGENTS.md](../../AGENTS.md): keep both targets compiling, run `cargo test --workspace` and the scenarios, keep the simulation deterministic, and bump the save version with a migration script when the saved layout changes.
+- Every number in this plan (goals, costs, gold, sizes, months) is a first guess for the balance pass (Phase 6), after the user's playtest, to tune.
+
+## Goals
+
+1. Campaign I has the five designed missions, in order, each on a map made for it, with its city on the world map, its briefing, its goals, one or two distinctions and its stele line.
+2. Each mission teaches what campaigns.md says it teaches. Its buildings unlock mission by mission, so the build palette grows with the player, and the systems it hasn't taught yet are switched off.
+3. Every mission can bootstrap itself (GDD 5.1.1's map design rule): from its starting stock and local production, or through an import route open from the start.
+4. Each mission takes about an hour at normal speed.
+5. The missions load on the web as well as on desktop.
+6. Each mission has a script scenario that plays it to victory, with time compressed by `time.fast_forward`, running in CI.
+7. I-B plays after mission 5's debrief, its trigger no longer waiting.
+
+Not in this plan: missions 6 to 10 and their systems (elite housing, the silk chain, examinations, diplomacy), Campaigns II and III, advisors as characters, real art (the art set is M2's), difficulty's effects (Custom Game's setting, ratings.md Q10).
+
+## What exists today
+
+- **The missions:** Campaign I in `campaigns.json` has three placeholder missions, "A Humble Beginning", "A Thriving Town" and "Master of the Realm". Their goals are placeholders (population 20; 50 people, 30 employed and 1,000 gold; 100 people and 5,000 gold), and their maps are sample saves (`tiny_island`, `test_map_64x64`, `test_map_96x96`). Their text is already I-1 to I-3's: the lead-ins, briefings, "New in this mission" lists, threats and stele lines in `en.json` were written for the designed missions (realm-ui Phase 3). Their names (`mission.dragon_legacy.N`) are the placeholders'.
+- **What a mission can set** (`campaign::config::MissionDef`): the calendar, finance (gold, tax level, wage), risks (`enabled`, `disease`), failure (`debt`, `legitimacy`, `city_falls`), faith (`favour`, `festivals`), floods (the profile), trade (partners, their terms and entries, requests), defence (raids), monuments, its city on the world map, choices, the briefing's text, distinctions, and goals with an optional time limit. Every goal I-1 to I-5 needs exists: `Population`, `HousesAtLevel`, `Treasury`, `Rating`, `FestivalsHeld`, `FloodsSurvived`, `TradeIncome`, `RequestsFulfilled`.
+- **What it can't set yet:** which buildings it offers (`campaign::BuildingAvailability` allows every building; the palette already greys out a building it refuses, with "palette.locked"), its labour priorities (messages.md left a mission's `labour` block to M13), and scripted events (GDD 5.18's "scripted mission events": messages.md left them to M13, if the missions need them).
+- **Maps are saves.** `MissionMap::SaveGame { save_file }` loads a save from `saves/`, through the save storage: the desktop's `saves/` directory, the browser's localStorage on the web. The mission maps aren't in localStorage, so **Campaign I can't start on the web today.** The sample saves are big (4.7 MB for the 64 × 64 map, 7.7 MB for the 96 × 96, 53 MB for `tiny_island`), they're committed only as `saves/sample_saves.zip`, and every save-version bump migrates them. The web build preloads every asset in `web/asset_manifest.json` at start, so shipping saves of that size as assets would slow every start.
+- **The developer editor** paints terrain, water, heights, roads, buildings and props, and places the settlers' spawn point (`TileFlags::SettlersSpawnPoint`). Nothing exports a map as data.
+- **The debug presets** are 15 maps written in code (`debug/preset_maps.rs`: grids of grass, dirt, road and vacant lot, buildings and trees by letter, spawn points, heights, and cheats a preset turns on, `ignore_worker_requirements` in most), reached by number: `--map preset:N`, `session.load_preset preset=N`, `LoadMapSetting::Preset`, `MissionMap::Preset`, Custom Game's `MapSource::Preset` (three maps in `maps.json`, with a preview from `preset_layout`), the developer settings' list, the test harness's `TestEnvironment::with_preset_map` (`unit_tasks`, `risks`, `campaign`, `realm_profile`), `ui_snapshot.jsonl`, hb-ctl's help, the drive-game skill and the web smoke test.
+- **The house ladder doesn't fit the missions.** `HousesAtLevel` counts levels from 1 as the player reads them, the config's level 0 being level 1, so I-1's "10 houses at level 1" is met by any 10 houses. The config's level 2 (the player's level 3) needs a large well, a market, a shrine, an apothecary and a police station, with rice, fish or meat and pottery: I-2 asks for "15 houses at level 2, which needs pottery" two missions before the shrine and the apothecary, and no mission in 1 to 5 brings the police station.
+- **Wood comes too late.** The tax office (I-2), the apothecary, the fire watch, the builders' guild, the festival square and the temple (I-3) and the sluice gate (I-4) need wood. The design brings the lumberyard in I-5 ("timber and mining"). Bricks come from the brick maker (clay), roof tiles from the roof-tile kiln (clay).
+- **The communal hall** (I-3: "Khai Sơn honours their communal hall before he builds his own office") isn't a building yet (faith.md Q16 left it to M13).
+- **The world map** already has the five missions' cities: Phù Sa, Bến Gốm and Thần Khê as the placeholder missions' `city`, Đê Sơn and Chợ Đèo as realm cities waiting to become missions 4 and 5's (known-issues). Chợ Đèo trades with the Clan camps (an open hill track) and Đê Sơn (a closed road, `cho_deo_de_son`); Đê Sơn stands for the delta until mission 4 founds it, and a trade partner can't be a mission's city yet.
+- **The story:** I-A plays before mission 1; I-B, after mission 5, is data that waits (its trigger names mission index 4, `StoryConfigs::pending`).
+- **Tests that lean on Campaign I:** ten scenarios (`ui_intermission`, `ui_world_map`, `ui_story`, `ui_hud`, `ui_menus`, `ui_dev_screens`, `messages`, `trade`, `profile`, `ui_snapshot`) and four test files (`campaign`, `trade`, `story`, `world_map`) use its missions, maps or counts. `ui_intermission` plays Campaign I end to end because its first mission's map already meets its goals. There's no command that finishes a mission (only `campaign.fail`).
+- **Consumption rates** are still per `SimConfigs::seconds_per_day` (600 s), not per calendar month (game-time.md, goods.md).
+
+## Design
+
+### 1. Maps as data files
+
+Every map that isn't a save becomes a map file, `assets/maps/<id>.json` (Q1): the missions' maps and the debug presets alike, which leave code (`debug/preset_maps.rs` goes, and with it every path that builds a map from a preset number). A map file holds what a map is, not a game, and is built into a fresh session, never loaded as a save:
+- `version` (the format's, 1), `size`, an optional `name` (a Menu key, for Custom Game), and for a debug map the `cheats` it turns on as it's built (by name, as `cheats.set` spells them), as a preset does now;
+- **palettes**: the terrain tiles, object tiles, variations and unit configs it uses, by name, each name once;
+- **grids**, each a run-length encoding of one value per cell, row by row: the terrain (a palette index), the terrain variations that can't be worked out from the neighbours (the water's decorative `rock` and `plant`; 0 elsewhere), the objects (0, or the palette index plus 1 at an object's base cell: buildings, trees, rocks, fields, walls; blockers follow from the footprint), the object variations, and the heights (the elevation byte);
+- **extras by cell**: a store's starting stock (goods by name), a house's residents (I-3's villages) and the settlers' spawn points. No walkers: they come and go (the bird is the ambient effects' own). The camera's starting place is left out until a mission needs one.
+
+Compact first: a grid is written as one string, its runs as `[value, count]` pairs of LEB128 varints, base64 (URL alphabet, no padding), so a 96 × 96 map's terrain is a few hundred bytes and an object scattered over grass costs about three. Names are kept once each in the palettes and everything else refers to them by index, which is smaller than a hash per entry (an index takes one or two bytes, a 32-bit hash four or more), so string hashes don't earn a place: a name in the palette also lets a missing tile be reported by name, and a renamed tile is a one-line edit. A tile set's order, a tile's variation list and the save version can all change without touching a map file.
+
+`map::build` makes a session from one: a new tile map of its size, the terrain painted, the heights set, every object placed finished and free through the `Spawner`, the stocks and residents added, the units spawned, the spawn points flagged, its cheats turned on, then `debug::utils::refresh_cached_tile_visuals` for shores, road junctions, rubble and walls. It draws nothing from the RNG, so a map builds the same way every time. `map::export` writes one from the session in hand.
+
+Where a map is named:
+- `MissionMap::Map { map }` (`MissionMap::Preset` goes; `SaveGame` stays for the hidden test campaigns on sample saves), Custom Game's `MapSource::Map { map }` (`Preset` goes; the three preset maps in `maps.json` become map files), `LoadMapSetting::Map`;
+- `--map NAME` (`--map empty:WxH` stays), `session.load_map map=...` in place of `session.load_preset`, `session.maps` listing them (`id`, `name`, `size`);
+- the developer editor's Save menu: Export map (to `out/maps/<name>.json`) and Load map (any file under `assets/maps/`), and `map.export name=... [path=...]`;
+- the test harness: `TestEnvironment::with_map("debug/market_granary")`, the presets' `PRESET_*` constants replaced by their map ids;
+- Custom Game's preview, baked from the map file's grids, so a mission map previews as well as a debug one.
+
+The debug presets keep their content: each is built once from today's code and exported, `assets/maps/debug/<id>.json` with an id from its name (`ring_road`, `farm_granary`, `market_granary_yard`, ...), and the tests and scenarios that used it are moved to its id before `preset_maps.rs` is deleted. The mission maps are `assets/maps/dragon_legacy/<mission>.json`.
+
+### 2. Buildings mission by mission
+
+A mission names the buildings it brings, `unlocks` (tile names: buildings, fields, walls, road kinds, canals, dykes), and offers those of every step before it too (Q3): the campaign's steps in order, so a variant offers what its choice point does. A mission without `unlocks` (the hidden test campaigns', every custom game) offers everything. `BuildingAvailability::current()` reads it from the mission being played; the palette leaves out what it doesn't offer, and a sector with nothing offered (Q3); `TilePlacement::place` refuses it (`TilePlacementErrReason::Locked`, its toast "That isn't built in this mission yet."), so automation can't place it in a mission either, unless the `unlock_all` cheat is on. `CampaignConfigs::validate` checks every name. Proposed (campaigns.md's lists):
+
+| Mission | Brings |
+|---|---|
+| I-1 | Dirt road, vacant lot, small well, farmstead and rice field, granary, market |
+| I-2 | Fishing wharf, clay pit, lumberyard (Q4), pottery kiln, brick maker, storage yard, tax office |
+| I-3 | Large well, shrine, temple, communal hall (Q5), apothecary, fire watch, builders' guild, festival square, roof-tile kiln, garden |
+| I-4 | Dyke, sluice gate, canal, bridge, hospital, livestock farm |
+| I-5 | Mine, paved road (and the world map's routes) |
+
+Left for missions 6 to 10: the distillery, police station, theatre, university, dock, governor's palace, citadel, the walls and every defence, the weapons workshop, the quarry, the guilds and the monuments.
+
+### 3. The house ladder
+
+The ladder moves to the campaign's order (Q6), so each mission's housing goal asks for what that mission teaches. Goals keep counting levels from 1 as the player reads them. Proposed:
+
+| Level (player's) | People | Needs | Reached in |
+|---|---|---|---|
+| 1 (hut) | 2 | nothing | I-1 |
+| 2 | 8 | a well, a market, one food | I-1 |
+| 3 | 12 | a well, a market, rice and fish (or meat), pottery | I-2 |
+| 4 | 20 | the above, a large well, a shrine or temple, an apothecary | I-3 |
+| 5 | 25 | the above, a temple, a hospital, a tax office | I-4, I-5 |
+
+The police station, theatre, university, garden and wine move to the elite track and missions 6 on (Phase 2). The goals then read: I-1 "10 houses at level 2", I-2 "15 houses at level 3" (campaigns.md's "level 1" and "level 2", counted from the first upgrade). With it, consumption rates move to calendar months (Q8): `consumption_rates` per resident per month, the 600-second unit gone.
+
+### 4. Each mission's rules
+
+Proposed, from campaigns.md (Q10 for the failures):
+
+| | I-1 The River's Gift | I-2 Fish and Clay | I-3 The Village of Spirits | I-4 Taming the Cinnabar River | I-5 The Mountain Market |
+|---|---|---|---|---|---|
+| City | Phù Sa | Bến Gốm | Thần Khê | Đê Sơn | Chợ Đèo |
+| Map | 64 × 64 flood plain, the river along one edge, flat | 80 × 80 coast, the river mouth, sea on one side | 96 × 96 karst valley: raised ground, rocks, two villages already there | 112 × 112 delta lowland, the river through the middle, flat | 96 × 96 highland pass: raised ground and ramps, forest, ore |
+| Starts | Year 1 | Year 3 | Year 6 | Year 9 | Year 15 |
+| Starting stock | none | wood and bricks in a storage yard, enough for the tax office | wood, bricks and roof tiles for a temple | wood for sluice gates | little: imports bring the rest |
+| Fire and collapse | off | off | on | on | on |
+| Disease | off | off | off | on | on |
+| Favour | off | off | off | on | on |
+| Festivals | off | off | on | on | on |
+| Floods | none | none | none | the river's (`floods` block) | none |
+| Trade | none | none | none | none | the Clan camps open, Đê Sơn closed |
+| Requests | none | none | none | none | the court's, from month 4, every 6 months |
+| Lost by | nothing | debt | debt | debt | debt, the Mandate |
+| Goals | population 150; 10 houses at level 2 | population 300; treasury 1,500; 15 houses at level 3 | population 500; Culture 25; 1 festival held | 3 floods without a breach; population 800; Prosperity 30 | trade income 1,000 a year; 3 requests fulfilled; Mandate 30 |
+| Distinctions (proposed) | never short of rice; within 24 months | never in debt; 20 houses at level 3 | no house lost; Culture 40 | never breached; 10 houses at level 5 | within 48 months; trade income 1,500 a year |
+
+No mission has a time limit: they teach. A mission's labour order (messages.md's `labour` block) is added only if the balance pass needs one.
+
+### 5. Teaching: mission events
+
+campaigns.md's missions teach the camera, roads and how a house upgrades, and the briefing's "New in this mission" list alone won't. A mission gets a short list of `events` (Q7): each an `id`, a trigger (`start`, `month: N`, `built: <tile>`, `population: N`, `goal_met: <index>`), a `Messages` key, an optional place (a cell, a building kind, a City book page) and whether it opens a popup (the M11 event popup) or is a log line. They're checked once a simulated second and each fires once; the ids fired are saved in `Simulation` (`CityMissionEvents`, save v26). Examples for I-1: at the start, "Lay a road from the river track to the plain" with the spawn point as its place; once a house stands, "Houses grow when a well and a market reach them"; at population 50, "Open the City book to see what your houses need". I-2's "The first tax caravan leaves for the capital" is its story beat. `missions.events` reports them and `missions.fire id=...` sets one off.
+
+### 6. Trade in I-5
+
+I-5's city is Chợ Đèo, and Đê Sơn is I-4's city by then. Đê Sơn stays a partner (Q9): the player's delta city sells the highland market wood and bricks over the road `cho_deo_de_son`, opened for gold, and the Clan camps trade over the open hill track. A partner may then name a mission's city (its world map position comes from the mission's `city`), shown as the player's on the map. The court's requests come from Hoa Thành. The bootstrap check (Phase 1) counts what the open partners sell.
+
+### 7. Scenarios and the tests that lean on Campaign I
+
+- **A mission scenario per mission** (`mission_1.jsonl` to `mission_5.jsonl`), run headless in CI (Q12: `--headless --render-api Wgpu` on lavapipe, its frames drawn as fast as they go, an exception to the rule that CI runs scenarios in a window): it starts the mission with `session.start_mission`, builds a sensible city through the player's paths (`world.place`, `world.road`, `world.place_area`), with costs and the mission's risks on, fast-forwards, checks the goals met and the debrief opened, and prints the game months it took (`goals.state`'s `months_elapsed`) as a balance signal. It proves the mission can be won through the game's own rules; it isn't the balance's proof (Q13).
+- **`campaign.complete`**: a new command that finishes the mission being played as if its goals were met (the debrief opens; the profile records it), so the scenarios that walk the campaign's screens (`ui_intermission`, `ui_world_map`, `ui_story`, `ui_hud`) stop depending on a map that meets its own goals. They move to it in Phase 0, before the missions change, and each mission phase then only updates their counts ("Missions 3 of 3" becomes 5).
+- **No extraction**: once Campaign I's maps are map files, the scenarios that play it no longer need the sample saves extracted. The hidden test campaigns keep theirs.
+- **The presets' users**: the tests and `ui_snapshot.jsonl` move to the debug maps' ids, hb-ctl's help, the drive-game skill, the web smoke test and AGENTS.md to `--map NAME` and `session.load_map`.
+
+### 8. Ending the slice
+
+With mission 5 as Campaign I's last step for now, finishing it finishes the campaign: I-B plays on the debrief's Continue, then the campaign-complete stele, and Campaign II is reached ("coming soon"). When missions 6 to 10 land, a profile that finished Campaign I with five steps resumes at step 6: `CampaignRecord::finished` is worked out again on load from the steps finished (Q11).
+
+## Phases
+
+### Phase 0: Map files, the presets moved to them, and the campaign's test hooks (large)
+
+- [x] The map file format (`crate::map`, [design §1](#1-maps-as-data-files)): its serde types, the varint run grids, `map::export` and `map::build_tile_map`.
+- [x] `MissionMap::Map`, `MapSource::Map`, `LoadMapSetting::Map`, loaded from `assets/maps/` through the asset file system (desktop and web); a map that fails to resolve is a `LoadFailure`, as a save that fails to load is, and leaves the session as it was.
+- [x] Automation and the command line: `map.export`, `session.load_map`, `session.maps`, `--map NAME`; the developer editor's Save menu: Map, Load Map, Map Name, Export Map.
+- [x] The debug presets exported to `assets/maps/debug/`, with their cheats; every user moved to them; `debug/preset_maps.rs`, `session.load_preset`, `session.list_presets` and `--map preset:N` gone.
+- [x] Tests (`tests/map_files.rs`): every map builds with every object placed, round trips through export and `to_json`, builds the same twice, keeps stock, heights and spawn points, and a bad file says why; the grid codec's unit tests.
+- [x] Measure (below).
+- [x] `campaign.complete`; `ui_intermission` finishes mission 2 with it.
+- [ ] The web: the web smoke test loads a debug map and starts Campaign I's mission 1 on its map file. Written; not run locally (no Playwright here): CI's web job runs it.
+
+Notes (2026-12-08):
+- **The presets** were exported by building each with the old code and writing it out (a test, since deleted), each checked to build back the same file. They're 0.4 to 1.2 KB each; their ids follow their content (`debug/hamlet` was preset 2, `debug/lumberyard_trees` 7, `debug/crossroads_houses` 13, ...).
+- **The placeholder missions moved to map files early**: their sample saves exported to `assets/maps/dragon_legacy/placeholder_1` to `_3` (`tiny_island`, 256 × 256, 53 MB as a save, is 9 KB; the 64 × 64 map 11 KB; the 96 × 96 20 KB, most of it the grass's random variations), so Campaign I starts on the web now. A map doesn't keep a save's gold or workers, so placeholder mission 2's map no longer meets its goals on Begin: `ui_intermission` finishes it with `campaign.complete`, and its debrief reads the gold and workers as not met. `fail_loads` fails a map's load too (`messages.jsonl`). The hidden test campaigns stay on the sample saves.
+- **Starting stock goes straight into a store's slots** (`StorageSlots::receive_resources`): a store refuses deliveries until it's staffed, and a new map's stores aren't yet. The placeholder maps were exported again from a build, so their files hold the shores the game works out now (the sample saves kept older ones).
+- **No walkers or camera** in the format: walkers come and go, and the bird is the ambient effects'. A camera's starting place can be added when a mission needs one.
+- **Measured**: an hour of game time (`time.fast_forward sim_secs=3600`, 216,000 steps) took 3.9 s in a release build, headless, on `test_map_128x128`'s small city (with event popups off, which would pause it); a city of 800 will take longer, still well inside a CI job.
+
+### Phase 1: Mission rules (medium)
+
+- [ ] `MissionDef::unlocks` and `BuildingAvailability` from the campaign's steps up to the mission; the palette hides what's locked, and empty sectors (Q3); `TilePlacementErrReason::Locked` and its toast; the `unlock_all` cheat; `validate` checks the names. Tests in `tests/campaign.rs`.
+- [ ] Mission events ([design §5](#5-teaching-mission-events), Q7): `MissionDef::events`, `CityMissionEvents` saved in `Simulation` (save v26, its migration script, the sample saves migrated), the triggers, the messages and popups, `missions.events` and `missions.fire`. Tests: each trigger, once only, kept by a save.
+- [ ] A mission's `labour` block, if Phase 6 asks for one.
+- [ ] The bootstrap check (`campaign::bootstrap_problems`, run by `validate` and `tests/campaign.rs`): every building a mission offers costs gold only, or each material it needs is in the map's starting stock, made by a producer the mission offers whose own cost is gold only, or sold by a partner open from the start.
+
+### Phase 2: Houses and buildings (medium)
+
+- [ ] The house ladder of [design §3](#3-the-house-ladder) in `assets/configs/buildings/configs.json` (Q6); the City book's Population page and the inspector follow it from the configs.
+- [ ] Consumption per calendar month (Q8): `consumption_rates` in units per resident per month, read with `SimConfigs::seconds_per_month`; `seconds_per_day` goes once nothing reads it.
+- [ ] The communal hall (Q5): a 3 × 3 Culture service with no patron (Culture's `service_coverage` driver, a level-4 need beside the shrine), its art from the Blender pipeline (a catalog entry, `tilegen.sh`) and its HUD glyph from ui-art; `building.dailong.communal_hall` names it.
+- [ ] Bring `renovation.jsonl`, `smoke.jsonl`, `ui_city.jsonl` and the tests that count house levels or consumption up to date.
+
+### Phase 3: I-1 and I-2 (large)
+
+- [ ] I-1's map (Q2): the flood plain, the river along an edge, the road entry and the spawn point; exported to `assets/maps/dragon_legacy_1.json`.
+- [ ] I-1 in `campaigns.json`: its name "The River's Gift", map, unlocks, rules, goals, distinctions and events; its text reviewed against the map (Q15).
+- [ ] `mission_1.jsonl`: plays it to victory.
+- [ ] I-2's map: the coast, the river mouth, the storage yard and its stock; I-2's data and text; `mission_2.jsonl`.
+- [ ] The placeholders' missions 1 and 2 gone; the scenarios' and tests' counts updated.
+
+### Phase 4: I-3 and I-4 (large)
+
+- [ ] I-3's map: the karst valley with raised ground and rocks, two villages of a few houses with their residents, and the starting stock; its data, text and `mission_3.jsonl` (a festival held, Culture 25).
+- [ ] I-4's map: the delta with the river through it and its flood reach; the `floods` block (the profile, the river's name, `river.cinnabar`); its data, text and `mission_4.jsonl` (three floods held back by dykes, Prosperity 30).
+- [ ] Đê Sơn becomes mission 4's city (out of the world file's realm cities); the placeholder mission 3 gone.
+
+### Phase 5: I-5 and I-B (medium to large)
+
+- [ ] A partner naming a mission's city ([design §6](#6-trade-in-i-5), Q9): its position and name from the mission's `city`, shown as the player's.
+- [ ] I-5's map: the pass with raised ground and ramps, the forest, the ore, the caravans' entries; its `trade` block (the Clan camps open, Đê Sơn closed), the court's request schedule, its data, text and `mission_5.jsonl` (a route opened, imports, three requests met, the Mandate 30).
+- [ ] Chợ Đèo becomes mission 5's city; I-B's trigger plays (no longer pending), then the campaign-complete stele ([design §8](#8-ending-the-slice)); `CampaignRecord::finished` worked out again on load (Q11).
+
+### Phase 6: Balance, the web and the docs (medium to large)
+
+- [ ] The user's playtest, from start to finish once the five missions are built (Q13); each tuning goes into the configs with a note here (costs, rates, the goals' numbers, starting gold and stock, floods, trade, requests, festivals, risks, favour), and the mission scenarios follow it.
+- [ ] The five mission scenarios in CI, headless (Q12), the months each takes recorded here.
+- [ ] The web: all five missions start and save on the web build; the web smoke test plays mission 1's first minutes.
+- [ ] known-issues.md: the "M13 writes..." notes resolved or moved on to missions 6 to 10; AGENTS.md: map files, unlocks, mission events, the commands, the scenarios; the roadmap: M13 done, Phase 1 done.
+
+## Risks
+
+- **Content is design work.** Maps, text and balance decide whether the missions are any good, and drafts made by automation can look artificial. The user's review of the maps and the playtest after all five are built are on the critical path (Q2, Q13); a problem found then may reach back into several missions.
+- **Balance across systems tuned alone.** Every system's numbers so far are first guesses (known-issues lists them), and the five missions are the first time they meet. Expect several passes, and changes that ripple back into earlier missions.
+- **CI time.** Five scenarios of an hour of game time each. Headless, frames aren't held to a display, so they run as fast as the simulation and lavapipe draw (Q12); Phase 0 measures it.
+- **Breaking the tests.** Replacing Campaign I's missions breaks ten scenarios and four test files, and the new ladder breaks those that count house levels. Phase 0 moves the campaign walk-throughs to `campaign.complete` first, and each phase updates the rest as it lands.
+- **Old saves and profiles.** A save names its mission by its campaign's id and the mission's index, so a save of a placeholder mission loads after Phase 3 as the new mission with the old map, and a profile's finished missions carry over by index (Q14).
+- **Map files drifting from the editor.** Built through the Spawner and `refresh_cached_tile_visuals`, a map must look as it did when exported. The round-trip test guards it, and every new placement rule (a wall's tier, a field's farmstead) must be rebuilt the same way.
+- **Web load time.** Map files are preloaded with the other assets, the debug maps too; the compact grids keep each to kilobytes. Phase 0 measures them.
+- **Moving the presets.** Some thirty tests and a scenario build preset maps; each must build the same map from its file, or tests that count cells, paths and walkers drift. The exported maps are checked against the presets before the code goes.
+
+## Open decisions
+
+**Q1. Mission maps: saves, or map files?**
+*Decided (2026-12-08): map files in `assets/maps/`, built into a fresh session ([design §1](#1-maps-as-data-files)); the debug presets become map files too, and their code path goes; the format compact first.* They load on the web, they're small and survive save-version bumps. String hashes in place of names were considered: the names sit once in a palette and the grids refer to them by index, which is smaller than a hash, so hashes aren't used.
+
+**Q2. Who makes the maps?**
+*Default: Claude drafts each one by automation from campaigns.md (terrain, river, heights, forests, ore, the starting buildings), shows screenshots, and the user refines it in the developer editor and exports it; the committed file is the source.* Alternatives: the user draws them from the start, or Claude alone.
+
+**Q3. Locked buildings: hidden or greyed out?**
+*Default: hidden,* and a sector with nothing offered is hidden too, so I-1's palette shows a handful of buildings. The alternative, greyed out with "Not available in this mission" (the palette's tooltip today), shows what's coming but crowds the first missions.
+
+**Q4. When does the lumberyard come?**
+*Default: in I-2, beside the clay pit,* so wood and bricks are both made locally from I-2 on, and I-5's "timber and mining" teaches the mine and imported timber. The alternative, campaigns.md's I-5, needs every wooden building of I-2 to I-4 paid from starting stock.
+
+**Q5. The communal hall.**
+*Default: a new building in I-3,* a Culture service with no patron that houses need at level 4 beside the shrine, as the story asks. The alternative leaves it to the briefing's text and the shrine stands for it.
+
+**Q6. The house ladder.**
+*Default: reshaped to the campaign's order ([design §3](#3-the-house-ladder)),* the goals counting from 1 as now, campaigns.md's "level 1" and "level 2" read as the first and second upgrades (2 and 3). The alternative keeps the ladder and changes the goals and what each mission brings around it.
+
+**Q7. Teaching with mission events.**
+*Default: yes, a short data list per mission ([design §5](#5-teaching-mission-events), save v26),* messages and popups on simple triggers. The alternative is the briefing's list and the City book's warnings only, which leaves I-1's "camera and roads" untaught.
+
+**Q8. Consumption per calendar month.**
+*Default: yes, in Phase 2 with the ladder,* as game-time.md and goods.md left it to M13. The alternative keeps the 600-second unit and tunes its numbers.
+
+**Q9. Đê Sơn in I-5.**
+*Default: it stays a partner as the player's own delta city,* selling the highland market wood and bricks. The alternative trades with the Clan camps and a new realm city only.
+
+**Q10. How the early missions can be lost.**
+*Default: I-1 can't be lost; I-2 to I-4 by debt; I-5 by debt and the Mandate* (ratings.md Q9). No time limits.
+
+**Q11. After mission 5.**
+*Default: the campaign ends there for now* (I-B, then the campaign-complete stele, Campaign II "coming soon"), and a profile that finished it resumes at mission 6 once missions 6 to 10 exist. The alternative holds the campaign-complete screen back and shows a "to be continued" note.
+
+**Q12. The mission scenarios in CI.**
+*Decided (2026-12-08): each plays its mission to victory through the player's paths, with costs and the mission's risks on, headless in CI with no frame time cap,* which keeps them fast enough.
+
+**Q13. Balance sign-off.**
+*Decided (2026-12-08): Claude builds all five missions first, then the user playtests them from start to finish;* a mission is done when it takes about an hour (45 to 75 minutes) and nothing stalls it. The scenarios' months taken are a guide only.
+
+**Q14. Old saves and profiles of the placeholder missions.**
+*Default: accepted:* they load as the new missions by index, so the known-issues note says to start Campaign I afresh, and `profile.reset` does it. The alternative records a mission id in the save header and refuses a save whose mission changed.
+
+**Q15. The missions' text.**
+*Default: Claude drafts what's missing* (the names, I-4's and I-5's briefings, lead-ins, lists, threats and stele lines, the distinctions' lines and the mission events), in the style of I-1 to I-3's and story.md, and the user edits it.

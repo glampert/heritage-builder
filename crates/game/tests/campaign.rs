@@ -24,7 +24,6 @@ use game::{
         },
     },
     config::GameConfigs,
-    debug::preset_maps,
     profile::{self, Profile},
     realm::Realm,
     sim::{
@@ -74,7 +73,7 @@ fn main() {
 // Preset used to build a SimContext for the manager `tick` tests. The map
 // contents are irrelevant here -- the tests drive completion by writing world
 // stats directly.
-const TEST_PRESET: usize = preset_maps::PRESET_1_FARM_1_GRANARY_1_HOUSE_2_WELLS_1_MARKET;
+const TEST_MAP: &str = "debug/hamlet";
 
 // A self-contained 2-mission campaign, injected into the CampaignConfigs
 // singleton so the tests don't depend on the shipped campaigns.json.
@@ -90,7 +89,7 @@ fn build_test_configs() -> CampaignConfigs {
                         id: String::new(),
                         name: "Mission 1".into(),
                         description: String::new(),
-                        map: MissionMap::Preset { preset_number: TEST_PRESET },
+                        map: MissionMap::Map { map: TEST_MAP.into() },
                         requirements: MissionRequirements {
                             goals: vec![MissionGoal::Population { min: 10 }],
                             ..Default::default()
@@ -129,7 +128,7 @@ fn build_test_configs() -> CampaignConfigs {
                         id: String::new(),
                         name: "Mission 2".into(),
                         description: String::new(),
-                        map: MissionMap::Preset { preset_number: TEST_PRESET },
+                        map: MissionMap::Map { map: TEST_MAP.into() },
                         requirements: MissionRequirements {
                             goals: vec![MissionGoal::Treasury { min_gold: 100 }],
                             ..Default::default()
@@ -174,7 +173,7 @@ fn build_choice_campaign() -> CampaignDef {
         id: String::new(),
         name: name.into(),
         description: String::new(),
-        map: MissionMap::Preset { preset_number: TEST_PRESET },
+        map: MissionMap::Map { map: TEST_MAP.into() },
         requirements: MissionRequirements::default(),
         calendar: None,
         finance: None,
@@ -379,7 +378,7 @@ fn test_start_campaign_sets_active_mission() {
     ensure_campaign_setup();
 
     let map = campaign::start_campaign(0).expect("campaign 0 should exist");
-    assert!(matches!(map, MissionMap::Preset { .. }));
+    assert!(matches!(map, MissionMap::Map { .. }));
 
     let active = campaign::active_mission().expect("active mission should be set");
     assert_eq!(active.campaign_id, 0);
@@ -399,7 +398,7 @@ fn test_start_mission_resumes_a_campaign() {
     ensure_campaign_setup();
 
     let map = campaign::start_mission(0, 1).expect("campaign 0 has a mission 1");
-    assert!(matches!(map, MissionMap::Preset { .. }));
+    assert!(matches!(map, MissionMap::Map { .. }));
     let active = campaign::active_mission().expect("active mission should be set");
     assert_eq!((active.campaign_id, active.mission_index, active.completed), (0, 1, false));
     assert!(campaign::take_mission_start());
@@ -417,7 +416,7 @@ fn test_a_lost_mission_cant_be_won() {
     campaign::start_campaign(0); // Mission 1 goal: Population >= 10.
     assert_eq!(campaign::active_mission_failure(), Some(FailureSwitches::ON), "no block: both");
 
-    let mut env = TestEnvironment::with_preset_map(TEST_PRESET);
+    let mut env = TestEnvironment::with_map(TEST_MAP);
     env.sim.ratings_mut().set_failure(Some(FailureReason::Time));
     campaign::request_failure_screen();
     assert_eq!(campaign::pending_prompt(), Some(CampaignPrompt::MissionFailed));
@@ -441,7 +440,7 @@ fn test_tick_detects_mission_completion() {
     ensure_campaign_setup();
     campaign::start_campaign(0); // Mission 1 goal: Population >= 10.
 
-    let mut env = TestEnvironment::with_preset_map(TEST_PRESET);
+    let mut env = TestEnvironment::with_map(TEST_MAP);
 
     // Below threshold: no completion, no prompt.
     env.world.stats_mut().population.total = 5;
@@ -494,7 +493,7 @@ fn finished(campaign_id: usize, mission_index: usize, distinctions: &[&str]) -> 
 fn test_a_finished_mission_earns_its_distinctions() {
     ensure_campaign_setup();
     campaign::start_campaign(0); // Mission 1: Population 10; never in debt, or 20 people.
-    let mut env = TestEnvironment::with_preset_map(TEST_PRESET);
+    let mut env = TestEnvironment::with_map(TEST_MAP);
     assert_eq!(campaign::active_distinctions().map(<[_]>::len), Some(2));
     assert!(campaign::distinctions_awarded(0, 0).is_empty(), "nothing until the goals are met");
 
@@ -539,7 +538,7 @@ fn test_advance_to_next_mission() {
 
     // Mission 1 -> Mission 2.
     let map = campaign::advance_to_next_mission().expect("mission 2 should exist");
-    assert!(matches!(map, MissionMap::Preset { .. }));
+    assert!(matches!(map, MissionMap::Map { .. }));
 
     let active = campaign::active_mission().unwrap();
     assert_eq!(active.mission_index, 1);
@@ -588,7 +587,7 @@ fn test_continue_playing_no_requeue() {
     ensure_campaign_setup();
     campaign::start_campaign(0);
 
-    let mut env = TestEnvironment::with_preset_map(TEST_PRESET);
+    let mut env = TestEnvironment::with_map(TEST_MAP);
     env.world.stats_mut().population.total = 10;
     {
         let context = env.new_sim_context(0.0);
