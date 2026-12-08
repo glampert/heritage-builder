@@ -8,11 +8,11 @@
     "deprivation_grace_secs": 200.0,
     "eviction_batch_size": 2,
     "consumption_rates": [
-      ["Rice", 1.0],
-      ["Meat", 0.5],
-      ["Fish", 0.5],
-      ["Wine", 0.25],
-      ["Pottery", 0.2]
+      ["Rice", 0.1],
+      ["Meat", 0.05],
+      ["Fish", 0.05],
+      ["Wine", 0.025],
+      ["Pottery", 0.02]
     ],
     "ambient_patrol": {
       "unit": "Dog",
@@ -68,11 +68,8 @@
       "population_increase_chance": 60,
       "services_required": {
         "kinds": [
-          "LargeWell",
-          "Market",
-          "Shrine",
-          "Apothecary",
-          "PoliceStation"
+          "SmallWell | LargeWell",
+          "Market"
         ]
       },
       "resources_required": {
@@ -98,21 +95,15 @@
         "kinds": [
           "LargeWell",
           "Market",
-          "TaxOffice",
-          "Temple",
-          "Apothecary",
-          "Hospital",
-          "PoliceStation",
-          "Theater",
-          "University",
-          "Garden"
+          "Shrine | Temple",
+          "CommunalHall",
+          "Apothecary"
         ]
       },
       "resources_required": {
         "kinds": [
           "Rice",
           "Meat | Fish",
-          "Wine",
           "Pottery"
         ]
       },
@@ -132,22 +123,18 @@
         "kinds": [
           "LargeWell",
           "Market",
-          "TaxOffice",
-          "Shrine",
-          "Temple",
+          "Shrine | Temple",
+          "CommunalHall",
           "Apothecary",
+          "Temple",
           "Hospital",
-          "PoliceStation",
-          "Theater",
-          "University",
-          "Garden"
+          "TaxOffice"
         ]
       },
       "resources_required": {
         "kinds": [
           "Rice",
           "Meat | Fish",
-          "Wine",
           "Pottery"
         ]
       },
@@ -325,6 +312,19 @@
       "min_workers": 1,
       "max_workers": 4,
       "effect_radius": 0,
+      "requires_road_access": true
+    },
+    {
+      "kind": "CommunalHall",
+      "name": "Communal Hall",
+      "tile_def_name": "communal_hall",
+      "risks": {
+        "fire": 2.0,
+        "collapse": 1.0
+      },
+      "min_workers": 1,
+      "max_workers": 2,
+      "effect_radius": 14,
       "requires_road_access": true
     },
     {

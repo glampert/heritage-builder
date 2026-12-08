@@ -125,7 +125,7 @@ impl CityReport {
         // The houses by level, and the food they eat.
         let mut houses = [0u32; HouseLevel::count()];
         let mut residents = [0u32; HouseLevel::count()];
-        let mut food_a_day = 0.0f32;
+        let mut food_a_month_rate = 0.0f32;
         let mut hungry_houses = 0u32;
         let mut sick_houses = 0u32;
         let house_config = configs.house_config();
@@ -142,7 +142,7 @@ impl CityReport {
             for group in configs.find_house_level_config(house.level()).resources_required.iter() {
                 let foods = group.intersection(ResourceKind::foods());
                 if let Some(food) = foods.iter().next() {
-                    food_a_day += house_config.consumption_rate_table[food.index()] * people as f32;
+                    food_a_month_rate += house_config.consumption_rate_table[food.index()] * people as f32;
                 }
             }
             if people > 0 && !house.has_food() {
@@ -219,13 +219,8 @@ impl CityReport {
         };
         let granary_food = food_in(&stats.resources.granaries);
         let food_stored = granary_food + food_in(&stats.resources.markets) + food_in(&stats.resources.houses);
-        let sim_configs = &GameConfigs::get().sim;
-        let days_a_month = if sim_configs.seconds_per_day > 0.0 {
-            sim_configs.seconds_per_month / sim_configs.seconds_per_day
-        } else {
-            0.0
-        };
-        let food_a_month = food_a_day * days_a_month;
+        // The houses' rates are per calendar month.
+        let food_a_month = food_a_month_rate;
         let food_months = (food_a_month > 0.0).then(|| food_stored as f32 / food_a_month);
 
         let population = stats.population.total;

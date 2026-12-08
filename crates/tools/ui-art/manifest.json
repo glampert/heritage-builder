@@ -648,6 +648,30 @@
       "source_hash": "229e45c5af0e0201",
       "state": "pressed"
     },
+    "assets/ui/skins/dailong/hud/glyphs/building/communal_hall_idle.png": {
+      "catalog_hash": "497f7a6ac623e039",
+      "id": "glyph_building_communal_hall",
+      "png_hash": "ac937a3d4fb87bc4",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "66b89dc43d4e31bb",
+      "state": "idle"
+    },
+    "assets/ui/skins/dailong/hud/glyphs/building/communal_hall_pressed.png": {
+      "catalog_hash": "f7462d0318428580",
+      "id": "glyph_building_communal_hall",
+      "png_hash": "1ad810255be3dbd0",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "dailong",
+      "source_hash": "9d9f17434197ec17",
+      "state": "pressed"
+    },
     "assets/ui/skins/dailong/hud/glyphs/building/distillery_idle.png": {
       "catalog_hash": "1be2588e0719608d",
       "id": "glyph_building_distillery",
@@ -4138,6 +4162,30 @@
       ],
       "realm": "kambara",
       "source_hash": "24ab3d2ba19e0f9b",
+      "state": "pressed"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/communal_hall_idle.png": {
+      "catalog_hash": "d370fa31be8e6959",
+      "id": "glyph_building_communal_hall",
+      "png_hash": "7b7cb40773959fc6",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "13eb703b3b87faa8",
+      "state": "idle"
+    },
+    "assets/ui/skins/kambara/hud/glyphs/building/communal_hall_pressed.png": {
+      "catalog_hash": "ab31272e265aa36d",
+      "id": "glyph_building_communal_hall",
+      "png_hash": "0072b228a5a5313a",
+      "png_size": [
+        172,
+        186
+      ],
+      "realm": "kambara",
+      "source_hash": "ed6c7bf923a32120",
       "state": "pressed"
     },
     "assets/ui/skins/kambara/hud/glyphs/building/distillery_idle.png": {
@@ -7666,6 +7714,30 @@
       ],
       "realm": "tampadesa",
       "source_hash": "059f65a371d95fd3",
+      "state": "pressed"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/communal_hall_idle.png": {
+      "catalog_hash": "6c4cf4b8621844fe",
+      "id": "glyph_building_communal_hall",
+      "png_hash": "6fd0c514f5c60cea",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "9c77b15ccf1f875b",
+      "state": "idle"
+    },
+    "assets/ui/skins/tampadesa/hud/glyphs/building/communal_hall_pressed.png": {
+      "catalog_hash": "d02a794c77c29c5b",
+      "id": "glyph_building_communal_hall",
+      "png_hash": "d7d5081e9f82680b",
+      "png_size": [
+        172,
+        179
+      ],
+      "realm": "tampadesa",
+      "source_hash": "6cb5a77c118dbe00",
       "state": "pressed"
     },
     "assets/ui/skins/tampadesa/hud/glyphs/building/distillery_idle.png": {

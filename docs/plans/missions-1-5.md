@@ -1,6 +1,6 @@
 # Missions I-1 to I-5
 
-**Status (2026-12-08): decided; Phases 0 and 1 done (but the web smoke test's run, in CI, and a mission's `labour` block, if Phase 6 asks for one); Phase 2 next.** The user settled Q1 (map files, the debug presets made map files too, a compact format), the house ladder (the large well at level 4), Q12 (the mission scenarios run headless in CI) and Q13 (every mission built first, then one playtest from start to finish); the other open decisions take their defaults. This plan is milestone M13 of the [roadmap](roadmap.md#m13-missions-i-1-to-i-5-large-content), the last one of Phase 1. It turns Campaign I's three placeholder missions into the five designed ones ([campaigns.md](../design/campaigns.md), missions 1 to 5): The River's Gift, Fish and Clay, The Village of Spirits, Taming the Cinnabar River and The Mountain Market. It covers their maps, their rules, their text and their balance, and a scenario for each that plays it to victory. Once it's done, Phase 1 is done: a player can start the campaign, play missions 1 to 5 with their briefings, meet each mission's goals and see the debrief, on desktop and on the web.
+**Status (2026-12-08): decided; Phases 0, 1 and 2 done (but the web smoke test's run, in CI, and a mission's `labour` block, if Phase 6 asks for one); Phase 3 next.** The user settled Q1 (map files, the debug presets made map files too, a compact format), the house ladder (the large well at level 4), Q12 (the mission scenarios run headless in CI) and Q13 (every mission built first, then one playtest from start to finish); the other open decisions take their defaults. This plan is milestone M13 of the [roadmap](roadmap.md#m13-missions-i-1-to-i-5-large-content), the last one of Phase 1. It turns Campaign I's three placeholder missions into the five designed ones ([campaigns.md](../design/campaigns.md), missions 1 to 5): The River's Gift, Fish and Clay, The Village of Spirits, Taming the Cinnabar River and The Mountain Market. It covers their maps, their rules, their text and their balance, and a scenario for each that plays it to victory. Once it's done, Phase 1 is done: a player can start the campaign, play missions 1 to 5 with their briefings, meet each mission's goals and see the debrief, on desktop and on the web.
 
 ## How to resume this work
 
@@ -35,7 +35,7 @@ Not in this plan: missions 6 to 10 and their systems (elite housing, the silk ch
 - **The world map** already has the five missions' cities: Phù Sa, Bến Gốm and Thần Khê as the placeholder missions' `city`, Đê Sơn and Chợ Đèo as realm cities waiting to become missions 4 and 5's (known-issues). Chợ Đèo trades with the Clan camps (an open hill track) and Đê Sơn (a closed road, `cho_deo_de_son`); Đê Sơn stands for the delta until mission 4 founds it, and a trade partner can't be a mission's city yet.
 - **The story:** I-A plays before mission 1; I-B, after mission 5, is data that waits (its trigger names mission index 4, `StoryConfigs::pending`).
 - **Tests that lean on Campaign I:** ten scenarios (`ui_intermission`, `ui_world_map`, `ui_story`, `ui_hud`, `ui_menus`, `ui_dev_screens`, `messages`, `trade`, `profile`, `ui_snapshot`) and four test files (`campaign`, `trade`, `story`, `world_map`) use its missions, maps or counts. `ui_intermission` plays Campaign I end to end because its first mission's map already meets its goals. There's no command that finishes a mission (only `campaign.fail`).
-- **Consumption rates** are still per `SimConfigs::seconds_per_day` (600 s), not per calendar month (game-time.md, goods.md).
+- **Consumption rates** were per `SimConfigs::seconds_per_day` (600 s), not per calendar month (game-time.md, goods.md). Phase 2 moved them.
 
 ## Design
 
@@ -167,10 +167,15 @@ Notes (2026-12-08):
 
 ### Phase 2: Houses and buildings (medium)
 
-- [ ] The house ladder of [design §3](#3-the-house-ladder) in `assets/configs/buildings/configs.json` (Q6); the City book's Population page and the inspector follow it from the configs.
-- [ ] Consumption per calendar month (Q8): `consumption_rates` in units per resident per month, read with `SimConfigs::seconds_per_month`; `seconds_per_day` goes once nothing reads it.
-- [ ] The communal hall (Q5): a 3 × 3 Culture service with no patron (Culture's `service_coverage` driver, a level-4 need beside the shrine), its art from the Blender pipeline (a catalog entry, `tilegen.sh`) and its HUD glyph from ui-art; `building.dailong.communal_hall` names it.
-- [ ] Bring `renovation.jsonl`, `smoke.jsonl`, `ui_city.jsonl` and the tests that count house levels or consumption up to date.
+- [x] The house ladder of [design §3](#3-the-house-ladder) in `assets/configs/buildings/configs.json` (Q6, the large well at level 4); the City book's Population page and the inspector follow it from the configs.
+- [x] Consumption per calendar month (Q8): `consumption_rates` in units per resident per month, read with `SimConfigs::seconds_per_month`; `seconds_per_day` gone.
+- [x] The communal hall (Q5): a Culture service with no patron (Culture's `communal_halls` driver in Đại Long's ratings, a need of levels 4 and 5), its art from the Blender pipeline (`faith.build_communal_hall`, `catalog/buildings_daiLong.json`) and its HUD glyph from ui-art (`palette_glyphs.communal_hall`); `building.<realm>.communal_hall` names it.
+- [x] Bring the scenarios and tests that count house levels or consumption up to date.
+
+Notes (2026-12-08):
+- **The ladder as built** (levels as the player reads them): 1, nothing; 2, a well and a market with one food; 3, a well and a market with rice, fish or meat, and pottery; 4, a large well, a market, a shrine or temple, a communal hall and an apothecary, with the same goods; 5, those and a temple, a hospital and a tax office. Wine, the police station, the theatre, the university and the garden left the ladder for missions 6 on.
+- **The communal hall is 2 × 2**, not the design's 3 × 3, to fit I-3's villages: 1 or 2 workers, an effect radius of 14, a road, 12 gold and 4 wood (Civic). It's Đại Long's art in every realm, named the sala in Kambara's words and the zayat in Tampadesa's (the house levels are every realm's, so their houses need one too until their campaigns give them their own). Culture's caps already summed to 100: the schools' driver went from 15 to 5 to make room for the halls' 10 (the university comes after mission 5).
+- **Consumption keeps its pace**: the rates were divided by ten (a 600-second "day" was ten 60-second months), so houses eat exactly as before; a house's carried debt is still capped at the old day's worth, ten months'. The balance pass (Phase 6) tunes the rates.
 
 ### Phase 3: I-1 and I-2 (large)
 

@@ -98,13 +98,13 @@ pub struct HouseConfig {
     pub renovation_secs: Seconds,
     pub downgrade_grace_secs: Seconds,
 
-    // Base consumption rate per resident, in units per day, keyed by ResourceKind.
-    // Kinds not listed here default to 1.0 unit/day (see `consumption_rate_table`).
+    // Base consumption rate per resident, in units per calendar month (SimConfigs::seconds_per_month),
+    // keyed by ResourceKind. Kinds not listed here default to DEFAULT_CONSUMPTION_RATE.
     #[debug_ui(skip)]
     pub consumption_rates: Vec<(ResourceKind, f32)>,
 
     // Runtime lookup built from `consumption_rates` in BuildingConfigs::post_load.
-    // Indexed by ResourceKind::index(); unset kinds default to 1.0 unit/day.
+    // Indexed by ResourceKind::index(); unset kinds default to DEFAULT_CONSUMPTION_RATE.
     #[debug_ui(skip)]
     #[serde(skip)]
     pub consumption_rate_table: [f32; RESOURCE_KIND_COUNT],
@@ -112,6 +112,9 @@ pub struct HouseConfig {
     #[debug_ui(nested)]
     pub ambient_patrol: AmbientPatrolConfig,
 }
+
+// The rate of a good `consumption_rates` doesn't list: units per resident per calendar month.
+pub const DEFAULT_CONSUMPTION_RATE: f32 = 0.1;
 
 impl Default for HouseConfig {
     #[inline]
@@ -132,13 +135,13 @@ impl Default for HouseConfig {
             renovation_secs: 10.0,
             downgrade_grace_secs: 40.0,
             consumption_rates: vec![
-                (ResourceKind::Rice, 1.0),
-                (ResourceKind::Meat, 0.5),
-                (ResourceKind::Fish, 0.5),
-                (ResourceKind::Wine, 0.25),
-                (ResourceKind::Pottery, 0.2),
+                (ResourceKind::Rice, 0.1),
+                (ResourceKind::Meat, 0.05),
+                (ResourceKind::Fish, 0.05),
+                (ResourceKind::Wine, 0.025),
+                (ResourceKind::Pottery, 0.02),
             ],
-            consumption_rate_table: [1.0; RESOURCE_KIND_COUNT],
+            consumption_rate_table: [DEFAULT_CONSUMPTION_RATE; RESOURCE_KIND_COUNT],
             ambient_patrol: AmbientPatrolConfig {
                 unit: Some(UnitConfigKey::Dog),
                 spawn_frequency_secs: [80.0, 120.0],
@@ -600,16 +603,17 @@ impl HouseBuilding {
 
     fn stock_update(&mut self) {
         // Each required resource is consumed at its own rate, expressed in units
-        // per day and scaled by the current household occupancy (per resident).
+        // per calendar month and scaled by the current household occupancy (per resident).
         // Fractional amounts are carried in `consumption_accumulator` so whole
         // units are only removed once a full unit's worth has been consumed.
         let resources_required = &self.upgrade_state.curr_level_config.unwrap().resources_required;
 
         let house_config = BuildingConfigs::get().house_config();
-        let seconds_per_day = crate::config::GameConfigs::get().sim.seconds_per_day;
+        let seconds_per_month = crate::config::GameConfigs::get().sim.seconds_per_month;
 
-        // Fraction of a day elapsed since the last stock update.
-        let day_frac = if seconds_per_day > 0.0 { house_config.stock_update_frequency_secs / seconds_per_day } else { 0.0 };
+        // Fraction of a month elapsed since the last stock update.
+        let month_frac =
+            if seconds_per_month > 0.0 { house_config.stock_update_frequency_secs / seconds_per_month } else { 0.0 };
         let population = self.population.count() as f32;
 
         // `iter()` yields combined OR-group flags (e.g. `Meat | Fish`), so we
@@ -621,9 +625,9 @@ impl HouseBuilding {
             };
 
             let index = member.index();
-            let rate = house_config.consumption_rate_table[index]; // units/day per resident.
+            let rate = house_config.consumption_rate_table[index]; // units/month per resident.
 
-            self.consumption_accumulator[index] += rate * population * day_frac;
+            self.consumption_accumulator[index] += rate * population * month_frac;
 
             let whole_units = self.consumption_accumulator[index].floor();
             if whole_units >= 1.0 {
@@ -633,9 +637,10 @@ impl HouseBuilding {
                 crate::city::history::record_used(member, removed);
             }
 
-            // Cap carried-over debt at ~one day's worth so a long shortage can't
-            // drain a freshly restocked house all at once.
-            let max_owed = rate * population;
+            // Cap carried-over debt at ten months' worth (the 600-second "day" it was set at
+            // before rates were per month), so a long shortage can't drain a freshly restocked
+            // house all at once.
+            let max_owed = rate * population * 10.0;
             if self.consumption_accumulator[index] > max_owed {
                 self.consumption_accumulator[index] = max_owed;
             }

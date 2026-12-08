@@ -168,10 +168,6 @@ pub struct SimConfigs {
     // The speed a new game starts at (1 to 10 times; the Settings dialog's default game speed).
     pub default_speed: f32,
 
-    // Length of one in-game day, in simulation seconds. Lets rates (e.g. house
-    // resource consumption) be expressed in intuitive units-per-day.
-    pub seconds_per_day: Seconds,
-
     // Calendar: simulated seconds per month, days per month, and the calendar of games outside
     // a campaign. A campaign mission's start applies its own (see campaign::config).
     pub seconds_per_month: Seconds,
@@ -243,7 +239,6 @@ impl Default for SimConfigs {
             starting_gold_units: 0,
             start_paused: false,
             default_speed: 1.0,
-            seconds_per_day: 600.0,
             // Calendar:
             seconds_per_month: 60.0,
             days_per_month: 30,

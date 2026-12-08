@@ -397,6 +397,17 @@ def quarry(realm):
     return out
 
 
+def communal_hall(realm):
+    """A village communal hall (dinh): a long hall of posts on a stone platform under a broad,
+    two-tier tiled roof with upturned corners, an incense urn before its steps."""
+    out = ground_line(-42, 42) + [R(-38, 26, 76, 6), R(-14, 32, 28, 2)]
+    out += [R(x, 4, 4, 22) for x in (-32, -18, 14, 28)]
+    out += [R(-12, 10, 24, 16, rx=1), P("M-6,26 V16 H6 V26", False, 1.4)]
+    out += roof(realm, 0, 6, 84, 10) + roof(realm, 0, -8, 52, 10)
+    out += [P("M30,34 V28 Q30,24 36,24 Q42,24 42,28 V34Z"), R(32, 20, 8, 3)]
+    return out
+
+
 def carpenters_guild(realm):
     """The carpenters' guild: a roof truss on its trestles, its rafters pegged to the tie beam and
     king post, an adze leaning on it."""
@@ -818,6 +829,7 @@ BUILDINGS = {
     "university": ("University", university),
     "garden": ("Garden", garden),
     "festival_square": ("Festival square", festival_square),
+    "communal_hall": ("Communal hall", communal_hall),
     "palisade": ("Palisade", palisade),
     "rampart": ("Rampart", rampart),
     "city_wall": ("City wall", city_wall),

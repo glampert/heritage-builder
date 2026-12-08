@@ -304,8 +304,8 @@ impl BuildingConfigs {
         self.house_config.post_load(0);
 
         // Build the per-resource consumption rate lookup. Kinds not listed in
-        // `consumption_rates` keep the default rate of 1.0 unit/day.
-        self.house_config.consumption_rate_table = [1.0; RESOURCE_KIND_COUNT];
+        // `consumption_rates` keep the default rate (units per resident per month).
+        self.house_config.consumption_rate_table = [super::house::DEFAULT_CONSUMPTION_RATE; RESOURCE_KIND_COUNT];
         for &(kind, rate) in &self.house_config.consumption_rates {
             if !kind.is_single_resource() {
                 log::error!(

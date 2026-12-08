@@ -1890,6 +1890,35 @@
               ]
             }
           ]
+        },
+        {
+          "name": "communal_hall",
+          "cost": 12,
+          "materials": { "Wood": 4 },
+          "upkeep": 4,
+          "construction": "Civic",
+          "sector": "CultureAndReligion",
+          "logical_size": {
+            "width": 128,
+            "height": 64
+          },
+          "draw_size": {
+            "width": 128,
+            "height": 92
+          },
+          "variations": [
+            {
+              "anim_sets": [
+                {
+                  "frames": [
+                    {
+                      "name": "communal_hall"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },

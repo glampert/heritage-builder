@@ -44,6 +44,28 @@
       "tile": "carpenters_guild",
       "variation": ""
     },
+    "assets/tiles/objects/buildings/communal_hall/communal_hall.png": {
+      "category": "buildings",
+      "density": 8,
+      "draw_size": {
+        "height": 92,
+        "width": 128
+      },
+      "fast": false,
+      "frame": "communal_hall",
+      "hash": "62b2e801b0dff2a2",
+      "layer": "objects",
+      "logical_size": {
+        "height": 64,
+        "width": 128
+      },
+      "png_size": [
+        1024,
+        736
+      ],
+      "tile": "communal_hall",
+      "variation": ""
+    },
     "assets/tiles/objects/buildings/dock/east_bank/dock.png": {
       "category": "buildings",
       "density": 8,

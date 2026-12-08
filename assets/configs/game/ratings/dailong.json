@@ -9,7 +9,8 @@
   "culture": [
     {"id": "temples", "driver": {"kind": "faith_coverage"}, "max": 35},
     {"id": "theatre", "driver": {"kind": "service_coverage", "service": "Theater"}, "max": 25},
-    {"id": "schools", "driver": {"kind": "service_coverage", "service": "University"}, "max": 15},
+    {"id": "communal_halls", "driver": {"kind": "service_coverage", "service": "CommunalHall"}, "max": 10},
+    {"id": "schools", "driver": {"kind": "service_coverage", "service": "University"}, "max": 5},
     {"id": "festivals", "driver": {"kind": "festival_culture", "none_penalty": 2}, "max": 15, "min": -2},
     {"id": "monuments", "driver": {"kind": "monuments", "points": "culture"}, "max": 10}
   ],

@@ -141,6 +141,9 @@ bitflags_with_display! {
         // Monuments (docs/plans/monuments.md): a config per monument, by its tile (per_tile_configs).
         const Monument       = 1 << 33; // Built in stages from materials delivered and specialists' work.
         const Guild          = 1 << 34; // Sends its specialty's specialists to work on the monuments.
+
+        // Culture (docs/plans/missions-1-5.md, Q5):
+        const CommunalHall   = 1 << 35; // A village's hall for its guardian spirit: houses need one from level 4.
     }
 }
 
@@ -215,7 +218,8 @@ impl BuildingKind {
                 | Self::Fortress.bits()
                 | Self::RiverStakes.bits()
                 | Self::Monument.bits()
-                | Self::Guild.bits(),
+                | Self::Guild.bits()
+                | Self::CommunalHall.bits(),
         )
     }
 

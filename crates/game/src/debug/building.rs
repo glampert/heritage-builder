@@ -993,7 +993,7 @@ impl HouseBuilding {
             let accumulated = self.consumption_accumulator()[kind.index()];
             if accumulated != 0.0 {
                 let rate = config.consumption_rate_table[kind.index()];
-                ui::text(ui_sys, format_small!("  {}: {:.2} ({:.2}/day/resident)", kind, accumulated, rate));
+                ui::text(ui_sys, format_small!("  {}: {:.2} ({:.3}/month/resident)", kind, accumulated, rate));
                 any_shown = true;
             }
         }

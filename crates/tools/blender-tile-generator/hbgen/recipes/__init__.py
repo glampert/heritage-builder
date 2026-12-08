@@ -24,6 +24,7 @@ RECIPES = {
     "fire_watch": services.build_fire_watch,
     "builders_guild": services.build_builders_guild,
     "festival_square": faith.build_festival_square,
+    "communal_hall": faith.build_communal_hall,
     "farmstead": farms.build_farmstead,
     "rice_field": farms.build_rice_field,
     "dyke": floods.build_dyke,

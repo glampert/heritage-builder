@@ -365,7 +365,7 @@ fn test_an_empty_city_rates_low() {
     // Offered drivers are listed in the file's order, zero or not.
     let ids: Vec<&str> =
         env.sim.ratings().get(RatingKind::Culture).drivers.iter().map(|driver| driver.id.as_str()).collect();
-    assert_eq!(ids, ["temples", "theatre", "schools", "festivals"]);
+    assert_eq!(ids, ["temples", "theatre", "communal_halls", "schools", "festivals"]);
 }
 
 fn test_housing_levels_and_employment() {
