@@ -1658,6 +1658,8 @@
     "placement.flooded": "Nothing can be built under the flood until the water goes down.",
     "placement.cuts_off_docks": "River stakes there would cut the docks off from the sea.",
     "placement.field_reach": "A field must lie within a farmstead's reach.",
+    "placement.locked": "That isn't built in this mission yet.",
+    "mission_event.kicker": "Advice",
     "placement.monument_built": "{monument} stands already: a monument is built once.",
     "placement.monument_not_offered": "{monument} isn't offered in this game.",
     "placement.monument_off_site": "{monument} must stand on its site, the marked ground.",

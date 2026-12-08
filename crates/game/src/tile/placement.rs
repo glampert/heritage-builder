@@ -99,6 +99,7 @@ pub enum TilePlacementErrReason {
     CutsOffDocks,                                // River stakes cutting every dock off from the sea (Q13).
     FieldOutOfReach,                             // A field beyond every farmstead's reach (crate::farms).
     Monument(crate::monuments::MonumentRefusal), // A monument not offered, built already or off its site.
+    Locked, // A tile the campaign mission doesn't offer yet (campaign::BuildingAvailability).
 }
 
 impl TilePlacementErrReason {

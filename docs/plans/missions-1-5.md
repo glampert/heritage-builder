@@ -1,6 +1,6 @@
 # Missions I-1 to I-5
 
-**Status (2026-12-08): decided; Phase 0 done but the web smoke test's run (CI).** The user settled Q1 (map files, the debug presets made map files too, a compact format), the house ladder (the large well at level 4), Q12 (the mission scenarios run headless in CI) and Q13 (every mission built first, then one playtest from start to finish); the other open decisions take their defaults. This plan is milestone M13 of the [roadmap](roadmap.md#m13-missions-i-1-to-i-5-large-content), the last one of Phase 1. It turns Campaign I's three placeholder missions into the five designed ones ([campaigns.md](../design/campaigns.md), missions 1 to 5): The River's Gift, Fish and Clay, The Village of Spirits, Taming the Cinnabar River and The Mountain Market. It covers their maps, their rules, their text and their balance, and a scenario for each that plays it to victory. Once it's done, Phase 1 is done: a player can start the campaign, play missions 1 to 5 with their briefings, meet each mission's goals and see the debrief, on desktop and on the web.
+**Status (2026-12-08): decided; Phases 0 and 1 done (but the web smoke test's run, in CI, and a mission's `labour` block, if Phase 6 asks for one); Phase 2 next.** The user settled Q1 (map files, the debug presets made map files too, a compact format), the house ladder (the large well at level 4), Q12 (the mission scenarios run headless in CI) and Q13 (every mission built first, then one playtest from start to finish); the other open decisions take their defaults. This plan is milestone M13 of the [roadmap](roadmap.md#m13-missions-i-1-to-i-5-large-content), the last one of Phase 1. It turns Campaign I's three placeholder missions into the five designed ones ([campaigns.md](../design/campaigns.md), missions 1 to 5): The River's Gift, Fish and Clay, The Village of Spirits, Taming the Cinnabar River and The Mountain Market. It covers their maps, their rules, their text and their balance, and a scenario for each that plays it to victory. Once it's done, Phase 1 is done: a player can start the campaign, play missions 1 to 5 with their briefings, meet each mission's goals and see the debrief, on desktop and on the web.
 
 ## How to resume this work
 
@@ -152,10 +152,18 @@ Notes (2026-12-08):
 
 ### Phase 1: Mission rules (medium)
 
-- [ ] `MissionDef::unlocks` and `BuildingAvailability` from the campaign's steps up to the mission; the palette hides what's locked, and empty sectors (Q3); `TilePlacementErrReason::Locked` and its toast; the `unlock_all` cheat; `validate` checks the names. Tests in `tests/campaign.rs`.
-- [ ] Mission events ([design §5](#5-teaching-mission-events), Q7): `MissionDef::events`, `CityMissionEvents` saved in `Simulation` (save v26, its migration script, the sample saves migrated), the triggers, the messages and popups, `missions.events` and `missions.fire`. Tests: each trigger, once only, kept by a save.
+- [x] `MissionDef::unlocks` and `BuildingAvailability` from the campaign's steps up to the mission; the palette leaves out what's locked, and greys out a sector with nothing offered; `TilePlacementErrReason::Locked`, `RoadSegmentError::Locked` and their toast; the `unlock_all` cheat; `campaign::unlock_problems` checks the names. Tests in `tests/campaign.rs`.
+- [x] Mission events ([design §5](#5-teaching-mission-events), Q7): `MissionDef::events`, `CampaignProgress::events_fired` (save v26, `v25_to_v26.py`, the sample saves migrated), the triggers, the messages and popups, `missions.events` and `missions.fire`. Tests: each trigger, once only, kept by a save, a new mission starting with none fired, the checks.
 - [ ] A mission's `labour` block, if Phase 6 asks for one.
-- [ ] The bootstrap check (`campaign::bootstrap_problems`, run by `validate` and `tests/campaign.rs`): every building a mission offers costs gold only, or each material it needs is in the map's starting stock, made by a producer the mission offers whose own cost is gold only, or sold by a partner open from the start.
+- [x] The bootstrap check (`campaign::bootstrap::problems`, logged once the tile sets load and tested on the shipped campaigns).
+
+Notes (2026-12-08):
+- **A sector with nothing offered is greyed out, not hidden** (the design said hidden): the sector column is built at fixed places, and greying keeps its layout; the grids hide their locked buildings as planned. The roads' sector greys out too when a mission offers no road, and housing when it doesn't offer the vacant lot.
+- **A variant offers its choice point's unlocks too**, and a step after a choice point offers both sites' missions', whichever was played.
+- **Locked placements are refused in play and by automation alike**, not in the developer editor, so a mission scenario can only build what the mission offers (`unlock_all` lifts it).
+- **The fired events live with the campaign's progress** (`CampaignProgress`), not the simulation: they belong to the mission, which the session already saves, and a new mission's start empties them. That still changed the save layout: v26.
+- **Mission events are checked every 30 frames**, not each simulated second: cheap triggers, read from the world's stats and the tile map. A Start event fires under the briefing: its line goes to the log, and its popup waits until the briefing closes.
+- **The bootstrap check** doesn't look at the land (trees for a lumberyard, water for a clay pit, rocks for a quarry): the map's author sees to those.
 
 ### Phase 2: Houses and buildings (medium)
 

@@ -58,6 +58,7 @@ pub fn placement(context: &SimContext, reason: TilePlacementErrReason, tile_def:
         TilePlacementErrReason::CutsOffDocks => text::get(UiTextCategory::Messages, "placement.cuts_off_docks").to_string(),
         TilePlacementErrReason::FieldOutOfReach => text::get(UiTextCategory::Messages, "placement.field_reach").to_string(),
         TilePlacementErrReason::Monument(refusal) => monument_text(refusal, tile_def),
+        TilePlacementErrReason::Locked => text::get(UiTextCategory::Messages, "placement.locked").to_string(),
     };
     Some(text)
 }
@@ -71,6 +72,7 @@ pub fn road_segment(context: &SimContext, err: &RoadSegmentError) -> Option<Stri
         RoadSegmentError::UnderWater => text::get(UiTextCategory::Messages, "placement.road_flooded").to_string(),
         RoadSegmentError::CannotAffordCost(cost) => cannot_afford(context, *cost),
         RoadSegmentError::Bridge(refusal) => bridge(*refusal),
+        RoadSegmentError::Locked => text::get(UiTextCategory::Messages, "placement.locked").to_string(),
     };
     Some(text)
 }

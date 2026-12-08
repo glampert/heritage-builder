@@ -535,6 +535,7 @@ pub enum RoadSegmentError {
     CannotAffordCost(u32),
     // Why a bridge can't be built there (tile::bridge), in words for the player.
     Bridge(BridgeRefusal),
+    Locked, // A road kind the campaign mission doesn't offer yet.
 }
 
 impl std::fmt::Display for RoadSegmentError {
@@ -545,6 +546,7 @@ impl std::fmt::Display for RoadSegmentError {
             Self::UnderWater => write!(f, "The road segment crosses land under the flood."),
             Self::CannotAffordCost(cost) => write!(f, "Cannot afford the road segment. Cost: {cost} gold"),
             Self::Bridge(refusal) => write!(f, "{refusal}"),
+            Self::Locked => write!(f, "The campaign mission doesn't offer that kind of road yet."),
         }
     }
 }
@@ -640,6 +642,9 @@ impl TilePlacement {
         }
         if let Some(refusal) = segment.refusal {
             return Err(RoadSegmentError::Bridge(refusal));
+        }
+        if !crate::campaign::BuildingAvailability::current().allows(road::tile_name(segment.kind).string) {
+            return Err(RoadSegmentError::Locked);
         }
         if !segment.is_valid {
             return Err(RoadSegmentError::Blocked);
@@ -963,6 +968,14 @@ impl TilePlacement {
         undo_redo: bool,
         construction_mode: ConstructionMode,
     ) -> PlaceOrClearResult {
+        // A tile the campaign mission doesn't offer yet (docs/plans/missions-1-5.md, §2).
+        if !crate::campaign::BuildingAvailability::current().allows(&tile_def.name) {
+            return PlaceOrClearResult::Failed {
+                placement_attempt_tile_def: Some(tile_def),
+                reason: Some(TilePlacementErrReason::Locked),
+                message: format!("'{}' isn't offered in this mission.", tile_def.name),
+            };
+        }
         // Land under the flood takes nothing new until the water goes (crate::floods).
         if placement_refused_under_water(tile_def)
             && tile_def.cell_range(target_cell).iter().any(|cell| floods::is_flooded(context, cell))

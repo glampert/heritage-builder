@@ -1,5 +1,6 @@
+use common::coords::Cell;
 use game::{
-    building::HouseLevel,
+    building::{HouseLevel, construction::ConstructionMode},
     campaign::{
         self,
         ActiveMission,
@@ -16,6 +17,10 @@ use game::{
             MissionChoiceDef,
             MissionDef,
             MissionDistinctionDef,
+            MissionEventDef,
+            MissionEventPopupDef,
+            MissionEventTarget,
+            MissionEventTrigger,
             MissionFailureDef,
             MissionGoal,
             MissionMap,
@@ -24,6 +29,8 @@ use game::{
         },
     },
     config::GameConfigs,
+    menu::{PlaceOrClearResult, TilePlacement, refusals},
+    messages::{MessageKind, MessageTarget},
     profile::{self, Profile},
     realm::Realm,
     sim::{
@@ -31,6 +38,7 @@ use game::{
         ratings::{FailureReason, FailureSwitches, RatingKind},
         resources::ResourceKind,
     },
+    tile::placement::TilePlacementErrReason,
     world::stats::WorldStats,
 };
 
@@ -64,6 +72,16 @@ fn main() {
         test_utils::test_fn!(test_briefing_request),
         test_utils::test_fn!(test_mission_calendar),
         test_utils::test_fn!(test_mission_preview),
+        // What a mission offers to build:
+        test_utils::test_fn!(test_offered_tiles_by_step),
+        test_utils::test_fn!(test_locked_tiles_are_refused),
+        test_utils::test_fn!(test_shipped_unlocks_name_tiles),
+        // Mission events:
+        test_utils::test_fn!(test_mission_events_fire_once),
+        test_utils::test_fn!(test_mission_event_messages),
+        test_utils::test_fn!(test_mission_event_checks),
+        // The map design rule:
+        test_utils::test_fn!(test_bootstrap_problems),
         // The stele:
         test_utils::test_fn!(test_stele_lines),
         test_utils::test_fn!(test_stele_validation),
@@ -103,6 +121,8 @@ fn build_test_configs() -> CampaignConfigs {
                         trade: None,
                         defence: None,
                         monuments: Vec::new(),
+                        unlocks: Vec::new(),
+                        events: Vec::new(),
                         city: None,
                         choices: Vec::new(),
                         choice_text: None,
@@ -142,6 +162,8 @@ fn build_test_configs() -> CampaignConfigs {
                         trade: None,
                         defence: None,
                         monuments: Vec::new(),
+                        unlocks: Vec::new(),
+                        events: Vec::new(),
                         city: None,
                         choices: Vec::new(),
                         choice_text: None,
@@ -184,6 +206,8 @@ fn build_choice_campaign() -> CampaignDef {
         trade: None,
         defence: None,
         monuments: Vec::new(),
+        unlocks: Vec::new(),
+        events: Vec::new(),
         city: None,
         choices: Vec::new(),
         choice_text: None,
@@ -645,7 +669,10 @@ fn test_cancelled_mission_start() {
     campaign::cancel_mission_start(); // GameSession::load_save_game failed.
     assert!(campaign::active_mission().is_none(), "the failed start leaves no active mission");
 
-    let saved = CampaignProgress { active: Some(ActiveMission { campaign_id: 0, mission_index: 0, completed: true }) };
+    let saved = CampaignProgress {
+        active: Some(ActiveMission { campaign_id: 0, mission_index: 0, completed: true }),
+        events_fired: Vec::new(),
+    };
     assert!(!campaign::restore_snapshot(saved), "the next load isn't the mission's start");
     let active = campaign::active_mission().expect("the save's progress is restored");
     assert_eq!((active.campaign_id, active.mission_index, active.completed), (0, 0, true));
@@ -686,7 +713,10 @@ fn test_briefing_request() {
 
     // A save of the mission under way loads without one.
     campaign::request_briefing();
-    let saved = CampaignProgress { active: Some(ActiveMission { campaign_id: 0, mission_index: 0, completed: false }) };
+    let saved = CampaignProgress {
+        active: Some(ActiveMission { campaign_id: 0, mission_index: 0, completed: false }),
+        events_fired: Vec::new(),
+    };
     assert!(!campaign::restore_snapshot(saved));
     assert!(!campaign::is_briefing_pending(), "a save's load drops the request");
 
@@ -958,4 +988,215 @@ impl CloneForTest for CampaignDef {
     fn clone_for_test(&self) -> Self {
         serde_json::from_value(serde_json::to_value(self).unwrap()).unwrap()
     }
+}
+
+// ----------------------------------------------
+// What a mission offers to build (docs/plans/missions-1-5.md, §2)
+// ----------------------------------------------
+
+// The choice campaign with unlocks: "a" in its first mission, "b" at its choice point, "c" in the
+// variant its site B starts, "d" in its last.
+fn choice_campaign_with_unlocks() -> CampaignDef {
+    let mut campaign = build_choice_campaign();
+    for (mission, tile) in campaign.missions.iter_mut().zip(["a", "b", "c", "d"]) {
+        mission.unlocks = vec![tile.to_string()];
+    }
+    campaign
+}
+
+fn test_offered_tiles_by_step() {
+    // A campaign without unlocks offers every tile.
+    assert_eq!(build_choice_campaign().offered_tiles(3), None);
+
+    let campaign = choice_campaign_with_unlocks();
+    assert_eq!(campaign.offered_tiles(0), Some(vec!["a"]));
+    assert_eq!(campaign.offered_tiles(1), Some(vec!["a", "b"]));
+    // A variant offers its choice point's too.
+    assert_eq!(campaign.offered_tiles(2), Some(vec!["a", "b", "c"]));
+    // After a choice point, whichever site was played.
+    assert_eq!(campaign.offered_tiles(3), Some(vec!["a", "b", "c", "d"]));
+}
+
+// In a mission that doesn't offer it, a tile is refused, with the player told why; the cheat and
+// a game outside the campaign allow it.
+fn test_locked_tiles_are_refused() {
+    ensure_campaign_setup();
+    let saved = CampaignConfigs::get().campaigns[CHOICE_CAMPAIGN].missions[0].unlocks.clone();
+    CampaignConfigs::get_mut().campaigns[CHOICE_CAMPAIGN].missions[0].unlocks = vec!["small_well".into()];
+
+    campaign::start_mission(CHOICE_CAMPAIGN, 0).expect("the mission starts");
+    let availability = campaign::BuildingAvailability::current();
+    assert!(availability.allows("small_well"));
+    assert!(!availability.allows("market"));
+
+    let mut env = TestEnvironment::with_map(TEST_MAP);
+    let market = test_utils::find_building_def("market");
+    let well = test_utils::find_building_def("small_well");
+    {
+        let context = env.new_sim_context(TestEnvironment::TICK_DELTA_SECS);
+        let refused = TilePlacement::place(&context, Cell::new(0, 0), market, false, false, ConstructionMode::Finished);
+        let PlaceOrClearResult::Failed { reason: Some(reason), .. } = refused else {
+            panic!("A market isn't offered in the mission");
+        };
+        assert!(matches!(reason, TilePlacementErrReason::Locked));
+        let text = refusals::placement(&context, reason, market);
+        assert_eq!(text.as_deref(), Some("That isn't built in this mission yet."));
+        // An offered tile goes on to the placement's own checks: here, the map's road at [0, 0].
+        let other = TilePlacement::place(&context, Cell::new(0, 0), well, false, false, ConstructionMode::Finished);
+        assert!(!matches!(other, PlaceOrClearResult::Failed { reason: Some(TilePlacementErrReason::Locked), .. }));
+    }
+
+    game::cheats::get_mut().unlock_all = true;
+    assert!(campaign::BuildingAvailability::current().allows("market"));
+    game::cheats::get_mut().unlock_all = false;
+
+    campaign::reset();
+    assert!(campaign::BuildingAvailability::current().allows("market"));
+    CampaignConfigs::get_mut().campaigns[CHOICE_CAMPAIGN].missions[0].unlocks = saved;
+}
+
+// The shipped campaigns unlock only tiles the tile sets have.
+fn test_shipped_unlocks_name_tiles() {
+    let shipped: CampaignConfigs =
+        serde_json::from_str(&std::fs::read_to_string("../../assets/configs/game/campaigns.json").unwrap()).unwrap();
+    assert_eq!(campaign::unlock_problems(&shipped), Vec::<String>::new());
+
+    let mut bad = shipped;
+    bad.campaigns[0].missions[0].unlocks = vec!["no_such_tile".into()];
+    let problems = campaign::unlock_problems(&bad);
+    assert_eq!(problems.len(), 1);
+    assert!(problems[0].contains("no_such_tile"), "{problems:?}");
+}
+
+// ----------------------------------------------
+// Mission events (docs/plans/missions-1-5.md, §5)
+// ----------------------------------------------
+
+fn event(id: &str, when: MissionEventTrigger) -> MissionEventDef {
+    MissionEventDef { id: id.into(), when, message: format!("event.{id}"), popup: None, target: None }
+}
+
+// With the choice campaign's first mission given `events`, started; restores it after `test`.
+fn with_mission_events(events: Vec<MissionEventDef>, test: impl FnOnce()) {
+    ensure_campaign_setup();
+    let saved = std::mem::replace(&mut CampaignConfigs::get_mut().campaigns[CHOICE_CAMPAIGN].missions[0].events, events);
+    campaign::start_mission(CHOICE_CAMPAIGN, 0).expect("the mission starts");
+    test();
+    campaign::reset();
+    CampaignConfigs::get_mut().campaigns[CHOICE_CAMPAIGN].missions[0].events = saved;
+}
+
+// Each trigger, and each event once: the fired ids are the campaign's progress, kept by a save.
+fn test_mission_events_fire_once() {
+    let events = vec![
+        event("hello", MissionEventTrigger::Start),
+        event("well", MissionEventTrigger::Built("small_well".into())),
+        event("theater", MissionEventTrigger::Built("theater".into())),
+        event("fifty", MissionEventTrigger::Population(50)),
+        event("later", MissionEventTrigger::Month(2)),
+    ];
+    with_mission_events(events, || {
+        let mut env = TestEnvironment::with_map(TEST_MAP); // Its small wells stand finished.
+        let due = |env: &TestEnvironment| -> Vec<String> {
+            campaign::events::due(&env.world, &env.tile_map, &env.sim).into_iter().map(|event| event.id).collect()
+        };
+        assert_eq!(due(&env), ["hello", "well"]);
+
+        campaign::events::mark_fired("hello");
+        campaign::events::mark_fired("well");
+        assert!(due(&env).is_empty());
+
+        env.world.stats_mut().population.total = 50;
+        assert_eq!(due(&env), ["fifty"]);
+        campaign::events::mark_fired("fifty");
+
+        // Kept with the campaign's progress, which a save holds.
+        let saved = campaign::capture_snapshot();
+        assert_eq!(saved.events_fired, ["hello", "well", "fifty"]);
+        let json = serde_json::to_string(&saved).unwrap();
+        let loaded: CampaignProgress = serde_json::from_str(&json).unwrap();
+        assert_eq!(loaded.events_fired, saved.events_fired);
+
+        // None once the mission is finished.
+        env.world.stats_mut().population.total = 0;
+        let fired: Vec<(String, bool)> =
+            campaign::events::all().into_iter().map(|(event, fired)| (event.id, fired)).collect();
+        assert_eq!(fired.iter().filter(|(_, fired)| *fired).count(), 3);
+    });
+
+    // A new mission starts with none fired.
+    with_mission_events(vec![event("hello", MissionEventTrigger::Start)], || {
+        assert!(campaign::events::fired().is_empty());
+    });
+}
+
+// An event's message: its line from its key, its place, its popup.
+fn test_mission_event_messages() {
+    let mut with_popup = event("book", MissionEventTrigger::Start);
+    with_popup.message = "placement.locked".into(); // Any Messages key will do.
+    with_popup.popup = Some(MissionEventPopupDef { title: "placement.walker".into(), text: "placement.building".into() });
+    with_popup.target = Some(MissionEventTarget::Page("food".into()));
+    let env = TestEnvironment::with_map(TEST_MAP);
+    let message = campaign::events::message(&with_popup, &env.world, &env.tile_map);
+    assert_eq!(message.kind, MessageKind::Advice);
+    assert_eq!(message.text, "That isn't built in this mission yet.");
+    assert!(matches!(message.target, Some(MessageTarget::CityPage("food"))));
+    let popup = message.popup.expect("its popup");
+    assert_eq!(popup.title, "A walker is in the way.");
+    assert_eq!(popup.text, "A building stands there.");
+
+    let mut to_well = event("well", MissionEventTrigger::Start);
+    to_well.target = Some(MissionEventTarget::Building("small_well".into()));
+    let message = campaign::events::message(&to_well, &env.world, &env.tile_map);
+    assert!(matches!(message.target, Some(MessageTarget::Building(..))));
+    assert!(message.popup.is_none());
+}
+
+// The campaigns' checks: an event's id, its goal.
+fn test_mission_event_checks() {
+    let mut configs = CampaignConfigs { campaigns: vec![build_choice_campaign()] };
+    configs.campaigns[0].missions[0].events = vec![
+        event("twice", MissionEventTrigger::Start),
+        event("twice", MissionEventTrigger::Start),
+        event("Bad Id", MissionEventTrigger::Start),
+    ];
+    configs.campaigns[0].missions[1].events = vec![event("goal", MissionEventTrigger::GoalMet(3))];
+    let problems: Vec<String> = configs.validate().into_iter().filter(|problem| problem.contains("event")).collect();
+    assert_eq!(problems.len(), 3, "{problems:?}");
+    assert!(problems.iter().any(|problem| problem.contains("goal 3")));
+}
+
+// GDD 5.1.1: a mission must make, import or hold every material its buildings need.
+fn test_bootstrap_problems() {
+    let with_unlocks = |tiles: &[&str]| {
+        let mut campaign = build_choice_campaign(); // On debug/hamlet: no starting stock, no trade.
+        campaign.missions[0].unlocks = tiles.iter().map(|tile| tile.to_string()).collect();
+        // Its first mission's problems (the later ones inherit its unlocks, and so its problems).
+        campaign::bootstrap::problems(&CampaignConfigs { campaigns: vec![campaign] })
+            .into_iter()
+            .filter(|problem| problem.contains("mission 1:"))
+            .collect::<Vec<_>>()
+    };
+    // Gold only: nothing to check.
+    assert_eq!(with_unlocks(&["small_well", "market"]), Vec::<String>::new());
+
+    // The tax office needs wood and bricks.
+    let problems = with_unlocks(&["tax_office"]);
+    assert_eq!(problems.len(), 2, "{problems:?}");
+    assert!(problems[0].contains("'tax_office' needs 4 Wood"), "{problems:?}");
+
+    // The lumberyard makes the wood; the brick maker needs clay, from a clay pit.
+    assert_eq!(with_unlocks(&["tax_office", "lumberyard", "brick_maker"]).len(), 1);
+    assert_eq!(with_unlocks(&["tax_office", "lumberyard", "brick_maker", "clay_pit"]), Vec::<String>::new());
+
+    // Missions after it offer what it brought.
+    let mut campaign = build_choice_campaign();
+    campaign.missions[0].unlocks = vec!["lumberyard".into(), "clay_pit".into(), "brick_maker".into()];
+    campaign.missions[3].unlocks = vec!["tax_office".into()];
+    assert_eq!(campaign::bootstrap::problems(&CampaignConfigs { campaigns: vec![campaign] }), Vec::<String>::new());
+
+    // The shipped campaigns keep the rule.
+    let shipped: CampaignConfigs =
+        serde_json::from_str(&std::fs::read_to_string("../../assets/configs/game/campaigns.json").unwrap()).unwrap();
+    assert_eq!(campaign::bootstrap::problems(&shipped), Vec::<String>::new());
 }

@@ -67,6 +67,37 @@ pub struct CampaignDef {
 }
 
 impl CampaignDef {
+    // The tiles the mission at `mission_index` offers: its own unlocks and those of every step
+    // before its step (each with its sites' missions, whichever was played). None: every tile, in
+    // a campaign none of whose missions lists unlocks.
+    pub fn offered_tiles(&self, mission_index: usize) -> Option<Vec<&str>> {
+        if self.missions.iter().all(|mission| mission.unlocks.is_empty()) {
+            return None;
+        }
+        let step = self.step_of(mission_index);
+        let mut tiles: Vec<&str> = Vec::new();
+        let mut add = |index: usize| {
+            if let Some(mission) = self.missions.get(index) {
+                tiles.extend(mission.unlocks.iter().map(String::as_str));
+            }
+        };
+        for earlier in self.steps().into_iter().filter(|earlier| *earlier < step) {
+            add(earlier);
+            for target in self.choice_targets(earlier) {
+                if target != earlier {
+                    add(target);
+                }
+            }
+        }
+        if mission_index != step {
+            add(step);
+        }
+        add(mission_index);
+        tiles.sort_unstable();
+        tiles.dedup();
+        Some(tiles)
+    }
+
     // Its stele's title as the player reads it (a Story key's text), else its name.
     pub fn stele_title_text(&self) -> &str {
         self.stele_title.as_deref().map_or_else(|| self.display_name(), |key| text::get(UiTextCategory::Story, key))
@@ -230,6 +261,16 @@ pub struct MissionDef {
     // decision Q12): monuments::MonumentConfigs checks them. Empty: none.
     #[serde(default)]
     pub monuments: Vec<MissionMonumentDef>,
+    // The tiles the mission brings to the build palette, by tile name: buildings, fields, walls,
+    // roads, dykes, canals (docs/plans/missions-1-5.md, §2). A mission offers its own and every
+    // earlier step's (CampaignDef::offered_tiles); a campaign none of whose missions lists any offers
+    // every tile.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unlocks: Vec<String>,
+    // What the mission tells the player as it goes (docs/plans/missions-1-5.md, §5): a message on a
+    // trigger, each once (CampaignProgress::events_fired), run by GameLoop::run_mission_events.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<MissionEventDef>,
     // The city the mission founds, on its campaign's world map: the player's once the mission is
     // finished, and while it's played. None: it founds none.
     #[serde(default)]
@@ -299,6 +340,55 @@ impl MissionDef {
 
 // The most distinctions a mission can have (GDD 7: "one or two optional goals").
 pub const MAX_DISTINCTIONS: usize = 2;
+
+// A message a mission sends once, when its trigger holds (docs/plans/missions-1-5.md, §5): a line in
+// the HUD's log (MessageKind::Advice), and an event popup if it has one.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MissionEventDef {
+    // Unique in the mission, [a-z0-9_]: names it in the save and automation.
+    pub id: String,
+    pub when: MissionEventTrigger,
+    // The log line, a Messages key.
+    pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub popup: Option<MissionEventPopupDef>,
+    // Where the line and the popup's button take the player.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<MissionEventTarget>,
+}
+
+// When a mission event fires: `"start"`, `{"month": 3}` (months since the mission's start),
+// `{"built": "small_well"}` (a finished building of that tile, or any tile of it on the map),
+// `{"population": 50}`, `{"goal_met": 0}` (the mission's goal at that index).
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MissionEventTrigger {
+    Start,
+    Month(u32),
+    Built(String),
+    Population(u32),
+    GoalMet(usize),
+}
+
+// A mission event's popup: its title and paragraph, Messages keys.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MissionEventPopupDef {
+    pub title: String,
+    pub text: String,
+}
+
+// Where a mission event takes the player: `{"cell": [x, y]}`, `{"page": "food"}` (a City book page),
+// `"world_map"`, or `{"building": "granary"}` (the first finished building of that tile, when it fires).
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MissionEventTarget {
+    Cell([i32; 2]),
+    Page(String),
+    WorldMap,
+    Building(String),
+}
 
 // A distinction a mission can earn (docs/plans/ratings.md, §5): an optional goal, earned if it holds
 // when the mission's goals are met, and the stele line it adds once earned.
@@ -944,6 +1034,24 @@ impl CampaignConfigs {
             for (index, mission) in campaign.missions.iter().enumerate() {
                 for problem in mission.requirements.problems() {
                     errors.push(format!("Campaign '{name}', mission {index}: {problem}."));
+                }
+                for (at, event) in mission.events.iter().enumerate() {
+                    let id_ok = !event.id.is_empty()
+                        && event.id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+                    if !id_ok || mission.events[..at].iter().any(|other| other.id == event.id) {
+                        errors.push(format!(
+                            "Campaign '{name}', mission {index}: event '{}' needs an id of its own, [a-z0-9_].",
+                            event.id
+                        ));
+                    }
+                    if let MissionEventTrigger::GoalMet(goal) = event.when
+                        && goal >= mission.requirements.goals.len()
+                    {
+                        errors.push(format!(
+                            "Campaign '{name}', mission {index}: event '{}' waits for goal {goal}, which it hasn't.",
+                            event.id
+                        ));
+                    }
                 }
                 if let Some(floods) = &mission.floods {
                     let wet_months = mission

@@ -314,6 +314,7 @@ impl RunLoop for GameLoop {
         self.notify_trade();
         self.notify_defence();
         self.notify_monuments();
+        self.run_mission_events();
         self.notify_failure_warnings();
         self.notify_file_failures();
         self.update_after_save();
@@ -491,6 +492,12 @@ impl GameLoop {
         self.session.current_menus_mode() == Some(GameMenusMode::Home)
     }
 
+    // The menus showing: Home, the game's, or the developer editor's.
+    #[inline]
+    pub fn session_menus_mode(&self) -> Option<GameMenusMode> {
+        self.session.current_menus_mode()
+    }
+
     #[inline]
     pub fn is_in_game(&self) -> bool {
         !self.is_in_home_menu()
@@ -580,6 +587,13 @@ impl GameLoop {
         // each is its own tile.
         crate::monuments::MonumentConfigs::load();
         log::info!(log::channel!("game"), "MonumentConfigs loaded.");
+        // The missions' unlocks name tiles (docs/plans/missions-1-5.md, §2).
+        let campaigns = crate::campaign::config::CampaignConfigs::get();
+        for problem in
+            crate::campaign::unlock_problems(campaigns).into_iter().chain(crate::campaign::bootstrap::problems(campaigns))
+        {
+            log::error!(log::channel!("campaign"), "{problem}");
+        }
 
         // Before any menu is built: widgets read the style and measure text when they're created.
         let pixels_per_point = engine.app().content_scale().x;
@@ -991,6 +1005,21 @@ impl GameLoop {
             let (message, sound) = crate::monuments::notice_message(&notice);
             self.post_message(message.with_popup(popups::monument(&notice, realm)));
             ui::sound::play(self.engine.sound_system_mut(), sound);
+        }
+    }
+
+    // A campaign mission's events whose triggers hold, each sent once (campaign::events), checked
+    // every 30 frames.
+    fn run_mission_events(&mut self) {
+        if !self.engine.frame_clock().frame_number().is_multiple_of(30) || self.is_in_home_menu() {
+            return;
+        }
+        let due = campaign::events::due(self.session.world(), self.session.tile_map(), self.session.sim());
+        for event in due {
+            campaign::events::mark_fired(&event.id);
+            let message = campaign::events::message(&event, self.session.world(), self.session.tile_map());
+            self.post_message(message);
+            ui::sound::play(self.engine.sound_system_mut(), ui::sound::UiSoundKey::Notification);
         }
     }
 

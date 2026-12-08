@@ -84,6 +84,19 @@ pub(super) const COMMANDS: &[CommandDef] = &[
         params: &[],
         run: cmd_campaign_complete,
     },
+    CommandDef {
+        name: "missions.events",
+        help: "The campaign mission being played's events (docs/plans/missions-1-5.md, §5): each one's id, \
+               trigger, line and whether it has fired.",
+        params: &[],
+        run: cmd_mission_events,
+    },
+    CommandDef {
+        name: "missions.fire",
+        help: "Sends one of the mission's events now, whatever its trigger, as it would when its trigger holds.",
+        params: &[ParamDef { name: "id", kind: "string", required: true, help: "The event's id." }],
+        run: cmd_mission_fire,
+    },
 ];
 
 fn cmd_state(context: &mut CommandContext, _params: Value) -> CommandResult {
@@ -164,6 +177,47 @@ fn cmd_campaign_complete(context: &mut CommandContext, _params: Value) -> Comman
         return Err(CommandError::invalid_params("The mission is finished or lost already."));
     }
     cmd_goals_state(context, Value::Null)
+}
+
+fn cmd_mission_events(_context: &mut CommandContext, _params: Value) -> CommandResult {
+    if campaign::active_mission().is_none() {
+        return Err(CommandError::invalid_params("No campaign mission is being played."));
+    }
+    let events: Vec<Value> = campaign::events::all()
+        .into_iter()
+        .map(|(event, fired)| {
+            json!({
+                "id": event.id,
+                "when": serde_json::to_value(&event.when).unwrap_or_default(),
+                "text": engine::ui::text::get(engine::ui::text::UiTextCategory::Messages, &event.message),
+                "popup": event.popup.is_some(),
+                "fired": fired,
+            })
+        })
+        .collect();
+    done(json!({ "events": events }))
+}
+
+fn cmd_mission_fire(context: &mut CommandContext, params: Value) -> CommandResult {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Params {
+        id: String,
+    }
+
+    let params: Params = parse_params(params)?;
+    context.require_map()?;
+    let Some((event, _)) = campaign::events::all().into_iter().find(|(event, _)| event.id == params.id) else {
+        return Err(CommandError::not_found(format!("The mission has no event '{}'.", params.id)));
+    };
+    campaign::events::mark_fired(&event.id);
+    let message = campaign::events::message(&event, context.session.world(), context.session.tile_map());
+    let has_popup = message.popup.is_some();
+    let id = crate::messages::post(message, context.session.sim().calendar().ordinal_month());
+    if has_popup && context.configs.display.event_popups {
+        crate::messages::queue_popup(id);
+    }
+    cmd_mission_events(context, Value::Null)
 }
 
 fn cmd_goals_state(context: &mut CommandContext, _params: Value) -> CommandResult {

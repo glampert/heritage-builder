@@ -114,6 +114,9 @@ game_cheats! {
     // Workers stay where they are: the labour allocation doesn't run (crate::labour); the test
     // harness turns it on, so tests staff buildings by hand.
     freeze_labour = false,
+    // Every tile can be built in a campaign mission, the ones it doesn't unlock too
+    // (docs/plans/missions-1-5.md, §2).
+    unlock_all = false,
     // Every save fails (GameSession::save_game), to see what the player is told.
     fail_saves = false,
     // Every load of a save fails (GameSession::load_save_game), to see what the player is told.

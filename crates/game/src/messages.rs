@@ -33,6 +33,7 @@ pub enum MessageKind {
     Harvest,      // The month's harvests reaped (a flood is a Warning).
     Trade,        // A caravan or ship traded (docs/plans/trade.md).
     Request,      // A request opened or was met (a failed one is a Warning).
+    Advice,       // A mission's teaching (docs/plans/missions-1-5.md, §5): campaign::events.
 }
 
 impl MessageKind {
@@ -47,6 +48,7 @@ impl MessageKind {
             Self::Harvest => "food",
             Self::Trade => "trade",
             Self::Request => "request",
+            Self::Advice => "request",
         }
     }
 
@@ -55,7 +57,9 @@ impl MessageKind {
         match self {
             Self::Construction | Self::Trade => MessagePriority::Info,
             Self::Warning => MessagePriority::Warning,
-            Self::Finance | Self::Faith | Self::Season | Self::Harvest | Self::Request => MessagePriority::Notice,
+            Self::Finance | Self::Faith | Self::Season | Self::Harvest | Self::Request | Self::Advice => {
+                MessagePriority::Notice
+            }
         }
     }
 }

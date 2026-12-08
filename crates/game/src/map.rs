@@ -215,14 +215,9 @@ pub struct PlacedTile {
 
 // The tile def named `name` in a layer, whatever its category.
 fn find_tile_def(layer: TileMapLayerKind, name: &str) -> Result<&'static TileDef, String> {
-    let mut found = None;
-    TileSets::get().for_each_category(|set, category| {
-        if set.layer == layer {
-            found = category.try_find_tile_def_by_hash(common::hash::fnv1a_from_str(name));
-        }
-        found.is_none()
-    });
-    found.ok_or_else(|| format!("it names the {layer} tile '{name}', which the tile sets don't have"))
+    TileSets::get()
+        .find_tile_def_in_layer(layer, name)
+        .ok_or_else(|| format!("it names the {layer} tile '{name}', which the tile sets don't have"))
 }
 
 // ----------------------------------------------

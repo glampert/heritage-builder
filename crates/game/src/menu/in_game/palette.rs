@@ -161,8 +161,17 @@ impl TilePaletteMainButtonDef {
         self.get_bool("SeparatorFollows").is_some_and(|val| val)
     }
 
+    // Greyed out with nothing to offer: a sector without buildings in the game (the roads too,
+    // in a mission that brings none), or housing where the vacant lot isn't offered.
     fn disabled_if_empty(self) -> bool {
-        self.get_bool("DisabledIfEmpty").is_some_and(|val| val)
+        self.get_bool("DisabledIfEmpty").is_some_and(|val| val) || self == Self::Roads
+    }
+
+    fn is_locked(self) -> bool {
+        self == Self::Housing
+            && PresetTiles::VacantLot
+                .find_tile_def()
+                .is_some_and(|tile_def| !BuildingAvailability::current().allows(&tile_def.name))
     }
 
     fn glyph(self) -> &'static str {
@@ -184,9 +193,11 @@ impl TilePaletteMainButtonDef {
         ui::text::get(UiTextCategory::Hud, self.get_str("Title").unwrap_or_default()).to_string()
     }
 
+    // The sector's buildings the game offers (BuildingAvailability: a campaign mission's unlocks).
     fn build_child_button_defs(self) -> Vec<TilePaletteChildButtonDef> {
         let mut children = Vec::new();
         let button_name = self.name();
+        let availability = BuildingAvailability::current();
 
         TileSets::get().for_each_category(|_, category| {
             // Buildings, land and roads, a farmstead's fields and the canal (crate::farms), the
@@ -199,7 +210,8 @@ impl TilePaletteMainButtonDef {
             {
                 category.for_each_tile_def(|tile_def| {
                     if tile_def.sector != TileSector::Housing && // NOTE: No child menu for housing; selects vacant lot instead.
-                       tile_def.sector.name() == button_name
+                       tile_def.sector.name() == button_name &&
+                       availability.allows(&tile_def.name)
                     {
                         children.push(TilePaletteChildButtonDef::new(tile_def));
                     }
@@ -746,10 +758,10 @@ impl TilePaletteMenu {
         let mut main_buttons = ArrayVec::new();
         for def in TilePaletteMainButtonDef::iter() {
             let children = def.build_child_button_defs();
-            let enabled = !(matches!(def, TilePaletteMainButtonDef::Undo | TilePaletteMainButtonDef::Redo)
-                || (def.disabled_if_empty() && children.is_empty()));
+            let empty = (def.disabled_if_empty() && children.is_empty()) || def.is_locked();
+            let enabled = !(matches!(def, TilePaletteMainButtonDef::Undo | TilePaletteMainButtonDef::Redo) || empty);
             let actions_ref = actions.clone();
-            let tooltip = if def.disabled_if_empty() && children.is_empty() {
+            let tooltip = if empty {
                 format!("{}\n{}", def.tooltip(), ui::text::get(UiTextCategory::Hud, "sector.empty"))
             } else {
                 def.tooltip()

@@ -13,7 +13,9 @@
 // the caller (UI layer) performs the actual load. This keeps the manager fully
 // unit-testable in the headless test harness.
 
+pub mod bootstrap;
 pub mod config;
+pub mod events;
 pub mod preview;
 pub mod stele;
 
@@ -31,6 +33,7 @@ use engine::log;
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    cheats,
     config::GameConfigs,
     sim::{CalendarSettings, SimContext, ratings::FailureSwitches},
 };
@@ -43,6 +46,9 @@ use crate::{
 #[derive(Default, Clone, Serialize, Deserialize)]
 pub struct CampaignProgress {
     pub active: Option<ActiveMission>,
+    // The active mission's events fired so far, by id (docs/plans/missions-1-5.md, §5): emptied as a
+    // mission starts.
+    pub events_fired: Vec<String>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -136,24 +142,57 @@ pub fn reset() {
     *mgr = CampaignManager { finished_missions, ..CampaignManager::new() };
 }
 
-// Which buildings the player may build (docs/plans/realm-ui.md, P5c): the build palette asks it for
-// each building and disables the ones it doesn't allow. Every building for now; a mission's list of
-// buildings later, with the mission data that names it.
+// Which tiles the player may build (docs/plans/missions-1-5.md, §2): those the campaign mission
+// being played offers (CampaignDef::offered_tiles), else every one: outside a campaign, in a
+// campaign without unlocks, in the developer editor and under the `unlock_all` cheat. The build
+// palette leaves the others out, and placement refuses them (TilePlacementErrReason::Locked).
 pub struct BuildingAvailability {
-    _private: (),
+    offered: Option<Vec<String>>, // None: every tile.
 }
 
 impl BuildingAvailability {
-    // What the mission being played (or a game outside a campaign) allows.
+    // What the game being played allows.
     pub fn current() -> Self {
-        Self { _private: () }
+        let in_dev_editor = crate::GameLoop::is_initialized()
+            && crate::GameLoop::get().session_menus_mode() == Some(crate::menu::GameMenusMode::DevEditor);
+        if cheats::get().unlock_all || in_dev_editor {
+            return Self { offered: None };
+        }
+        let offered = active_mission().and_then(|active| {
+            let campaign = CampaignConfigs::get().campaign(active.campaign_id)?;
+            campaign.offered_tiles(active.mission_index).map(|tiles| tiles.into_iter().map(str::to_string).collect())
+        });
+        Self { offered }
+    }
+
+    // Every tile, whatever the game.
+    pub fn all() -> Self {
+        Self { offered: None }
     }
 
     // Whether the tile def named `tile_name` may be built.
     pub fn allows(&self, tile_name: &str) -> bool {
-        let _ = tile_name;
-        true
+        self.offered.as_ref().is_none_or(|offered| offered.iter().any(|name| name == tile_name))
     }
+}
+
+// The campaigns' unlocks naming a tile the tile sets lack: checked once they've loaded.
+pub fn unlock_problems(configs: &CampaignConfigs) -> Vec<String> {
+    let mut problems = Vec::new();
+    for campaign in &configs.campaigns {
+        for (index, mission) in campaign.missions.iter().enumerate() {
+            for name in &mission.unlocks {
+                if crate::tile::sets::TileSets::get().find_tile_def_in_any_layer(name).is_none() {
+                    problems.push(format!(
+                        "campaign '{}', mission {}: it unlocks '{name}', which the tile sets don't have.",
+                        campaign.id,
+                        index + 1
+                    ));
+                }
+            }
+        }
+    }
+    problems
 }
 
 // The mission being played; None outside a campaign, and before the campaigns are set up (tests).
@@ -236,6 +275,7 @@ pub fn start_mission(campaign_id: usize, mission_index: usize) -> Option<Mission
     let mgr = CampaignManager::get_mut();
     mgr.progress_before_start = mgr.progress.clone();
     mgr.progress.active = Some(ActiveMission { campaign_id, mission_index, completed: false });
+    mgr.progress.events_fired.clear();
     mgr.pending_prompt = None;
     mgr.award = None;
     mgr.briefing_pending = false; // Asked for again once the mission's map has loaded.
@@ -302,6 +342,7 @@ pub fn advance_to_next_mission() -> Option<MissionMap> {
         let map = mission.map.clone();
         mgr.progress_before_start = mgr.progress.clone();
         mgr.progress.active = Some(ActiveMission { campaign_id, mission_index: next_index, completed: false });
+        mgr.progress.events_fired.clear();
         mgr.pending_prompt = None;
         mgr.award = None;
         mgr.briefing_pending = false;

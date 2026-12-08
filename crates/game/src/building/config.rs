@@ -470,6 +470,10 @@ impl BuildingConfigs {
         &mut self.house_levels
     }
 
+    pub fn producer_configs(&self) -> &[ProducerConfig] {
+        &self.producer_configs
+    }
+
     pub(crate) fn producer_configs_mut(&mut self) -> &mut [ProducerConfig] {
         &mut self.producer_configs
     }

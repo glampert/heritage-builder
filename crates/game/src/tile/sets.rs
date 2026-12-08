@@ -1461,6 +1461,25 @@ pub struct TileSets {
 }
 
 impl TileSets {
+    // The tile def named `name` in a layer, whatever its category, quietly (None if there's none).
+    pub fn find_tile_def_in_layer(&'static self, layer: TileMapLayerKind, name: &str) -> Option<&'static TileDef> {
+        let hash = hash::fnv1a_from_str(name);
+        let mut found = None;
+        self.for_each_category(|set, category| {
+            if set.layer == layer {
+                found = category.try_find_tile_def_by_hash(hash);
+            }
+            found.is_none()
+        });
+        found
+    }
+
+    // The tile def named `name` in the terrain or the objects layer.
+    pub fn find_tile_def_in_any_layer(&'static self, name: &str) -> Option<&'static TileDef> {
+        self.find_tile_def_in_layer(TileMapLayerKind::Terrain, name)
+            .or_else(|| self.find_tile_def_in_layer(TileMapLayerKind::Objects, name))
+    }
+
     pub fn load(
         tex_cache: &mut TextureCache,
         use_packed_texture_atlas: bool,
