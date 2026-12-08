@@ -1899,12 +1899,12 @@
           "construction": "Civic",
           "sector": "CultureAndReligion",
           "logical_size": {
-            "width": 128,
-            "height": 64
+            "width": 192,
+            "height": 96
           },
           "draw_size": {
-            "width": 128,
-            "height": 92
+            "width": 192,
+            "height": 126
           },
           "variations": [
             {

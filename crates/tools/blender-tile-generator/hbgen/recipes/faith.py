@@ -232,62 +232,77 @@ def _long_roof(B, name, cx, cy, z, w, d, ridge, h=0.3):
 
 
 def build_communal_hall(B, **_):
-    """2x2: a village communal hall (đình), where the villagers honour their guardian spirit and
+    """3x3: a village communal hall (dinh), where the villagers honour their guardian spirit and
     meet. A long wooden hall of red posts stands on a raised stone platform at the back, under a
     broad, double-tiered tile roof with upturned corners; its front is open, a carved screen and an
-    altar inside; steps lead down to a paved yard with an incense urn and two banner poles."""
+    altar inside; steps lead down to a paved courtyard with an incense urn, a half-moon pond before
+    a spirit screen, and banner poles; low walls close the courtyard's back edges."""
     _materials(B)
     Z = YARD_Z
-    B.box("yard", 0, 0, 0, 2.0, 2.0, Z, "yard")
-    B.box("paving", 0.08, -0.08, Z, 1.8, 1.8, 0.015, "pave")
+    B.box("yard", 0, 0, 0, 3.0, 3.0, Z, "yard")
+    B.box("paving", 0.05, -0.05, Z, 2.8, 2.8, 0.015, "pave")
     Zp = Z + 0.015
 
+    # Low walls along the back edges (-x and +y), posts at their ends.
+    for name, x, y, w, d in (("wall_w", -1.44, 0.03, 0.1, 2.8), ("wall_n", -0.03, 1.44, 2.8, 0.1)):
+        B.box(name, x, y, Z, w, d, 0.12, "stoneDark")
+        B.box(name + "_cap", x, y, Z + 0.12, w + 0.03, d + 0.03, 0.025, "stone")
+    for x, y in ((-1.44, -1.34), (-1.44, 1.44), (1.34, 1.44)):
+        B.box("wall_post", x, y, Z, 0.14, 0.14, 0.2, "stoneDark")
+
     # The platform at the back (-x, +y), the hall on it, open to the front (+x, -y).
-    hx, hy, hw, hd, ph = -0.22, 0.22, 1.3, 1.0, 0.14
-    B.box("platform", hx, hy, Zp, hw + 0.12, hd + 0.12, ph, "stone")
-    B.box("platform_lip", hx, hy, Zp + ph, hw + 0.14, hd + 0.14, 0.02, "stoneDark")
+    hx, hy, hw, hd, ph = -0.42, 0.42, 1.9, 1.3, 0.16
+    B.box("platform", hx, hy, Zp, hw + 0.14, hd + 0.14, ph, "stone")
+    B.box("platform_lip", hx, hy, Zp + ph, hw + 0.16, hd + 0.16, 0.02, "stoneDark")
     zf = Zp + ph + 0.02
     B.box("hall_floor", hx, hy, zf, hw, hd, 0.015, "wood")
     zf += 0.015
 
     # Posts: two rows round the hall, red-lacquered, on stone bases.
-    post_h = 0.4
-    for kx in (-1.5, -0.5, 0.5, 1.5):
+    post_h = 0.5
+    for kx in (-2, -1, 0, 1, 2):
         for ky in (-1, 1):
-            x, y = hx + kx * (hw / 4), hy + ky * (hd / 2 - 0.06)
-            B.box("post_base", x, y, zf, 0.07, 0.07, 0.03, "stoneDark")
-            B.box("post", x, y, zf + 0.03, 0.045, 0.045, post_h - 0.03, "drum")
-    B.box("beam_front", hx, hy - hd / 2 + 0.06, zf + post_h - 0.05, hw, 0.05, 0.05, "woodDark")
-    B.box("beam_back", hx, hy + hd / 2 - 0.06, zf + post_h - 0.05, hw, 0.05, 0.05, "woodDark")
+            x, y = hx + kx * (hw / 4.4), hy + ky * (hd / 2 - 0.07)
+            B.box("post_base", x, y, zf, 0.08, 0.08, 0.03, "stoneDark")
+            B.box("post", x, y, zf + 0.03, 0.055, 0.055, post_h - 0.03, "drum")
+    B.box("beam_front", hx, hy - hd / 2 + 0.07, zf + post_h - 0.06, hw, 0.06, 0.06, "woodDark")
+    B.box("beam_back", hx, hy + hd / 2 - 0.07, zf + post_h - 0.06, hw, 0.06, 0.06, "woodDark")
 
     # Closed back and sides; inside, a carved screen and the altar with its candles.
-    B.box("back_wall", hx, hy + hd / 2 - 0.04, zf, hw - 0.08, 0.04, post_h - 0.06, "plaster")
+    B.box("back_wall", hx, hy + hd / 2 - 0.05, zf, hw - 0.1, 0.05, post_h - 0.07, "plaster")
     for sx in (-1, 1):
-        B.box("side_wall", hx + sx * (hw / 2 - 0.04), hy + 0.12, zf, 0.04, hd - 0.36, post_h - 0.06, "plaster")
-    B.box("screen", hx, hy + hd / 2 - 0.1, zf, 0.6, 0.03, 0.3, "woodDark")
-    B.box("screen_gold", hx, hy + hd / 2 - 0.118, zf + 0.06, 0.4, 0.006, 0.18, "gold")
-    B.box("altar", hx, hy + 0.18, zf, 0.4, 0.16, 0.12, "drum")
-    B.box("altar_top", hx, hy + 0.18, zf + 0.12, 0.44, 0.19, 0.02, "woodDark")
+        B.box("side_wall", hx + sx * (hw / 2 - 0.05), hy + 0.16, zf, 0.05, hd - 0.45, post_h - 0.07, "plaster")
+    B.box("screen", hx, hy + hd / 2 - 0.12, zf, 0.8, 0.03, 0.38, "woodDark")
+    B.box("screen_gold", hx, hy + hd / 2 - 0.138, zf + 0.08, 0.56, 0.006, 0.22, "gold")
+    B.box("altar", hx, hy + 0.24, zf, 0.56, 0.2, 0.15, "drum")
+    B.box("altar_top", hx, hy + 0.24, zf + 0.15, 0.6, 0.24, 0.025, "woodDark")
     for kx in (-1, 1):
-        B.cylinder("candle", hx + kx * 0.14, hy + 0.18, zf + 0.14, 0.012, 0.05, "lantern", verts=8)
-    B.jar(hx, hy + 0.18, zf + 0.14, 0.03, 0.05)
+        B.cylinder("candle", hx + kx * 0.2, hy + 0.24, zf + 0.175, 0.014, 0.06, "lantern", verts=8)
+    B.jar(hx, hy + 0.24, zf + 0.175, 0.035, 0.06)
 
     # The roof in two tiers: the lower one over the eaves, the upper one over the hall's middle.
-    _long_roof(B, "roof_low", hx, hy, zf + post_h, hw + 0.06, hd + 0.06, hw - 0.3, h=0.16)
-    _long_roof(B, "roof_high", hx, hy, zf + post_h + 0.16, hw - 0.36, hd - 0.36, hw - 0.6, h=0.2)
+    _long_roof(B, "roof_low", hx, hy, zf + post_h, hw + 0.08, hd + 0.08, hw - 0.4, h=0.2)
+    _long_roof(B, "roof_high", hx, hy, zf + post_h + 0.2, hw - 0.5, hd - 0.48, hw - 0.85, h=0.24)
 
-    # Steps from the hall's open front down to the yard.
+    # Steps from the hall's open front down to the courtyard.
     for k in range(3):
-        B.box("step", hx + 0.1, hy - hd / 2 - 0.1 - k * 0.06, Zp, 0.5, 0.06, ph - k * 0.045, "stoneDark")
+        B.box("step", hx + 0.1, hy - hd / 2 - 0.12 - k * 0.07, Zp, 0.6, 0.07, ph - k * 0.05, "stoneDark")
 
-    # The incense urn on a plinth in the yard, and two banner poles at the yard's front.
-    ux, uy = 0.52, -0.5
-    B.box("urn_plinth", ux, uy, Zp, 0.16, 0.16, 0.08, "stone")
-    B.cylinder("urn", ux, uy, Zp + 0.08, 0.07, 0.09, "gold", verts=14, r2=0.055)
-    B.cylinder("urn_rim", ux, uy, Zp + 0.17, 0.075, 0.015, "gold", verts=14)
-    for x, y in ((0.82, 0.3), (-0.3, -0.82)):
-        B.box("banner_footing", x, y, Zp, 0.1, 0.1, 0.05, "stoneDark")
-        B.pole("banner_pole", (x, y, Zp + 0.05), (x, y, Zp + 0.95), 0.014, "bamboo")
-        banner = B.box("banner", x, y - 0.07, Zp + 0.62, 0.01, 0.1, 0.28, "flagYellow")
+    # In the courtyard: the incense urn before the steps, the half-moon pond before the spirit
+    # screen at the front, and banner poles at the front corners.
+    ux, uy = 0.15, -0.72
+    B.box("urn_plinth", ux, uy, Zp, 0.18, 0.18, 0.09, "stone")
+    B.cylinder("urn", ux, uy, Zp + 0.09, 0.08, 0.1, "gold", verts=14, r2=0.06)
+    B.cylinder("urn_rim", ux, uy, Zp + 0.19, 0.085, 0.016, "gold", verts=14)
+    pond = B.cylinder("pond_rim", 0.62, -0.92, Zp, 0.32, 0.04, "stone", verts=24)
+    pond.scale = (1.0, 0.6, 1.0)
+    water = B.cylinder("pond", 0.62, -0.92, Zp + 0.005, 0.28, 0.04, "water", verts=24)
+    water.scale = (1.0, 0.54, 1.0)
+    B.box("spirit_screen", 1.22, -1.3, Zp, 0.5, 0.08, 0.3, "plaster")
+    B.box("spirit_screen_cap", 1.22, -1.3, Zp + 0.3, 0.56, 0.12, 0.04, "roof")
+    for x, y in ((1.3, 0.45), (-0.45, -1.3)):
+        B.box("banner_footing", x, y, Zp, 0.11, 0.11, 0.05, "stoneDark")
+        B.pole("banner_pole", (x, y, Zp + 0.05), (x, y, Zp + 1.15), 0.016, "bamboo")
+        banner = B.box("banner", x, y - 0.08, Zp + 0.76, 0.01, 0.12, 0.34, "flagYellow")
         banner.rotation_euler = (math.radians(-4), 0, 0)
-    return 2
+    return 3

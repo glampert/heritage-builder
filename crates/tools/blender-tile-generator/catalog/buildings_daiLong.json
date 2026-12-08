@@ -30,7 +30,7 @@
     {
       "tile": "communal_hall",
       "recipe": "communal_hall",
-      "notes": "M13 (docs/plans/missions-1-5.md, Phase 2): a 2x2 village communal hall (dinh), where houses at level 4 and up honour the village's guardian spirit (service config 'Communal Hall'; Culture's communal_halls driver).",
+      "notes": "M13 (docs/plans/missions-1-5.md, Phase 2): a 3x3 village communal hall (dinh), where houses at level 4 and up honour the village's guardian spirit (service config 'Communal Hall'; Culture's communal_halls driver).",
       "tile_set": { "cost": 12, "materials": { "Wood": 4 }, "upkeep": 4, "construction": "Civic", "sector": "CultureAndReligion" }
     },
     {

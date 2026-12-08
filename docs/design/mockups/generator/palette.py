@@ -72,7 +72,7 @@ COSTS = {
     "shrine": (2, {}, "1×1"), "temple": (15, {"Wood": 6, "Bricks": 8, "Roof Tiles": 4}, "3×3"),
     "theater": (15, {"Wood": 8, "Bricks": 6, "Roof Tiles": 4}, "2×2"), "university": (20, {"Wood": 8, "Bricks": 10, "Roof Tiles": 5}, "3×3"),
     "garden": (10, {}, "3×3"), "festival_square": (20, {"Wood": 4, "Bricks": 4}, "3×3"),
-    "communal_hall": (12, {"Wood": 4}, "2×2"),
+    "communal_hall": (12, {"Wood": 4}, "3×3"),
     "palisade": (4, {}, "1×1"), "rampart": (8, {}, "1×1"), "city_wall": (16, {}, "1×1"),
     "gatehouse": (30, {"Wood": 6}, "1×1"),
     "tower": (25, {"Wood": 4, "Bricks": 6}, "1×1"),

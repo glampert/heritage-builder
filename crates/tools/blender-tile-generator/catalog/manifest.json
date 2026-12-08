@@ -48,20 +48,20 @@
       "category": "buildings",
       "density": 8,
       "draw_size": {
-        "height": 92,
-        "width": 128
+        "height": 126,
+        "width": 192
       },
       "fast": false,
       "frame": "communal_hall",
-      "hash": "62b2e801b0dff2a2",
+      "hash": "ea765bfcf2a3d223",
       "layer": "objects",
       "logical_size": {
-        "height": 64,
-        "width": 128
+        "height": 96,
+        "width": 192
       },
       "png_size": [
-        1024,
-        736
+        1536,
+        1008
       ],
       "tile": "communal_hall",
       "variation": ""
