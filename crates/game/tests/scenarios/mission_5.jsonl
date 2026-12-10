@@ -1,0 +1,134 @@
+# Campaign I, mission 5, The Mountain Market (docs/plans/missions-1-5.md, Phase 5), played to
+# victory through the player's paths, with fires, collapses, disease and favour on: a town of three
+# streets across the track through the pass, a row of lots each side and room behind, with markets
+# and wells; four farmsteads and their fields west of it; lumberyards up two ramps, a mine by an
+# outcrop, clay pits, a kiln and a brick maker by the tarn; a shrine to each patron, a fire watch, a
+# builders' guild and the tax office; trade limits with the Clan camps (rice out, wood and metal
+# in); then the court's wood sent, a hospital, Đê Son's road opened (wood and metal out),
+# apothecaries, and the metal and bricks sent; fast-forwarded until its goals are met (trade income
+# 1,000 a year, three requests met, the Mandate 30) and the debrief opens. Its last goals.state
+# line's months_elapsed is the months it took, a guide for the balance. Its map is a map file, so it
+# needs no sample saves.
+# From the repository root:
+#   cargo run -p HeritageBuilder --release -- --headless --script crates/game/tests/scenarios/mission_5.jsonl --default-configs --fresh-profile
+{"method": "time.fixed_dt", "params": {"dt": 0.016667}}
+{"method": "config.set", "params": {"path": "/display/event_popups", "value": false}}
+{"method": "ui.tree", "params": {"fields": ["path"]}}
+{"method": "session.start_mission", "params": {"campaign": "dragon_legacy", "mission": "mountain_market"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionBriefing", "timeout_frames": 300}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/name"}, "path": "/widgets/0/value", "value": "The Mountain Market"}}
+{"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "sim.pause"}
+
+# The map: the yard's wood, bricks and roof tiles, the granary's rice, the two partners (the clans' track
+# open, Đê Son's road not).
+{"method": "assert.eq", "params": {"query": "session.state", "path": "/map_size", "value": [96, 96]}}
+{"method": "assert.eq", "params": {"query": "world.stats", "path": "/city_stock", "value": {"Bricks": 8, "RoofTiles": 4, "Wood": 16}}}
+{"method": "assert.eq", "params": {"query": "world.building_at", "args": {"cell": [79, 44]}, "path": "/stock/Rice", "value": 60}}
+{"method": "assert.eq", "params": {"query": "trade.state", "path": "/partners/0/open", "value": true}}
+{"method": "assert.eq", "params": {"query": "trade.state", "path": "/partners/1/open", "value": false}}
+
+# Three streets across the track, joined by roads at their ends; the first climbs the southern
+# terrace's ramp, the last the northern's, to the woods.
+{"method": "world.road", "params": {"from": [63, 46], "to": [63, 34]}}
+{"method": "world.road", "params": {"from": [63, 48], "to": [63, 53]}}
+{"method": "world.road", "params": {"from": [70, 41], "to": [70, 46]}}
+{"method": "world.road", "params": {"from": [70, 48], "to": [70, 53]}}
+{"method": "world.road", "params": {"from": [77, 41], "to": [77, 46]}}
+{"method": "world.road", "params": {"from": [77, 48], "to": [77, 61]}}
+{"method": "world.road", "params": {"from": [64, 41], "to": [76, 41]}}
+{"method": "world.road", "params": {"from": [64, 53], "to": [76, 53]}}
+# Markets and wells first, then a row of lots each side of the streets, room behind them.
+{"method": "world.place", "params": {"tile": "market", "cell": [66, 45]}}
+{"method": "world.place", "params": {"tile": "market", "cell": [73, 48]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [66, 43]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [66, 51]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [73, 43]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [73, 51]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [64, 42], "to": [64, 52]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [69, 42], "to": [69, 52]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [71, 42], "to": [71, 52]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [76, 42], "to": [76, 52]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [78, 42], "to": [78, 52]}}
+# A second yard by the track; four farmsteads west of the town, fields round them.
+{"method": "world.place", "params": {"tile": "storage_yard", "cell": [84, 44]}}
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [58, 45]}}
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [53, 45]}}
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [58, 48]}}
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [53, 48]}}
+{"method": "world.place_area", "params": {"tile": "rice_field", "from": [49, 41], "to": [61, 53]}}
+# Timber and ore: a lumberyard up each terrace's ramp, a mine by the outcrop at the southern cliff.
+{"method": "world.place", "params": {"tile": "lumberyard", "cell": [64, 34]}}
+{"method": "world.place", "params": {"tile": "lumberyard", "cell": [75, 60]}}
+{"method": "world.road", "params": {"from": [56, 46], "to": [56, 40]}}
+{"method": "world.road", "params": {"from": [55, 40], "to": [54, 40]}}
+{"method": "world.place", "params": {"tile": "mine", "cell": [54, 38]}}
+# The potters' quarter by the tarn at the town's end: two clay pits, a pottery kiln, a brick maker.
+{"method": "world.road", "params": {"from": [83, 48], "to": [83, 55]}}
+{"method": "world.road", "params": {"from": [84, 51], "to": [84, 55]}}
+{"method": "world.place", "params": {"tile": "clay_pit", "cell": [85, 52]}}
+{"method": "world.place", "params": {"tile": "clay_pit", "cell": [85, 54]}}
+{"method": "world.place", "params": {"tile": "pottery_kiln", "cell": [81, 52]}}
+{"method": "world.place", "params": {"tile": "brick_maker", "cell": [81, 54]}}
+# A shrine to each patron: their favour is part of the Mandate.
+{"method": "world.place", "params": {"tile": "shrine", "cell": [67, 43], "variation": "mountain_lord"}}
+{"method": "world.place", "params": {"tile": "shrine", "cell": [67, 51], "variation": "water_lord"}}
+{"method": "world.place", "params": {"tile": "shrine", "cell": [74, 43], "variation": "village_guardian"}}
+{"method": "world.place", "params": {"tile": "shrine", "cell": [74, 51], "variation": "ancestors"}}
+# More markets along the outer loops, so every street has a vendor near it.
+{"method": "world.place", "params": {"tile": "market", "cell": [67, 39]}}
+# From the yard's stock (16 wood, 8 bricks): a fire watch, a builders' guild and the tax office.
+{"method": "world.place", "params": {"tile": "fire_watch", "cell": [65, 48]}}
+{"method": "world.place", "params": {"tile": "builders_guild", "cell": [72, 45]}}
+{"method": "world.place", "params": {"tile": "tax_office", "cell": [79, 48]}}
+# Trade: sell the clans the rice above 30, buy their wood up to 30 while the lumberyards start
+# and enough metal for the court's request while the mine does.
+{"method": "trade.set", "params": {"partner": "clan_camps", "good": "Rice", "export": 30}}
+{"method": "trade.set", "params": {"partner": "clan_camps", "good": "Wood", "import": 30}}
+{"method": "trade.set", "params": {"partner": "clan_camps", "good": "Metal", "import": 12}}
+
+# Month 8: the lumberyards have filled the yards. Send the court its wood, build a hospital (the
+# yard's roof tiles), open Đê Son's road and sell it the wood and ore above what the town keeps;
+# the clans' wood isn't needed any more.
+{"method": "time.fast_forward", "params": {"sim_secs": 470, "resume": true}}
+{"method": "assert.eq", "params": {"query": "requests.state", "path": "/requests/0/id", "value": "court_wood"}}
+{"method": "requests.send", "params": {"id": "court_wood"}}
+{"method": "world.place", "params": {"tile": "hospital", "cell": [81, 49], "wait_frames": 120}}
+{"method": "trade.open", "params": {"partner": "de_son"}}
+{"method": "trade.set", "params": {"partner": "de_son", "good": "Wood", "export": 40}}
+{"method": "trade.set", "params": {"partner": "de_son", "good": "Metal", "export": 15}}
+{"method": "trade.set", "params": {"partner": "clan_camps", "good": "Wood", "import": 0}}
+# Month 11: an apothecary at each end of the town.
+{"method": "time.fast_forward", "params": {"sim_secs": 180, "resume": true}}
+{"method": "world.place", "params": {"tile": "apothecary", "cell": [65, 54], "wait_frames": 120}}
+{"method": "world.place", "params": {"tile": "apothecary", "cell": [74, 40], "wait_frames": 120}}
+# Month 17: the court asks for metal from the mine; month 23, bricks from the brick maker.
+{"method": "time.fast_forward", "params": {"sim_secs": 370, "resume": true}}
+{"method": "assert.eq", "params": {"query": "requests.state", "path": "/requests/0/id", "value": "court_metal"}}
+{"method": "requests.send", "params": {"id": "court_metal"}}
+{"method": "time.fast_forward", "params": {"sim_secs": 360, "resume": true}}
+{"method": "assert.exists", "params": {"query": "requests.state", "path": "/requests/0"}}
+{"method": "requests.send", "params": {"id": "court_bricks"}}
+
+# Three requests met, the Mandate at 30 and Đê Son's trade: the debrief opens.
+{"method": "time.fast_forward", "params": {"sim_secs": 7200, "stop_if_paused": true, "resume": true}}
+{"method": "assert.eq", "params": {"query": "dialog.current", "path": "/current", "value": "MissionComplete"}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/completed", "value": true}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/met", "value": true}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/1/met", "value": true}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/2/met", "value": true}}
+{"method": "assert.ge", "params": {"query": "requests.state", "path": "/met", "value": 3}}
+{"method": "assert.eq", "params": {"query": "missions.events", "path": "/events/0/fired", "value": true}}
+{"method": "assert.eq", "params": {"query": "missions.events", "path": "/events/1/fired", "value": true}}
+{"method": "assert.eq", "params": {"query": "missions.events", "path": "/events/2/fired", "value": true}}
+{"method": "assert.eq", "params": {"query": "missions.events", "path": "/events/3/fired", "value": true}}
+{"method": "assert.eq", "params": {"query": "missions.events", "path": "/events/4/fired", "value": true}}
+{"method": "assert.eq", "params": {"query": "missions.events", "path": "/events/5/fired", "value": true}}
+{"method": "goals.state"}
+{"method": "world.stats"}
+{"method": "finance.state"}
+{"method": "ratings.state"}
+{"method": "camera.teleport", "params": {"cell": [72, 47]}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/mission_5/town.png", "include_ui": false}}

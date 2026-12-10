@@ -320,6 +320,27 @@ impl Profile {
         }
     }
 
+    // Works out again whether each campaign is finished, from the steps it has finished: a campaign
+    // that gains steps (Campaign I's missions 6 to 10, after a profile finished its first five) is
+    // unfinished again, and the player resumes at its first new step (Profile::next_mission;
+    // docs/plans/missions-1-5.md, Q11). Returns whether anything changed.
+    pub fn refresh_finished(&mut self, configs: &CampaignConfigs) -> bool {
+        let mut changed = false;
+        for campaign in &configs.campaigns {
+            let Some(record) = self.campaigns.iter_mut().find(|record| record.id == campaign.id) else {
+                continue;
+            };
+            let steps = campaign.steps();
+            let finished =
+                !steps.is_empty() && steps.iter().all(|&step| campaign.is_step_finished(step, &record.missions_finished));
+            if record.finished != finished {
+                record.finished = finished;
+                changed = true;
+            }
+        }
+        changed
+    }
+
     // The story sequence `sequence_id` of the campaign at `campaign_index` was seen (played to its
     // end or skipped). It doesn't reach the campaign.
     pub fn sequence_seen(&mut self, configs: &CampaignConfigs, campaign_index: usize, sequence_id: &str) {
@@ -548,6 +569,14 @@ pub fn initialize(options: ProfileOptions) {
         }
         profile
     };
+
+    // Campaigns load before the profile (GameLoop::load_assets): a campaign's steps may have
+    // changed since the profile was written.
+    if crate::campaign::config::CampaignConfigs::is_initialized()
+        && store.profile.refresh_finished(crate::campaign::config::CampaignConfigs::get())
+    {
+        log::info!(log::channel!("profile"), "Campaigns finished worked out again from the steps finished.");
+    }
 
     store.writes_file = write_file;
     store.initialized = true;

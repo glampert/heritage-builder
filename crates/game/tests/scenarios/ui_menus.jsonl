@@ -40,7 +40,7 @@
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Home/", "kind": "heading", "fields": ["path"]}, "path": "/widgets/3/path", "value": "Home/Locked"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Home/Continue", "kind": "menu_entry"}, "path": "/widgets/0/enabled", "value": false}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Home/Continue", "kind": "menu_entry"}, "path": "/widgets/0/tooltip", "value": "No saved game yet."}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Home/Campaign", "kind": "menu_entry"}, "path": "/widgets/0/value/subline", "value": "Campaign I · mission 1 of 4"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Home/Campaign", "kind": "menu_entry"}, "path": "/widgets/0/value/subline", "value": "Campaign I · mission 1 of 5"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Home/Custom Game", "kind": "menu_entry"}, "path": "/widgets/0/enabled", "value": true}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Home/New Game"}, "path": "/widgets", "value": []}}
 {"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "Home/Version", "kind": "heading"}, "path": "/widgets/0"}}
@@ -423,7 +423,7 @@
 {"method": "wait.frames", "params": {"frames": 3}}
 # Campaign I is picked: the one to start. Campaign II has no missions yet; III is locked.
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignPicker/Campaign I", "kind": "card"}, "path": "/widgets/0/value/selected", "value": true}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignPicker/Campaign I/status"}, "path": "/widgets/0/value", "value": "Mission 1 of 4: The River's Gift"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignPicker/Campaign I/status"}, "path": "/widgets/0/value", "value": "Mission 1 of 5: The River's Gift"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignPicker/Campaign II", "kind": "card"}, "path": "/widgets/0/enabled", "value": false}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignPicker/Campaign II", "kind": "card"}, "path": "/widgets/0/tooltip", "value": "Coming soon"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignPicker/Campaign III", "kind": "card"}, "path": "/widgets/0/tooltip", "value": "Finish Campaign II to unlock"}}
@@ -748,7 +748,7 @@
 {"method": "profile.set", "params": {"campaigns": [{"id": "dragon_legacy", "reached": true, "current_mission": 0, "missions_finished": [0]}]}}
 {"method": "wait.frames", "params": {"frames": 3}}
 {"method": "assert.eq", "params": {"query": "profile.state", "path": "/ui_realm/realm", "value": "dailong"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Home/Campaign", "kind": "menu_entry"}, "path": "/widgets/0/value/subline", "value": "Campaign I · mission 2 of 4"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Home/Campaign", "kind": "menu_entry"}, "path": "/widgets/0/value/subline", "value": "Campaign I · mission 2 of 5"}}
 {"method": "ui.click", "params": {"path": "Home/Campaign"}}
 {"method": "wait.until", "params": {"query": "session.state", "path": "/menus_mode", "op": "eq", "value": "InGame", "timeout_frames": 120}}
 {"method": "assert.eq", "params": {"query": "session.state", "path": "/campaign/mission", "value": "Fish and Clay"}}

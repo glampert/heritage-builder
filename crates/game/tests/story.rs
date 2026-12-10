@@ -83,10 +83,10 @@ fn test_story_files_load_and_check_out() {
     // Campaigns II and III have no missions yet, and no story.
     assert!(!stories.stories.contains_key("temple_mountain"));
     assert!(!stories.stories.contains_key("ten_thousand_temples"));
-    // Only I-B waits for its mission (Campaign I's fifth).
+    // No sequence waits for its mission: I-B's, Campaign I's fifth, is written.
     let pending: Vec<(String, String)> =
         stories.pending(campaigns).into_iter().map(|(campaign, sequence, _)| (campaign, sequence)).collect();
-    assert_eq!(pending, vec![("dragon_legacy".to_string(), "i_b".to_string())]);
+    assert_eq!(pending, Vec::<(String, String)>::new());
 }
 
 // I-A plays before mission 1 (6 panels, the second a sepia flashback) and I-B after mission 5 (4
@@ -111,18 +111,19 @@ fn test_campaign_one_sequences() {
         BubbleKind::Group,
         BubbleKind::Speech
     ]);
-    assert_eq!(resolve_trigger(campaigns.campaign(campaign).unwrap(), &i_b.trigger), TriggerPoint::Pending);
+    assert_eq!(resolve_trigger(campaigns.campaign(campaign).unwrap(), &i_b.trigger), TriggerPoint::After(4));
 
     assert_eq!(stories.before_mission(campaigns, campaign, 0).map(|sequence| sequence.sequence.id.as_str()), Some("i_a"));
-    for mission in 0..campaigns.campaign(campaign).unwrap().missions.len() {
-        assert!(stories.after_mission(campaigns, campaign, mission).is_none(), "nothing plays after mission {mission} yet");
+    for mission in 0..4 {
+        assert!(stories.after_mission(campaigns, campaign, mission).is_none(), "nothing plays after mission {mission}");
     }
+    assert_eq!(stories.after_mission(campaigns, campaign, 4).map(|sequence| sequence.sequence.id.as_str()), Some("i_b"));
     assert!(stories.before_mission(campaigns, campaign, 1).is_none());
     assert!(stories.epilogue(campaigns, campaign).is_none(), "I-E isn't data yet: Watch the epilogue stays hidden");
-    // In play order, the pending I-B left out.
+    // In play order.
     let order: Vec<&str> =
         stories.sequences_in_order(campaigns, campaign).iter().map(|sequence| sequence.sequence.id.as_str()).collect();
-    assert_eq!(order, ["i_a"]);
+    assert_eq!(order, ["i_a", "i_b"]);
 }
 
 // Each hidden test campaign has a short sequence before its first mission and one after it, in its

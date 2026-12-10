@@ -40,6 +40,7 @@ fn main() {
         test_utils::test_fn!(test_broken_profile_gives_fresh_one),
         test_utils::test_fn!(test_other_version_gives_fresh_one),
         test_utils::test_fn!(test_mission_progress),
+        test_utils::test_fn!(test_finished_worked_out_again),
         test_utils::test_fn!(test_profile_edits),
         test_utils::test_fn!(test_playable_campaigns_and_next_missions),
         test_utils::test_fn!(test_choices_recorded),
@@ -291,6 +292,30 @@ fn test_mission_progress() {
 
     profile.game_saved("my_city");
     assert_eq!(profile.last_save.as_deref(), Some("my_city"));
+}
+
+// A campaign that gains missions after a profile finished it is unfinished again on load
+// (Profile::refresh_finished, docs/plans/missions-1-5.md, Q11): the player resumes at its first new
+// mission. One that loses them is finished again.
+fn test_finished_worked_out_again() {
+    let mut configs = build_test_configs();
+    let mut profile = Profile::new();
+    profile.mission_finished(&configs, 0, 0);
+    profile.mission_finished(&configs, 0, 1);
+    assert!(profile.record("one").unwrap().finished);
+    assert!(!profile.refresh_finished(&configs), "nothing changed");
+
+    configs.campaigns[0].missions.push(mission("one_3"));
+    assert!(profile.refresh_finished(&configs));
+    assert!(!profile.record("one").unwrap().finished);
+    assert_eq!(profile.next_mission(&configs, 0), Some(2), "resumes at the new mission");
+    assert!(!profile.refresh_finished(&configs));
+
+    configs.campaigns[0].missions.pop();
+    assert!(profile.refresh_finished(&configs));
+    assert!(profile.record("one").unwrap().finished);
+    // A campaign the profile hasn't a record of stays without one.
+    assert!(profile.record("three").is_none());
 }
 
 // profile.set's edits: records merge over the defaults and are checked against the configs.
