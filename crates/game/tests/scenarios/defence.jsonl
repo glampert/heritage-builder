@@ -270,7 +270,7 @@
 {"method": "input.move", "params": {"park": true}}
 {"method": "screenshot", "params": {"path": "out/defence/garrisons.png", "include_ui": false}}
 # A third raid of 4 from the west: the militia come out to meet it.
-{"method": "world.add_stock", "params": {"cell": [22, 14], "resources": {"Rice": 40}}}
+{"method": "world.add_stock", "params": {"cell": [22, 14], "resources": {"Rice": 24}}}
 {"method": "defence.raid_now", "params": {"from": "west", "size": 4}}
 {"method": "sim.speed", "params": {"speed": 2}}
 {"method": "wait.until", "params": {"query": "defence.state", "path": "/garrisons/0/out/0", "op": "exists", "timeout_frames": 12000}}

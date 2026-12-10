@@ -565,7 +565,11 @@ impl ServiceBuilding {
 
         // Send out a runner:
         let storage_buildings_accepted = BuildingKind::storage(); // Search all storage building kinds.
-        let resources_to_fetch = self.resource_fetch_list();
+        // The calendar's seconds turn which good a tie goes to, a good each stock update.
+        let secs_per_month = crate::config::GameConfigs::get().sim.seconds_per_month;
+        let turn = (context.sim_ctx.calendar().elapsed_secs(secs_per_month)
+            / f64::from(self.config.unwrap().stock_update_frequency_secs.max(1.0))) as usize;
+        let resources_to_fetch = self.resource_fetch_list(turn);
         if resources_to_fetch.is_empty() {
             return;
         }
@@ -621,21 +625,29 @@ impl ServiceBuilding {
         debug_popup_msg_color!(this_service.debug, Color::cyan(), "Fetch Task complete");
     }
 
-    fn resource_fetch_list(&self) -> ShoppingList {
+    // What the runner looks for, the goods it has most room for first. Ties (a market out of rice
+    // and fish alike) go round the goods by `turn`, not always to the first listed: a market whose
+    // houses drain its rice between trips would otherwise never fetch fish
+    // (docs/plans/missions-1-5.md, Phase 4).
+    fn resource_fetch_list(&self, turn: usize) -> ShoppingList {
         let mut list = ShoppingList::default();
         let stock = self.service_stock.as_stock();
 
         // Only goods there's room for: a runner sent for a full one would bring nothing back.
+        let mut rooms: Vec<(usize, StockItem)> = Vec::new();
         stock.for_each(|index, item| {
             debug_assert!(item.count <= stock.capacity_at(index), "{item}");
             let room = stock.capacity_at(index) - item.count;
             if room != 0 {
-                list.push(StockItem { kind: item.kind, count: room });
+                rooms.push((index, StockItem { kind: item.kind, count: room }));
             }
         });
 
-        // Items with the highest capacity first.
-        list.sort_by_key(|item: &StockItem| Reverse(item.count));
+        let goods = rooms.len().max(1);
+        rooms.sort_by_key(|(index, item)| (Reverse(item.count), (index + goods - turn % goods) % goods));
+        for (_, item) in rooms {
+            list.push(item);
+        }
         list
     }
 

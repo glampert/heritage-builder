@@ -2,6 +2,7 @@ use std::any::Any;
 
 use common::{
     callback::Callback,
+    coords::Cell,
     time::{CountdownTimer, Seconds},
 };
 use engine::{
@@ -11,6 +12,7 @@ use engine::{
 use proc_macros::DrawDebugUi;
 use rand::{Rng, seq::SliceRandom};
 use serde::{Deserialize, Serialize};
+use smallvec::SmallVec;
 
 use super::{
     UnitTask,
@@ -88,11 +90,12 @@ struct UnitPatrolWaypointFilter<'task, R: Rng> {
     rng: &'task mut R,
     path_record: &'task UnitPatrolPathRecord,
     preferred_fallback_path_index: Option<usize>,
+    prefers_dead_ends: bool,
 }
 
 impl<'task, R: Rng> UnitPatrolWaypointFilter<'task, R> {
-    fn new(rng: &'task mut R, path_record: &'task UnitPatrolPathRecord) -> Self {
-        Self { rng, path_record, preferred_fallback_path_index: None }
+    fn new(rng: &'task mut R, path_record: &'task UnitPatrolPathRecord, prefers_dead_ends: bool) -> Self {
+        Self { rng, path_record, preferred_fallback_path_index: None, prefers_dead_ends }
     }
 }
 
@@ -139,6 +142,11 @@ impl<R: Rng> PathFilter for UnitPatrolWaypointFilter<'_, R> {
     #[inline]
     fn shuffle(&mut self, nodes: &mut [Node]) {
         nodes.shuffle(self.rng);
+    }
+
+    #[inline]
+    fn prefers_dead_ends(&self) -> bool {
+        self.prefers_dead_ends
     }
 
     #[inline]
@@ -209,6 +217,11 @@ pub enum UnitTaskPatrolState {
     Done,
 }
 
+// How far from the road cell a patrol stands on it visits buildings, in cells (a square): two
+// reaches a house on the back row of a two-deep block of lots. A builder mends the dyke cells as
+// far from him.
+pub const PATROL_VISIT_REACH: i32 = 2;
+
 // Max unique buildings recorded in `UnitTaskRandomizedPatrol::visited_buildings`.
 // Patrols rarely walk past more than a handful of target buildings in one run;
 // 32 leaves headroom without inflating the task struct too much.
@@ -254,6 +267,11 @@ pub struct UnitTaskRandomizedPatrol {
     // ignored. Visible to tests/debug UI; not used by the task logic itself.
     #[serde(skip)]
     pub visited_buildings: Option<Vec<BuildingKindAndId>>,
+
+    // The cell the patrol last visited buildings from, so it visits from each cell once. Runtime:
+    // a loaded patrol visits from where it stands again.
+    #[serde(skip)]
+    pub last_visit_cell: Option<Cell>,
 }
 
 impl UnitTaskRandomizedPatrol {
@@ -262,7 +280,13 @@ impl UnitTaskRandomizedPatrol {
         let traversable_node_kinds = unit.traversable_node_kinds();
 
         let bias = RandomDirectionalBias::new(sim_context.rng_mut(), self.path_bias_min, self.path_bias_max);
-        let mut filter = UnitPatrolWaypointFilter::new(sim_context.rng_mut(), &self.path_record);
+        // The patrols that keep risks down (fire watchers, builders, medics) walk the side roads too:
+        // a building on a dead end nobody walks burns or falls.
+        let prefers_dead_ends = self
+            .origin_building
+            .kind
+            .intersects(BuildingKind::FireWatch | BuildingKind::BuildersGuild | BuildingKind::Hospital);
+        let mut filter = UnitPatrolWaypointFilter::new(sim_context.rng_mut(), &self.path_record, prefers_dead_ends);
 
         match sim_context.find_waypoints(&bias, &mut filter, traversable_node_kinds, start, self.max_distance) {
             SearchResult::PathFound(path) => {
@@ -340,7 +364,10 @@ impl UnitTaskRandomizedPatrol {
         }
     }
 
-    // Queues deferred visits to any target buildings adjacent to the unit's current cell.
+    // Queues deferred visits to the target buildings within PATROL_VISIT_REACH cells of the road
+    // cell the unit has just stepped onto, once a cell: so a house on the back row of its lots,
+    // with no road beside it, is visited too (docs/plans/missions-1-5.md, Phase 4). Only buildings
+    // whose ground is at the unit's level: none across a cliff.
     fn visit_buildings_along_way(&mut self, ctx: &mut UnitTaskContext) {
         self.walk_over_dyke(ctx);
         self.pass_by_walls(ctx);
@@ -350,38 +377,52 @@ impl UnitTaskRandomizedPatrol {
         };
 
         let sim_context = ctx.sim_context;
-        let current_node = Node::new(ctx.unit.cell());
-        let unit_id = ctx.unit.id();
+        let cell = ctx.unit.cell();
+        if self.last_visit_cell == Some(cell) {
+            return; // Visited from here already.
+        }
+        self.last_visit_cell = Some(cell);
 
+        let unit_id = ctx.unit.id();
         let graph = sim_context.graph();
-        let Some(node_kind) = graph.node_kind(current_node) else {
+        let Some(node_kind) = graph.node_kind(Node::new(cell)) else {
             return;
         };
-
-        if !node_kind.intersects(PathNodeKind::BuildingRoadLink) {
+        if !node_kind.intersects(PathNodeKind::Road | PathNodeKind::BuildingRoadLink) {
             return;
         }
 
-        let neighbors = graph.neighbors(current_node, PathNodeKind::Building);
-        for neighbor in neighbors {
-            let Some(building) = sim_context.find_building_for_cell(neighbor.cell) else {
-                continue;
-            };
+        let elevation = sim_context.tile_map().elevation();
+        let level = elevation.level(cell);
+        let mut queued: SmallVec<[BuildingKindAndId; 8]> = SmallVec::new();
+        for dy in -PATROL_VISIT_REACH..=PATROL_VISIT_REACH {
+            for dx in -PATROL_VISIT_REACH..=PATROL_VISIT_REACH {
+                let near = Cell::new(cell.x + dx, cell.y + dy);
+                if (dx == 0 && dy == 0) || !elevation.is_cell_within_bounds(near) || elevation.level(near) != level {
+                    continue;
+                }
+                let Some(building) = sim_context.find_building_for_cell(near) else {
+                    continue;
+                };
+                if !building.is(buildings_to_visit) {
+                    continue;
+                }
 
-            if !building.is(buildings_to_visit) {
-                continue;
-            }
+                let kind_and_id = building.kind_and_id();
+                if queued.contains(&kind_and_id) {
+                    continue; // A building of several cells, once.
+                }
+                queued.push(kind_and_id);
+                ctx.sim_cmds.visit_building(kind_and_id, unit_id);
 
-            let kind_and_id = building.kind_and_id();
-            ctx.sim_cmds.visit_building(kind_and_id, unit_id);
-
-            // Track unique buildings the patrol has queued visits to.
-            // The Vec is capped; once full, additional matches are dropped.
-            if let Some(visited_buildings) = &mut self.visited_buildings
-                && visited_buildings.len() < MAX_PATROL_VISITED_BUILDINGS
-                && !visited_buildings.contains(&kind_and_id)
-            {
-                visited_buildings.push(kind_and_id);
+                // Track unique buildings the patrol has queued visits to.
+                // The Vec is capped; once full, additional matches are dropped.
+                if let Some(visited_buildings) = &mut self.visited_buildings
+                    && visited_buildings.len() < MAX_PATROL_VISITED_BUILDINGS
+                    && !visited_buildings.contains(&kind_and_id)
+                {
+                    visited_buildings.push(kind_and_id);
+                }
             }
         }
     }
@@ -392,14 +433,25 @@ impl UnitTaskRandomizedPatrol {
         if self.origin_building.kind != BuildingKind::BuildersGuild || !ctx.sim_context.floods().is_enabled() {
             return;
         }
+        // Each dyke cell within PATROL_VISIT_REACH of where he walks, as he enters a cell: a road
+        // beside a dyke keeps it up (docs/plans/missions-1-5.md, Phase 4).
         let cell = ctx.unit.cell();
-        if !crate::sim::floods::is_dyke(ctx.sim_context.tile_map(), cell) {
+        if self.last_visit_cell == Some(cell) {
             return;
         }
-        ctx.sim_cmds.defer_tile_update(cell, TileKind::Terrain, move |context, _tile| {
-            let now = crate::farms::current_month(context);
-            context.floods_mut().builder_walked(cell, now);
-        });
+        let tile_map = ctx.sim_context.tile_map();
+        for dy in -PATROL_VISIT_REACH..=PATROL_VISIT_REACH {
+            for dx in -PATROL_VISIT_REACH..=PATROL_VISIT_REACH {
+                let near = Cell::new(cell.x + dx, cell.y + dy);
+                if !tile_map.is_cell_within_bounds(near) || !crate::sim::floods::is_dyke(tile_map, near) {
+                    continue;
+                }
+                ctx.sim_cmds.defer_tile_update(near, TileKind::Terrain, move |context, _tile| {
+                    let now = crate::farms::current_month(context);
+                    context.floods_mut().builder_walked(near, now);
+                });
+            }
+        }
     }
 
     // A builders' guild walker beside a damaged wall piece mends it (crate::defence, once a month

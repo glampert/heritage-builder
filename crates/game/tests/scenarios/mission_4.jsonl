@@ -1,0 +1,111 @@
+# Campaign I, mission 4, Taming the Cinnabar River (docs/plans/missions-1-5.md, Phase 4), played to
+# victory through the player's paths, with fires, collapses, disease, favour and the Sông Son's
+# yearly flood on: a dyke along the south bank before the first flood; a town of three streets
+# across the road in, a row of lots each side and room behind, with markets and wells; a farm road
+# two cells inside the dyke, its builders' guild's men mending the dyke as they pass, three
+# farmsteads on it and fields either side; livestock farms and clay pits by the old oxbow; from the
+# yard's wood, bricks and roof tiles, fire watches, builders' guilds, the tax office, an apothecary,
+# a hospital and shrines to the Water Lord (whose displeasure brings the severe floods); then
+# fast-forwarded until its goals are met (three floods without a breach, population 200, Prosperity
+# 30) and the debrief opens. Its last goals.state line's months_elapsed is the months it took, a
+# guide for the balance. Its map is a map file, so it needs no sample saves.
+# From the repository root:
+#   cargo run -p HeritageBuilder --release -- --headless --script crates/game/tests/scenarios/mission_4.jsonl --default-configs --fresh-profile
+{"method": "time.fixed_dt", "params": {"dt": 0.016667}}
+{"method": "config.set", "params": {"path": "/display/event_popups", "value": false}}
+{"method": "ui.tree", "params": {"fields": ["path"]}}
+{"method": "session.start_mission", "params": {"campaign": "dragon_legacy", "mission": "cinnabar_river"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionBriefing", "timeout_frames": 300}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/name"}, "path": "/widgets/0/value", "value": "Taming the Cinnabar River"}}
+{"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "sim.pause"}
+
+# The map: the yard's wood, bricks and roof tiles; the river's flood to come in month 7.
+{"method": "assert.eq", "params": {"query": "session.state", "path": "/map_size", "value": [112, 112]}}
+{"method": "assert.eq", "params": {"query": "world.stats", "path": "/city_stock", "value": {"Bricks": 24, "RoofTiles": 8, "Wood": 32}}}
+{"method": "assert.eq", "params": {"query": "floods.state", "path": "/enabled", "value": true}}
+{"method": "assert.eq", "params": {"query": "floods.state", "path": "/river", "value": "river.cinnabar"}}
+
+# A dyke along the south bank, before the flood: the land behind it stays dry.
+{"method": "world.road", "params": {"from": [47, 25], "to": [47, 53], "kind": "dyke"}}
+# The road in carried on north as the town's spine; three streets across it, a road at their
+# east end and one at their west end, a farm road two cells inside the dyke (its builders mend the
+# dyke as they pass), and a road to the north joining them.
+{"method": "world.road", "params": {"from": [30, 31], "to": [30, 51]}}
+{"method": "world.road", "params": {"from": [26, 34], "to": [45, 34]}}
+{"method": "world.road", "params": {"from": [26, 41], "to": [45, 41]}}
+{"method": "world.road", "params": {"from": [26, 48], "to": [45, 48]}}
+{"method": "world.road", "params": {"from": [45, 25], "to": [45, 33]}}
+{"method": "world.road", "params": {"from": [45, 35], "to": [45, 40]}}
+{"method": "world.road", "params": {"from": [45, 42], "to": [45, 47]}}
+{"method": "world.road", "params": {"from": [45, 49], "to": [45, 53]}}
+{"method": "world.road", "params": {"from": [41, 28], "to": [41, 33]}}
+{"method": "world.road", "params": {"from": [41, 35], "to": [41, 40]}}
+{"method": "world.road", "params": {"from": [41, 42], "to": [41, 47]}}
+{"method": "world.road", "params": {"from": [41, 49], "to": [41, 51]}}
+{"method": "world.road", "params": {"from": [26, 35], "to": [26, 40]}}
+{"method": "world.road", "params": {"from": [26, 42], "to": [26, 47]}}
+{"method": "world.road", "params": {"from": [31, 51], "to": [40, 51]}}
+# A market in the middle of each street, before the lots; lots one row deep, room behind them.
+{"method": "world.place", "params": {"tile": "market", "cell": [34, 35]}}
+{"method": "world.place", "params": {"tile": "market", "cell": [34, 42]}}
+{"method": "world.place", "params": {"tile": "market", "cell": [34, 49]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [27, 33], "to": [40, 33]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [27, 35], "to": [40, 35]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [27, 40], "to": [40, 40]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [27, 42], "to": [40, 42]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [27, 47], "to": [40, 47]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [27, 49], "to": [40, 49]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [33, 38]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [37, 38]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [33, 45]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [37, 45]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [33, 50]}}
+# The granary by the road in; three farmsteads on the farm road, fields either side of it.
+{"method": "world.place", "params": {"tile": "granary", "cell": [31, 29]}}
+# A builders' guild on the farm road, its builders walking beside the dyke from the start.
+{"method": "world.place", "params": {"tile": "builders_guild", "cell": [43, 32]}}
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [43, 29]}}
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [43, 37]}}
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [43, 44]}}
+{"method": "world.place_area", "params": {"tile": "rice_field", "from": [42, 22], "to": [46, 53]}}
+# North of the town: two livestock farms by the road there, clay pits on the old oxbow.
+{"method": "world.road", "params": {"from": [26, 49], "to": [26, 51]}}
+{"method": "world.road", "params": {"from": [27, 51], "to": [29, 51]}}
+{"method": "world.place", "params": {"tile": "livestock_farm", "cell": [31, 52]}}
+{"method": "world.place", "params": {"tile": "livestock_farm", "cell": [27, 52]}}
+{"method": "world.place", "params": {"tile": "clay_pit", "cell": [35, 52]}}
+{"method": "world.place", "params": {"tile": "clay_pit", "cell": [38, 52]}}
+# Industry by the road in and the oxbow: kilns, a brick maker; a lumberyard by the western woods.
+{"method": "world.place", "params": {"tile": "pottery_kiln", "cell": [28, 31]}}
+{"method": "world.place", "params": {"tile": "brick_maker", "cell": [28, 28]}}
+{"method": "world.place", "params": {"tile": "roof_tile_kiln", "cell": [40, 52]}}
+{"method": "world.place", "params": {"tile": "lumberyard", "cell": [24, 40]}}
+# From the yard's stock (32 wood, 24 bricks, 8 roof tiles): fire watches and builders' guilds at
+# the streets' ends, the tax office, an apothecary and a hospital (disease is on here).
+{"method": "world.place", "params": {"tile": "builders_guild", "cell": [27, 37]}}
+{"method": "world.place", "params": {"tile": "fire_watch", "cell": [27, 44]}}
+{"method": "world.place", "params": {"tile": "fire_watch", "cell": [40, 37]}}
+{"method": "world.place", "params": {"tile": "builders_guild", "cell": [39, 44]}}
+{"method": "world.place", "params": {"tile": "tax_office", "cell": [31, 36]}}
+{"method": "world.place", "params": {"tile": "apothecary", "cell": [27, 45]}}
+{"method": "world.place", "params": {"tile": "hospital", "cell": [31, 43]}}
+# Shrines to the Water Lord, whose displeasure brings the severe floods.
+{"method": "world.place", "params": {"tile": "shrine", "cell": [35, 38], "variation": "water_lord"}}
+{"method": "world.place", "params": {"tile": "shrine", "cell": [35, 45], "variation": "water_lord"}}
+{"method": "world.place", "params": {"tile": "shrine", "cell": [31, 50], "variation": "water_lord"}}
+{"method": "finance.state"}
+{"method": "time.fast_forward", "params": {"sim_secs": 7200, "resume": true, "stop_if_paused": true}}
+{"method": "assert.eq", "params": {"query": "dialog.current", "path": "/current", "value": "MissionComplete"}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/completed", "value": true}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/0/met", "value": true}}
+{"method": "assert.eq", "params": {"query": "missions.events", "path": "/events/0/fired", "value": true}}
+{"method": "goals.state"}
+{"method": "world.stats"}
+{"method": "finance.state"}
+{"method": "floods.state"}
+{"method": "ratings.state"}
+{"method": "camera.teleport", "params": {"cell": [36, 40]}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/mission_4/town.png", "include_ui": false}}

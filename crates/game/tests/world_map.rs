@@ -27,6 +27,7 @@ fn main() {
         test_utils::test_fn!(test_trade_panels),
         test_utils::test_fn!(test_next_mission_choice),
         test_utils::test_fn!(test_next_mission_without_a_choice),
+        test_utils::test_fn!(test_mission_founds_a_world_city),
         test_utils::test_fn!(test_validation_finds_errors),
         test_utils::test_fn!(test_base_art_maps_the_world_files),
     ]);
@@ -364,13 +365,69 @@ fn test_next_mission_without_a_choice() {
     assert_eq!(next.title, "Next: Fish and Clay");
     assert_eq!(next.subtitle, "Begin the mission");
 
-    let last = ActiveMission { campaign_id: index, mission_index: 2, completed: true };
+    let last_step = configs().0.campaigns[index].missions.len() - 1;
+    let last = ActiveMission { campaign_id: index, mission_index: last_step, completed: true };
     assert!(provider(&profile, "dragon_legacy", Some(last)).next_mission().is_none(), "nothing after the last step");
 
     // A next step with a choice: the choice itself.
     let test = ActiveMission { campaign_id: index_of(TEST_CAMPAIGN), mission_index: 0, completed: true };
     let choice = provider(&profile, TEST_CAMPAIGN, Some(test)).next_mission().expect("the choice");
     assert_eq!(choice.sites.len(), 2);
+}
+
+// A mission may found a realm city the file already shows (Campaign I's mission 4 founds Đê Son,
+// a trade partner of Chợ Đèo's): the world city until the mission is played, the player's after,
+// under the mission's name and position and keeping its trade terms (docs/plans/missions-1-5.md,
+// Phase 4).
+fn test_mission_founds_a_world_city() {
+    let index = index_of("dragon_legacy");
+    let mission = configs().0.campaigns[index]
+        .missions
+        .iter()
+        .position(|mission| mission.city.as_ref().is_some_and(|city| city.id == "de_son"))
+        .expect("a Campaign I mission founds Đê Son");
+    let de_son = |active: Option<ActiveMission>| {
+        provider(&Profile::new(), "dragon_legacy", active)
+            .cities()
+            .into_iter()
+            .filter(|city| city.id == "de_son")
+            .collect::<Vec<_>>()
+    };
+
+    let before = de_son(None);
+    assert_eq!(before.len(), 1, "one Đê Son, the world city");
+    assert!(!before[0].player_owned && before[0].founded_by_mission.is_none() && before[0].has_trade);
+
+    let playing = ActiveMission { campaign_id: index, mission_index: mission, completed: false };
+    let during = de_son(Some(playing));
+    assert_eq!(during.len(), 1, "still one Đê Son, now the mission's");
+    assert!(during[0].player_owned && during[0].current && during[0].has_trade);
+    assert_eq!(during[0].founded_by_mission, Some(mission));
+
+    // Only a realm city of the campaign's realm, not the player's from the start: not another
+    // realm's, nor one the player has already.
+    let map: WorldMapDef = serde_json::from_str(
+        r#"{
+            "extent": [100, 100], "compass": [50, 50], "choice_box": [10, 10],
+            "cities": [
+                { "id": "ours", "name": "city.a", "position": [10, 10], "kind": "city", "owner": "dailong" },
+                { "id": "theirs", "name": "city.b", "position": [20, 10], "kind": "city", "owner": "kambara" },
+                { "id": "capital", "name": "city.c", "position": [30, 10], "kind": "capital", "owner": "dailong", "player": true }
+            ]
+        }"#,
+    )
+    .expect("the test map should parse");
+    let configs: CampaignConfigs = serde_json::from_str(
+        r#"{ "campaigns": [ { "id": "c", "name": "C", "missions": [
+            { "name": "One", "map": { "Map": { "map": "debug/hamlet" } }, "city": { "id": "ours", "name": "city.a", "position": [10, 10] } },
+            { "name": "Two", "map": { "Map": { "map": "debug/hamlet" } }, "city": { "id": "theirs", "name": "city.b", "position": [20, 10] } },
+            { "name": "Three", "map": { "Map": { "map": "debug/hamlet" } }, "city": { "id": "capital", "name": "city.c", "position": [30, 10] } }
+        ] } ] }"#,
+    )
+    .expect("the test campaigns should parse");
+    let errors = map.validate(&[&configs.campaigns[0]]);
+    let refused = |id: &str| errors.iter().any(|error| error.contains(&format!("'{id}' has the id of a world city")));
+    assert!(!refused("ours") && refused("theirs") && refused("capital"), "{errors:?}");
 }
 
 // A broken file and broken choices are reported, each problem once.

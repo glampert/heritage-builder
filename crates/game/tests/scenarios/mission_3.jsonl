@@ -1,0 +1,180 @@
+# Campaign I, mission 3, The Village of Spirits (docs/plans/missions-1-5.md, Phase 4), played to
+# victory through the player's paths, with fires and collapses on: the karst valley's two villages
+# and their communal hall; a town of three streets on the valley floor, a row of lots each side and
+# room behind for the houses to grow, with markets and wells; four farmsteads (two on the farm
+# road, looped back to the streets so the patrols walk it, two up the northern terrace's ramp by the
+# lumberyard) and two granaries; wharves on the lake and the pond, clay pits and kilns; from the
+# yard's wood and bricks, fire watches, builders' guilds and the tax office at once, apothecaries,
+# more of them, the temple and a second communal hall at month 18 (the brick maker then paused, so
+# the clay goes to the kilns), the festival square at month 28; the markets paused for the two
+# months before the Mid-autumn lanterns so the pottery gathers, the lanterns held in month 9 once
+# the harvest is in; then fast-forwarded until the goals are met (population 350, Culture 25, a
+# festival held) and the debrief opens. Its last goals.state line's months_elapsed is the months it
+# took, a guide for the balance. Its map is a map file, so it needs no sample saves.
+# From the repository root:
+#   cargo run -p HeritageBuilder --release -- --headless --script crates/game/tests/scenarios/mission_3.jsonl --default-configs --fresh-profile
+{"method": "time.fixed_dt", "params": {"dt": 0.016667}}
+{"method": "config.set", "params": {"path": "/display/event_popups", "value": false}}
+{"method": "ui.tree", "params": {"fields": ["path"]}}
+{"method": "session.start_mission", "params": {"campaign": "dragon_legacy", "mission": "village_of_spirits"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionBriefing", "timeout_frames": 300}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/name"}, "path": "/widgets/0/value", "value": "The Village of Spirits"}}
+{"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
+{"method": "wait.frames", "params": {"frames": 2}}
+{"method": "sim.pause"}
+
+# The map: the two villages' eighteen people, the yard's wood, bricks and roof tiles, the terraces.
+{"method": "assert.eq", "params": {"query": "session.state", "path": "/map_size", "value": [96, 96]}}
+{"method": "assert.eq", "params": {"query": "world.stats", "path": "/population/total", "value": 18}}
+{"method": "assert.eq", "params": {"query": "world.stats", "path": "/city_stock", "value": {"Bricks": 28, "RoofTiles": 4, "Wood": 24}}}
+{"method": "assert.eq", "params": {"query": "terrain.elevation", "args": {"cell": [25, 54]}, "path": "/level", "value": 1}}
+{"method": "assert.eq", "params": {"query": "risks.state", "path": "/enabled", "value": true}}
+
+# Three streets across the valley floor off the road in, seven rows apart: a row of lots on each
+# side, and the rows behind left open for the houses to grow into (a house on a back row of lots
+# has no road beside it, so no fire watcher or builder ever passes it).
+{"method": "world.road", "params": {"from": [35, 48], "to": [59, 48]}}
+{"method": "world.road", "params": {"from": [35, 41], "to": [59, 41]}}
+{"method": "world.road", "params": {"from": [35, 34], "to": [59, 34]}}
+# A market in the middle of each street, before its lots.
+{"method": "world.place", "params": {"tile": "market", "cell": [45, 49]}}
+{"method": "world.place", "params": {"tile": "market", "cell": [45, 42]}}
+{"method": "world.place", "params": {"tile": "market", "cell": [45, 35]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [38, 49], "to": [56, 49]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [38, 47], "to": [56, 47]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [38, 42], "to": [56, 42]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [38, 40], "to": [56, 40]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [38, 35], "to": [56, 35]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [38, 33], "to": [56, 33]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [44, 44]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [44, 37]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [37, 44]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [37, 37]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [57, 44]}}
+{"method": "world.place", "params": {"tile": "small_well", "cell": [55, 37]}}
+# A market beside the lakeside village, whose people staff it first, and two at the streets' ends.
+{"method": "world.road", "params": {"from": [40, 54], "to": [40, 56]}}
+{"method": "world.place", "params": {"tile": "market", "cell": [41, 55]}}
+{"method": "world.place", "params": {"tile": "market", "cell": [35, 42]}}
+{"method": "world.clear", "params": {"cell": [58, 35]}}
+{"method": "world.place", "params": {"tile": "market", "cell": [57, 35]}}
+# A farm road off the road in: two farmsteads, a granary, fields beyond them.
+{"method": "world.road", "params": {"from": [51, 28], "to": [35, 28]}}
+# Its west end joins the streets: patrols seldom walk a short dead end, so a loop keeps the farms
+# and kilns on the fire watchers' and builders' rounds.
+{"method": "world.road", "params": {"from": [35, 29], "to": [35, 33]}}
+{"method": "world.place", "params": {"tile": "granary", "cell": [49, 25]}}
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [40, 26]}}
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [45, 26]}}
+{"method": "world.place_area", "params": {"tile": "rice_field", "from": [35, 21], "to": [48, 25]}}
+{"method": "world.place_area", "params": {"tile": "rice_field", "from": [36, 26], "to": [39, 27]}}
+{"method": "world.place_area", "params": {"tile": "rice_field", "from": [42, 26], "to": [44, 27]}}
+# The lake: two wharves and three clay pits, roads down to them.
+{"method": "world.road", "params": {"from": [49, 55], "to": [49, 61]}}
+{"method": "world.road", "params": {"from": [50, 61], "to": [51, 61]}}
+{"method": "world.place", "params": {"tile": "fishing_wharf", "cell": [50, 62]}}
+{"method": "world.place", "params": {"tile": "clay_pit", "cell": [47, 60]}}
+{"method": "world.road", "params": {"from": [40, 57], "to": [40, 68]}}
+{"method": "world.road", "params": {"from": [41, 64], "to": [43, 64]}}
+{"method": "world.place", "params": {"tile": "fishing_wharf", "cell": [43, 65]}}
+{"method": "world.place", "params": {"tile": "clay_pit", "cell": [41, 65]}}
+{"method": "world.place", "params": {"tile": "clay_pit", "cell": [41, 67]}}
+# The pond east of the village: two more wharves.
+{"method": "world.road", "params": {"from": [53, 54], "to": [57, 54]}}
+{"method": "world.road", "params": {"from": [57, 55], "to": [57, 60]}}
+{"method": "world.road", "params": {"from": [58, 60], "to": [58, 61]}}
+{"method": "world.place", "params": {"tile": "fishing_wharf", "cell": [58, 56]}}
+{"method": "world.place", "params": {"tile": "fishing_wharf", "cell": [59, 59]}}
+# A second pottery kiln by the clay pits, and a road joining the two lake roads into a loop.
+{"method": "world.place", "params": {"tile": "pottery_kiln", "cell": [41, 59]}}
+{"method": "world.road", "params": {"from": [41, 58], "to": [48, 58]}}
+# A lakeside quarter along the lake road, for the wharves' and clay pits' workers.
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [39, 57], "to": [39, 68]}}
+# Industry on the farm road: a storage yard, a pottery kiln, a brick maker; a lumberyard on the
+# northern terrace by the woods, the third street carried up its ramp.
+{"method": "world.place", "params": {"tile": "storage_yard", "cell": [36, 29]}}
+{"method": "world.place", "params": {"tile": "pottery_kiln", "cell": [39, 29]}}
+{"method": "world.place", "params": {"tile": "brick_maker", "cell": [41, 29]}}
+{"method": "world.road", "params": {"from": [60, 34], "to": [70, 34]}}
+{"method": "world.place", "params": {"tile": "lumberyard", "cell": [67, 35]}}
+# Two more farmsteads on the northern terrace, by the same road, fields round them.
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [66, 32]}}
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [70, 32]}}
+{"method": "world.place_area", "params": {"tile": "rice_field", "from": [62, 27], "to": [74, 31]}}
+{"method": "world.place_area", "params": {"tile": "rice_field", "from": [62, 32], "to": [65, 33]}}
+{"method": "world.place_area", "params": {"tile": "rice_field", "from": [68, 32], "to": [69, 33]}}
+# From the yard's stock (24 wood, 28 bricks): fire watches and builders' guilds by the kilns and
+# farms, in the town and by the lake, before the timber and thatch burn or fall; the tax office.
+{"method": "world.place", "params": {"tile": "fire_watch", "cell": [46, 29]}}
+{"method": "world.place", "params": {"tile": "builders_guild", "cell": [47, 29]}}
+{"method": "world.place", "params": {"tile": "fire_watch", "cell": [57, 40]}}
+{"method": "world.place", "params": {"tile": "builders_guild", "cell": [57, 46]}}
+{"method": "world.place", "params": {"tile": "fire_watch", "cell": [41, 57]}}
+{"method": "world.place", "params": {"tile": "tax_office", "cell": [43, 29]}}
+{"method": "world.place", "params": {"tile": "fire_watch", "cell": [37, 33]}}
+# A second granary on the road in, between the streets, close to their markets: it gets its rice
+# and fish from the farm road's.
+{"method": "world.place", "params": {"tile": "granary", "cell": [53, 43]}}
+{"method": "storage.orders", "params": {"cell": [53, 43], "good": "Rice", "order": "get"}}
+{"method": "storage.orders", "params": {"cell": [53, 43], "good": "Fish", "order": "get"}}
+# Large wells for level 4, at the streets' east and west ends.
+{"method": "world.place", "params": {"tile": "large_well", "cell": [57, 42]}}
+{"method": "world.place", "params": {"tile": "large_well", "cell": [35, 49]}}
+{"method": "finance.state"}
+{"method": "time.fast_forward", "params": {"sim_secs": 1080, "resume": true}}
+
+# Placements in the living town wait out a walker in the way (wait_frames).
+# ---- Month 18: the lumberyard's wood and what's left of the bricks pay for fire watches at the
+# streets' west end and by the terrace village, a builders' guild by the lake, a second apothecary,
+# a second communal hall and the temple; the brick maker paused, the yards holding bricks
+# enough, so the clay goes to the pottery kilns ----
+{"method": "world.place", "params": {"tile": "temple", "cell": [49, 29], "variation": "village_guardian", "wait_frames": 300}}
+{"method": "world.place", "params": {"tile": "apothecary", "cell": [37, 40], "wait_frames": 300}}
+{"method": "world.place", "params": {"tile": "fire_watch", "cell": [37, 47], "wait_frames": 300}}
+{"method": "world.place", "params": {"tile": "fire_watch", "cell": [29, 52], "wait_frames": 300}}
+{"method": "world.place", "params": {"tile": "builders_guild", "cell": [41, 61], "wait_frames": 300}}
+{"method": "world.place", "params": {"tile": "apothecary", "cell": [37, 42], "wait_frames": 300}}
+{"method": "world.place", "params": {"tile": "communal_hall", "cell": [34, 35], "wait_frames": 300}}
+{"method": "building.pause", "params": {"cell": [41, 29], "paused": true}}
+{"method": "time.fast_forward", "params": {"sim_secs": 600, "resume": true}}
+
+# ---- Month 28: the festival square by the road in ----
+{"method": "world.place", "params": {"tile": "festival_square", "cell": [53, 29], "wait_frames": 300}}
+# The Mid-autumn lanterns, in month 9, take rice and pottery from the stores. The markets take
+# every pot the kilns make, so they're paused for the two months before (Pause work) and the
+# pottery gathers in the yards; the year's harvest reaches the granaries partway through month 9,
+# so the lanterns are planned then and held at once (the planner's Hold now). Then the markets
+# are resumed.
+{"method": "time.fast_forward", "params": {"sim_secs": 90, "resume": true, "stop_if_paused": true}}
+{"method": "building.pause", "params": {"cell": [41, 55], "paused": true}}
+{"method": "building.pause", "params": {"cell": [35, 42], "paused": true}}
+{"method": "building.pause", "params": {"cell": [57, 35], "paused": true}}
+{"method": "building.pause", "params": {"cell": [45, 49], "paused": true}}
+{"method": "building.pause", "params": {"cell": [45, 42], "paused": true}}
+{"method": "building.pause", "params": {"cell": [45, 35], "paused": true}}
+{"method": "time.fast_forward", "params": {"sim_secs": 180, "resume": true, "stop_if_paused": true}}
+{"method": "assert.eq", "params": {"query": "sim.state", "path": "/date/month", "value": 9}}
+{"method": "faith.plan", "params": {"festival": "mid_autumn_lanterns", "scale": "modest"}}
+{"method": "time.fast_forward", "params": {"sim_secs": 2, "resume": true, "stop_if_paused": true}}
+{"method": "building.pause", "params": {"cell": [41, 55], "paused": false}}
+{"method": "building.pause", "params": {"cell": [35, 42], "paused": false}}
+{"method": "building.pause", "params": {"cell": [57, 35], "paused": false}}
+{"method": "building.pause", "params": {"cell": [45, 49], "paused": false}}
+{"method": "building.pause", "params": {"cell": [45, 42], "paused": false}}
+{"method": "building.pause", "params": {"cell": [45, 35], "paused": false}}
+{"method": "assert.eq", "params": {"query": "faith.state", "path": "/festivals_held", "value": 1}}
+{"method": "time.fast_forward", "params": {"sim_secs": 7200, "resume": true, "stop_if_paused": true}}
+{"method": "assert.eq", "params": {"query": "dialog.current", "path": "/current", "value": "MissionComplete"}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/completed", "value": true}}
+{"method": "assert.eq", "params": {"query": "goals.state", "path": "/goals/2/met", "value": true}}
+# The events told: the spirits, the ramps, the fires, the temple, the festival square (the
+# festival's own comes once its goal is met with the others, as the debrief opens: none then).
+{"method": "assert.eq", "params": {"query": "missions.events", "path": "/events/0/fired", "value": true}}
+{"method": "missions.events"}
+{"method": "goals.state"}
+{"method": "world.stats"}
+{"method": "finance.state"}
+{"method": "ratings.state"}
+{"method": "camera.teleport", "params": {"cell": [47, 40]}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "screenshot", "params": {"path": "out/mission_3/town.png", "include_ui": false}}

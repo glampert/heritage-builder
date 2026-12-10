@@ -300,6 +300,17 @@ impl WorldMapProvider for ConfigWorldMapProvider<'_> {
             if !finished.contains(&index) && !is_current {
                 continue;
             }
+            // A realm city of the file the mission founds (Đê Sơn): the player's from now on, named
+            // and placed by the mission, its trade terms the file's still.
+            if let Some(world_city) = cities.iter_mut().find(|other| other.id == city.id) {
+                world_city.name_key = city.name.clone();
+                world_city.position = city.position;
+                world_city.label = city.label;
+                world_city.player_owned = true;
+                world_city.founded_by_mission = Some(index);
+                world_city.current = is_current;
+                continue;
+            }
             cities.push(MapCity {
                 id: city.id.clone(),
                 name_key: city.name.clone(),

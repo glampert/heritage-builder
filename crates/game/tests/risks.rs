@@ -441,6 +441,7 @@ fn patrol_walker(env: &mut TestEnvironment, home: BuildingKindAndId, origin_kind
         state: UnitTaskPatrolState::default(),
         completion_callback_done: false,
         visited_buildings: None,
+        last_visit_cell: None,
     };
     test_utils::assign_task(env, unit_id, task);
     unit_id

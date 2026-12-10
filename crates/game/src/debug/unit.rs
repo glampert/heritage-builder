@@ -364,6 +364,7 @@ impl Unit {
                         state: UnitTaskPatrolState::default(),
                         completion_callback_done: false,
                         visited_buildings: None,
+                        last_visit_cell: None,
                     });
                     self.assign_task(task_manager, task);
                 }

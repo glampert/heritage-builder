@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 
 use super::{CellParam, ObjectId, archetype_building_kinds, cell_json, refresh_world_stats};
 use crate::{
-    automation::{CommandContext, CommandDef, CommandError, CommandResult, ParamDef, done, parse_params},
+    automation::{CommandContext, CommandDef, CommandError, CommandResult, ParamDef, done, parse_params, pending},
     building::{
         Building,
         BuildingArchetypeKind,
@@ -68,6 +68,13 @@ pub(super) const COMMANDS: &[CommandDef] = &[
                 help: "The tile's variation by name, as the build palette's submenu picks it (a shrine's patron, \
                        e.g. water_lord). Left out: a random one, of those offered in the game's realm for a tile \
                        whose variations the player picks.",
+            },
+            ParamDef {
+                name: "wait_frames",
+                kind: "number",
+                required: false,
+                help: "While a walker stands in the footprint, try again each frame for up to this many frames \
+                       (a scenario placing in a living city). Default 0: a walker in the way is an error.",
             },
         ],
         run: cmd_place,
@@ -348,6 +355,8 @@ fn cmd_place(context: &mut CommandContext, params: Value) -> CommandResult {
         tile: String,
         cell: CellParam,
         variation: Option<String>,
+        #[serde(default)]
+        wait_frames: u32,
     }
 
     let params: Params = parse_params(params)?;
@@ -372,6 +381,34 @@ fn cmd_place(context: &mut CommandContext, params: Value) -> CommandResult {
     context.require_cell_in_map(footprint.start)?;
     context.require_cell_in_map(footprint.end)?;
 
+    match try_place(context, tile_def, cell, variation) {
+        Ok(reply) => done(reply),
+        Err((error, false)) => Err(error),
+        Err((error, true)) => {
+            if params.wait_frames == 0 {
+                return Err(error);
+            }
+            // A walker in the way: it'll move on.
+            let mut frames_left = params.wait_frames;
+            pending(move |context| match try_place(context, tile_def, cell, variation) {
+                Ok(reply) => Some(Ok(reply)),
+                Err((_, true)) if frames_left > 0 => {
+                    frames_left -= 1;
+                    None
+                }
+                Err((error, _)) => Some(Err(error)),
+            })
+        }
+    }
+}
+
+// Places the tile as cmd_place does, its reply; or the error, and whether a walker refused it.
+fn try_place(
+    context: &mut CommandContext,
+    tile_def: &'static TileDef,
+    cell: Cell,
+    variation: Option<usize>,
+) -> Result<Value, (CommandError, bool)> {
     // Placement checks the treasury through the world stats.
     refresh_world_stats(context);
 
@@ -380,8 +417,10 @@ fn cmd_place(context: &mut CommandContext, params: Value) -> CommandResult {
         TilePlacement::place_variation(sim_context, cell, tile_def, variation, true, true, ConstructionMode::Site)
     });
 
-    if let PlaceOrClearResult::Failed { message, .. } = result {
-        return Err(CommandError::failed(message));
+    if let PlaceOrClearResult::Failed { message, reason, .. } = result {
+        let by_walker =
+            reason.and_then(|reason| reason.obstruction()).is_some_and(|obstruction| obstruction.is(TileKind::Unit));
+        return Err((CommandError::failed(message), by_walker));
     }
 
     refresh_world_stats(context);
@@ -391,8 +430,7 @@ fn cmd_place(context: &mut CommandContext, params: Value) -> CommandResult {
         reply["object"] = object;
     }
     reply["gold"] = json!(context.session.world().stats().treasury.gold_units_total);
-
-    done(reply)
+    Ok(reply)
 }
 
 fn cmd_clear(context: &mut CommandContext, params: Value) -> CommandResult {

@@ -50,15 +50,15 @@
 {"method": "world.place", "params": {"tile": "market", "cell": [35, 32]}}
 {"method": "world.place", "params": {"tile": "market", "cell": [47, 32]}}
 {"method": "world.place", "params": {"tile": "market", "cell": [49, 55]}}
-# Lots on both sides of the streets, wells between them.
-{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [47, 36], "to": [48, 50]}}
-{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [44, 36], "to": [45, 53]}}
-{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [41, 36], "to": [42, 53]}}
-{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [38, 36], "to": [39, 53]}}
-{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [35, 36], "to": [36, 53]}}
-{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [32, 36], "to": [33, 53]}}
-{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [29, 36], "to": [30, 53]}}
-{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [26, 36], "to": [27, 53]}}
+# Lots one row deep along each street, the rows behind left for the houses to grow into.
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [47, 36], "to": [47, 50]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [45, 36], "to": [45, 53]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [41, 36], "to": [41, 53]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [39, 36], "to": [39, 53]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [35, 36], "to": [35, 53]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [33, 36], "to": [33, 53]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [29, 36], "to": [29, 53]}}
+{"method": "world.place_area", "params": {"tile": "vacant_lot", "from": [27, 36], "to": [27, 53]}}
 {"method": "world.place", "params": {"tile": "small_well", "cell": [43, 40]}}
 {"method": "world.place", "params": {"tile": "small_well", "cell": [43, 49]}}
 {"method": "world.place", "params": {"tile": "small_well", "cell": [37, 40]}}

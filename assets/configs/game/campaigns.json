@@ -87,22 +87,80 @@
           ]
         },
         {
-          "name": "Master of the Realm",
-          "description": "Amass wealth and population to complete your legacy.",
+          "id": "village_of_spirits",
+          "name": "The Village of Spirits",
+          "description": "I-3: Thần Khê's karst valley, its two villages and their communal hall: wells, shrines and temples, the communal hall, apothecaries, fire watches and builders' guilds, a festival. Fires and collapses on. Lost to debt.",
           "stele_line": "mission.dragon_legacy.3.stele",
           "lead_in": "mission.dragon_legacy.3.lead_in",
           "briefing": "mission.dragon_legacy.3.briefing",
-          "briefing_new": ["mission.dragon_legacy.3.new.1", "mission.dragon_legacy.3.new.2"],
+          "briefing_new": ["mission.dragon_legacy.3.new.1", "mission.dragon_legacy.3.new.2", "mission.dragon_legacy.3.new.3"],
           "briefing_threats": "mission.dragon_legacy.3.threats",
-          "map": { "Map": { "map": "dragon_legacy/placeholder_3" } },
+          "map": { "Map": { "map": "dragon_legacy/village_of_spirits" } },
           "city": { "id": "than_khe", "name": "city.than_khe", "position": [728, 266] },
           "calendar": { "start_year": 6, "start_month": 1 },
+          "finance": { "starting_gold": 1500, "wage": 3 },
+          "risks": { "enabled": true, "disease": false },
+          "failure": { "legitimacy": false },
+          "faith": { "favour": false, "festivals": true },
+          "unlocks": ["large_well", "shrine", "temple", "communal_hall", "apothecary", "fire_watch", "builders_guild", "festival_square", "roof_tile_kiln", "garden"],
           "requirements": {
             "goals": [
-              { "Population": { "min": 100 } },
-              { "Treasury": { "min_gold": 5000 } }
+              { "Population": { "min": 350 } },
+              { "Rating": { "rating": "culture", "min": 25 } },
+              { "FestivalsHeld": { "min": 1 } }
             ]
-          }
+          },
+          "distinctions": [
+            { "id": "no_house_lost", "condition": "NoHouseLost", "stele_line": "distinction.dragon_legacy.3.no_house_lost" },
+            { "id": "culture_40", "condition": { "Goal": { "Rating": { "rating": "culture", "min": 40 } } }, "stele_line": "distinction.dragon_legacy.3.culture_40" }
+          ],
+          "events": [
+            { "id": "spirits", "when": "start", "message": "mission_event.dragon_legacy.3.spirits", "target": { "building": "communal_hall" },
+              "popup": { "title": "mission_event.dragon_legacy.3.spirits.title", "text": "mission_event.dragon_legacy.3.spirits.text" } },
+            { "id": "ramps", "when": { "month": 2 }, "message": "mission_event.dragon_legacy.3.ramps", "target": { "cell": [32, 53] } },
+            { "id": "fires", "when": { "population": 80 }, "message": "mission_event.dragon_legacy.3.fires" },
+            { "id": "temple", "when": { "built": "temple" }, "message": "mission_event.dragon_legacy.3.temple", "target": { "building": "temple" } },
+            { "id": "festival", "when": { "built": "festival_square" }, "message": "mission_event.dragon_legacy.3.festival", "target": { "page": "heritage" } },
+            { "id": "festival_held", "when": { "goal_met": 2 }, "message": "mission_event.dragon_legacy.3.festival_held" }
+          ]
+        },
+        {
+          "id": "cinnabar_river",
+          "name": "Taming the Cinnabar River",
+          "description": "I-4: the delta at Đê Son and the Sông Son's yearly flood: dykes, sluice gates, canals, bridges, hospitals and livestock farms. Disease, favour and floods on. Lost to debt.",
+          "stele_line": "mission.dragon_legacy.4.stele",
+          "lead_in": "mission.dragon_legacy.4.lead_in",
+          "briefing": "mission.dragon_legacy.4.briefing",
+          "briefing_new": ["mission.dragon_legacy.4.new.1", "mission.dragon_legacy.4.new.2", "mission.dragon_legacy.4.new.3"],
+          "briefing_threats": "mission.dragon_legacy.4.threats",
+          "map": { "Map": { "map": "dragon_legacy/cinnabar_river" } },
+          "city": { "id": "de_son", "name": "city.de_son", "position": [776, 192], "label": "right" },
+          "calendar": { "start_year": 9, "start_month": 1 },
+          "finance": { "starting_gold": 1500 },
+          "risks": { "enabled": true },
+          "failure": { "legitimacy": false },
+          "floods": { "enabled": true, "river": "river.cinnabar", "sources": [[52, 55]] },
+          "unlocks": ["dyke", "sluice_gate", "canal", "bridge", "hospital", "livestock_farm"],
+          "requirements": {
+            "goals": [
+              { "FloodsSurvived": { "min": 3 } },
+              { "Population": { "min": 200 } },
+              { "Rating": { "rating": "prosperity", "min": 30 } }
+            ]
+          },
+          "distinctions": [
+            { "id": "never_breached", "condition": "NeverBreached", "stele_line": "distinction.dragon_legacy.4.never_breached" },
+            { "id": "ten_houses_at_5", "condition": { "Goal": { "HousesAtLevel": { "level": 5, "count": 10 } } }, "stele_line": "distinction.dragon_legacy.4.ten_houses_at_5" }
+          ],
+          "events": [
+            { "id": "flood", "when": "start", "message": "mission_event.dragon_legacy.4.flood", "target": { "cell": [52, 30] },
+              "popup": { "title": "mission_event.dragon_legacy.4.flood.title", "text": "mission_event.dragon_legacy.4.flood.text" } },
+            { "id": "dykes", "when": { "month": 3 }, "message": "mission_event.dragon_legacy.4.dykes" },
+            { "id": "dyke_built", "when": { "built": "dyke" }, "message": "mission_event.dragon_legacy.4.dyke_built" },
+            { "id": "sluice", "when": { "built": "sluice_gate" }, "message": "mission_event.dragon_legacy.4.sluice", "target": { "building": "sluice_gate" } },
+            { "id": "bridge", "when": { "population": 200 }, "message": "mission_event.dragon_legacy.4.bridge" },
+            { "id": "sickness", "when": { "population": 400 }, "message": "mission_event.dragon_legacy.4.sickness" }
+          ]
         }
       ]
     },

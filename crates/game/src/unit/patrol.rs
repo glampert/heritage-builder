@@ -147,6 +147,7 @@ impl Patrol {
                 state: UnitTaskPatrolState::default(),
                 completion_callback_done: false,
                 visited_buildings: None,
+                last_visit_cell: None,
             },
         );
     }

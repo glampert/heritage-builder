@@ -1013,6 +1013,13 @@ pub trait PathFilter {
         // no shuffling.
     }
 
+    // Whether Search::find_waypoints offers the dead ends in reach first (shuffled), before the
+    // most distant nodes: the patrols that keep risks down walk the side roads too.
+    #[inline]
+    fn prefers_dead_ends(&self) -> bool {
+        false
+    }
+
     // true  = If accept() rejects all paths Search still tries to return a fallback.
     // false = If accept() rejects all paths Search returns PathNotFound.
     const TAKE_FALLBACK_PATH: bool = false;
@@ -1318,8 +1325,22 @@ impl Search {
             return SearchResult::PathNotFound;
         }
 
-        // Put most distant nodes first.
-        self.possible_waypoints.sort_by_key(|node| Reverse(start.manhattan_distance(*node)));
+        if path_filter.prefers_dead_ends() {
+            // Dead ends first (a node with one way on: the end of a side road), in shuffled order,
+            // then the other nodes, the most distant first: a patrol that only ever walks to its
+            // range's rim never goes down the side roads near home (docs/plans/missions-1-5.md,
+            // Phase 4), and one that takes the farthest dead end first cycles among the far ones.
+            let (mut dead_ends, mut others): (Vec<Node>, Vec<Node>) = std::mem::take(&mut self.possible_waypoints)
+                .into_iter()
+                .partition(|node| graph.neighbors_with(*node, traversable_node_kinds, connectivity).len() <= 1);
+            path_filter.shuffle(&mut dead_ends);
+            others.sort_by_key(|node| Reverse(start.manhattan_distance(*node)));
+            dead_ends.append(&mut others);
+            self.possible_waypoints = dead_ends;
+        } else {
+            // Put most distant nodes first.
+            self.possible_waypoints.sort_by_key(|node| Reverse(start.manhattan_distance(*node)));
+        }
 
         // NOTE: Can't use `try_accept_candidate` here because iterating
         // `self.possible_waypoints` would conflict with the `&mut self`

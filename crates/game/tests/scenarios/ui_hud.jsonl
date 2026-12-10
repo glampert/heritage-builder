@@ -12,6 +12,9 @@
 {"method": "session.start_mission", "params": {"campaign": "dragon_legacy", "mission": 2}}
 {"method": "wait.frames", "params": {"frames": 5}}
 {"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
+# The mission's first event opens its popup once the briefing closes: Ok.
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "EventPopup", "timeout_frames": 120}}
+{"method": "ui.click", "params": {"path": "EventPopup/Ok"}}
 {"method": "input.move", "params": {"park": true}}
 {"method": "wait.frames", "params": {"frames": 3}}
 {"method": "assert.eq", "params": {"query": "dialog.current", "path": "", "value": {"current": null}}}
@@ -45,23 +48,30 @@
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Goals/"}, "path": "/widgets", "value": []}}
 {"method": "ui.click", "params": {"path": "TopBar/Goals"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Goals/goals", "kind": "canvas"}, "path": "/widgets/0/value/0/goal", "value": "Population"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Goals/goals", "kind": "canvas"}, "path": "/widgets/0/value/1/goal", "value": "Treasury"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Goals/goals", "kind": "canvas"}, "path": "/widgets/0/value/1/goal", "value": "Culture"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TopBar/Goals", "kind": "icon_button"}, "path": "/widgets/0/value/selected", "value": true}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
 {"method": "input.move", "params": {"park": true}}
 {"method": "wait.frames", "params": {"frames": 2}}
 {"method": "screenshot", "params": {"path": "out/ui_hud/dailong.png"}}
-# Its rows follow the city: the treasury goal is met once the treasury reaches its target, and the
+# Its rows follow the city: the Culture goal (the villages' shrines and hall meet it at the start)
+# is unmet below its target and met above it (set here until the next month's reading), and the
 # button's badge counts it.
+{"method": "ratings.set", "params": {"rating": "culture", "value": 10}}
+{"method": "sim.resume"}
+{"method": "time.fast_forward", "params": {"sim_secs": 1}}
+{"method": "sim.pause"}
+{"method": "wait.frames", "params": {"frames": 2}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Goals/goals", "kind": "canvas"}, "path": "/widgets/0/value/1/met", "value": false}}
-{"method": "finance.set", "params": {"balance": 1000000}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TopBar/Goals", "kind": "icon_button"}, "path": "/widgets/0/value/badge", "value": "0/3"}}
+{"method": "ratings.set", "params": {"rating": "culture", "value": 30}}
 {"method": "sim.resume"}
 {"method": "time.fast_forward", "params": {"sim_secs": 2}}
 {"method": "sim.pause"}
 {"method": "wait.frames", "params": {"frames": 2}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Goals/goals", "kind": "canvas"}, "path": "/widgets/0/value/1/met", "value": true}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Goals/goals", "kind": "canvas"}, "path": "/widgets/0/value/0/met", "value": false}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TopBar/Goals", "kind": "icon_button"}, "path": "/widgets/0/value/badge", "value": "1/2"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TopBar/Goals", "kind": "icon_button"}, "path": "/widgets/0/value/badge", "value": "1/3"}}
 
 # Each realm's look: the HUD is built again, the goals panel kept open.
 {"method": "ui.realm", "params": {"realm": "kambara"}}
@@ -110,7 +120,9 @@
 
 # ---- The build palette ----
 # A sector opens its buildings as a grid; a building the city can't pay for stays in it, disabled,
-# its tooltip saying why; one it can pay for picks its tool and closes the grid.
+# its tooltip saying why; one it can pay for picks its tool and closes the grid. The village's
+# storage yard, with the mission's wood and bricks, is cleared first, so the stores are empty.
+{"method": "world.clear", "params": {"cell": [53, 50]}}
 {"method": "finance.set", "params": {"balance": 400}}
 {"method": "ui.click", "params": {"path": "TilePaletteMenu/services"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "TilePaletteMenu/services", "kind": "icon_button"}, "path": "/widgets/0/value/selected", "value": true}}
@@ -146,8 +158,10 @@
 {"method": "wait.frames", "params": {"frames": 3}}
 
 # ---- The message log ----
-# Each game's log starts empty; the three latest show at the bottom, newest first.
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MessageLog/"}, "path": "/widgets", "value": []}}
+# The mission's first event is the log's only line so far; the three latest show at the bottom,
+# newest first.
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MessageLog/line_1", "kind": "message"}, "path": "/widgets/0/value/kind", "value": "advice"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MessageLog/line_2"}, "path": "/widgets", "value": []}}
 {"method": "finance.set", "params": {"balance": 400}}
 {"method": "world.place", "params": {"tile": "small_well", "cell": [30, 30]}}
 {"method": "sim.resume"}

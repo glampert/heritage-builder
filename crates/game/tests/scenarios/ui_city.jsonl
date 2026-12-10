@@ -41,8 +41,8 @@
 # The figures are the world's: its stats and the treasury. The 3 workers go by the labour
 # priorities: food first, the granary's and the market's 1 each, then the granary's second, so the
 # storage yard and the tax office have none (docs/plans/messages.md, Phase 2).
-{"method": "assert.eq", "params": {"query": "world.stats", "path": "/population/total", "value": 4}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Overview/cards", "kind": "canvas"}, "path": "/widgets/0/value/population", "value": 4}}
+{"method": "assert.eq", "params": {"query": "world.stats", "path": "/population/total", "value": 3}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Overview/cards", "kind": "canvas"}, "path": "/widgets/0/value/population", "value": 3}}
 {"method": "assert.eq", "params": {"query": "world.stats", "path": "/population/unemployed", "value": 0}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Overview/cards", "kind": "canvas"}, "path": "/widgets/0/value/unemployed", "value": 0}}
 {"method": "assert.eq", "params": {"query": "sim.state", "path": "/gold", "value": 934}}
@@ -60,7 +60,7 @@
 {"method": "assert.eq", "params": {"query": "world.stats", "path": "/population/employed", "value": 3}}
 {"method": "assert.eq", "params": {"query": "labour.state", "path": "/sectors/0/employed", "value": 3}}
 {"method": "assert.eq", "params": {"query": "labour.state", "path": "/jobs_not_filled", "value": 12}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Population/housing", "kind": "canvas"}, "path": "/widgets/0/value/1", "value": {"level": 2, "house": "Cottage", "houses": 2, "residents": 4, "next_level_needs": "Rice, meat/fish, pottery"}}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Population/housing", "kind": "canvas"}, "path": "/widgets/0/value/1", "value": {"level": 2, "house": "Cottage", "houses": 2, "residents": 3, "next_level_needs": "Rice, meat/fish, pottery"}}}
 {"method": "ui.set", "params": {"path": "CityManagement/tab_bar", "value": "Goods"}}
 {"method": "wait.frames", "params": {"frames": 2}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}

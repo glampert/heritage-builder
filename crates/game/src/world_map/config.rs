@@ -511,9 +511,15 @@ impl WorldMapDef {
         for campaign in campaigns {
             for (index, mission) in campaign.missions.iter().enumerate() {
                 if let Some(city) = &mission.city {
-                    if self.city(&city.id).is_some() {
+                    // A mission may found a realm city of its campaign's realm the file already shows
+                    // (Đê Sơn, Campaign I's mission 4, a trade partner before it): the world city
+                    // stands until then, the mission's city after. Not a city the player has from the
+                    // start, nor another realm's or power's.
+                    if let Some(world_city) = self.city(&city.id)
+                        && (world_city.player || world_city.owner != campaign.realm.to_string())
+                    {
                         errors.push(format!(
-                            "Campaign '{}', mission {index}: its city '{}' has a world city's id.",
+                            "Campaign '{}', mission {index}: its city '{}' has the id of a world city that isn't one of its realm's to found.",
                             campaign.id, city.id
                         ));
                     }

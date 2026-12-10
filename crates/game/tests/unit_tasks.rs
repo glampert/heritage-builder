@@ -1270,6 +1270,7 @@ fn spawn_patrol_from_building(
         state: UnitTaskPatrolState::default(),
         completion_callback_done: false,
         visited_buildings: Some(Vec::new()),
+        last_visit_cell: None,
     };
     assign_task(env, unit_id, task);
 

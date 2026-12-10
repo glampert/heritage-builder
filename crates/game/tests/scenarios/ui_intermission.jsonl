@@ -4,16 +4,17 @@
 # them, end to end: Home's Campaign starts Campaign I's first mission, whose briefing opens as its
 # map loads, the simulation paused (its kicker, name, city and year, image, what's new, threats,
 # lead-in, text, goals), ui.layout_issues at 100%, 200% and 75% UI scale in each realm, and Begin,
-# which unpauses it. Its island already holds the twenty residents its goal asks for, so it's
-# finished at once: the debrief's stele (its title, the line just carved, the rows to come),
-# "MISSION 1 COMPLETE", the mission's name, its city and year, the goals table (target, achieved and
-# a mark per goal), the stats, the note that its city joins the world map, the layout in each realm
-# and scale, Keep playing (the game goes on, the mission stays finished; the Game menu's Mission
-# briefing opens the briefing again), then Continue to the world map, whose box offers the next
-# mission without a choice ("Begin the mission", which asks in a popup) and starts it, with its
-# briefing. Mission 2's town meets its goals too: its debrief, the map, mission 3's briefing. Its
-# goals met with world edits and finance.set, its Continue goes to the campaign-complete screen: the
-# stele carved in full, the closing line, the missions, the note that Campaign II comes next (coming
+# which unpauses it, its first event's popup opening then (Ok). campaign.complete finishes it as
+# its goals would: the debrief's stele (its title, the line just carved with its distinctions'
+# lines, the rows to come), "MISSION 1 COMPLETE", the mission's name, its city and year, the goals
+# table (target, achieved and a mark per goal), the stats, the note that its city joins the world
+# map, the layout in each realm and scale, Keep playing (the game goes on, the mission stays
+# finished; the Game menu's Mission briefing opens the briefing again), then Continue to the world
+# map, whose box offers the next mission without a choice ("Begin the mission", which asks in a
+# popup) and starts it, with its briefing. Missions 2 and 3 the same way (campaign.complete, the
+# debrief, the map), and mission 4, Campaign I's last for now: its Continue goes to the
+# campaign-complete screen: the stele carved in full, the closing line, the missions, the
+# distinctions, the note that Campaign II comes next (coming
 # soon), the layout in each realm and scale, and Return to the menu, which shows Kambara's look, the profile
 # having reached Campaign II. A hidden test campaign's mission (test_choices) is finished by
 # settling a resident: its Continue opens the map's A/B choice, whose site B starts the campaign's
@@ -38,7 +39,7 @@
 
 # ---- Campaign I, mission 1: Home's Campaign starts it; its briefing opens as its map loads (after I-A), the
 # simulation paused ----
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Home/Campaign", "kind": "menu_entry"}, "path": "/widgets/0/value/subline", "value": "Campaign I · mission 1 of 3"}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Home/Campaign", "kind": "menu_entry"}, "path": "/widgets/0/value/subline", "value": "Campaign I · mission 1 of 4"}}
 {"method": "ui.click", "params": {"path": "Home/Campaign"}}
 # Its story sequence (I-A) plays first: skipped here (ui_story.jsonl steps through it).
 {"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "StoryComic", "timeout_frames": 300}}
@@ -116,15 +117,15 @@
 {"method": "wait.frames", "params": {"frames": 3}}
 # The stele: the campaign's title, mission 1's line freshly carved, its two distinctions' lines
 # (finished by command, early, it earned both), a row for each mission to come.
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/stele", "kind": "canvas"}, "path": "/widgets/0/value", "value": {"title": "The Deeds of the Governor of the South", "lines": ["In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "The granary at Phù Sa was never empty.", "Within two years, Phù Sa's lanes were full."], "newest": "In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "rows_to_come": 2}}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/stele", "kind": "canvas"}, "path": "/widgets/0/value", "value": {"title": "The Deeds of the Governor of the South", "lines": ["In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "The granary at Phù Sa was never empty.", "Within two years, Phù Sa's lanes were full."], "newest": "In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "rows_to_come": 3}}}
 # intermission.state reads the same stele from the profile: by default the mission being played's
-# campaign, mission 1's line carved and freshly marked, two rows to come; newest by index; full,
+# campaign, mission 1's line carved and freshly marked, three rows to come; newest by index; full,
 # every step carved at its first mission, the last line freshly marked.
 {"method": "assert.eq", "params": {"query": "intermission.state", "path": "/campaign", "value": "dragon_legacy"}}
 {"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy"}, "path": "/stele/lines/0", "value": {"mission": 0, "number": 1, "distinction": null, "monument": null, "key": "mission.dragon_legacy.1.stele", "text": "In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "newest": true}}}
-{"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy", "newest": 0}, "path": "/stele/rows_to_come", "value": 2}}
+{"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy", "newest": 0}, "path": "/stele/rows_to_come", "value": 3}}
 {"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy", "full": true}, "path": "/stele/rows_to_come", "value": 0}}
-{"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy", "full": true}, "path": "/stele/lines/2/newest", "value": true}}
+{"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy", "full": true}, "path": "/stele/lines/3/newest", "value": true}}
 {"method": "assert.eq", "params": {"query": "intermission.state", "args": {"campaign": "dragon_legacy", "full": true}, "path": "/stele/lines/0/newest", "value": false}}
 # The panel: the heading, the goals (a hundred and fifty residents and ten houses at level 2, not
 # met: it was finished by command), the stats and the note.
@@ -252,43 +253,55 @@
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/name"}, "path": "/widgets/0/value", "value": "Fish and Clay"}}
 # Finished by command, its debrief says what it met: nothing yet (its village has twelve people).
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/goals", "kind": "table"}, "path": "/widgets/0/value/status", "value": ["pending", "pending", "pending"]}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/stele", "kind": "canvas"}, "path": "/widgets/0/value/rows_to_come", "value": 1}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/stele", "kind": "canvas"}, "path": "/widgets/0/value/rows_to_come", "value": 2}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
 {"method": "screenshot", "params": {"path": "out/ui_intermission/debrief_mission_2.png"}}
 {"method": "ui.click", "params": {"path": "MissionComplete/panel/Continue to the world map"}}
 {"method": "input.move", "params": {"park": true}}
 {"method": "wait.frames", "params": {"frames": 3}}
 {"method": "assert.eq", "params": {"query": "dialog.current", "path": "/current", "value": "WorldMap"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "WorldMap/choice", "kind": "choice_box"}, "path": "/widgets/0/value", "value": {"title": "Next: Master of the Realm", "subtitle": "Begin the mission", "mission": 2, "open": true}}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "WorldMap/choice", "kind": "choice_box"}, "path": "/widgets/0/value", "value": {"title": "Next: The Village of Spirits", "subtitle": "Begin the mission", "mission": 2, "open": true}}}
 {"method": "ui.click", "params": {"path": "WorldMap/choice/Begin the mission"}}
 {"method": "ui.click", "params": {"path": "Begin Mission Popup/Begin the mission"}}
 {"method": "wait.until", "params": {"query": "session.state", "path": "/campaign/mission_index", "op": "eq", "value": 2, "timeout_frames": 600}}
 
-# ---- Campaign I's last mission, with its briefing: its goals met, Continue goes to the
-# campaign-complete screen and the profile reaches Campaign II ----
+# ---- Mission 3: its briefing, Begin and its first event's popup, then campaign.complete; on to
+# mission 4 from the world map ----
 {"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionBriefing", "timeout_frames": 300}}
 {"method": "assert.eq", "params": {"query": "session.state", "path": "/campaign/mission_index", "value": 2}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/kicker"}, "path": "/widgets/0/value", "value": "CAMPAIGN I · MISSION 3"}}
+{"method": "input.move", "params": {"park": true}}
 {"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
-# Its goals: a hundred residents (its town has 44: three large houses take 75 more) and 5,000 gold.
-{"method": "cheats.set", "params": {"name": "instant_construction", "value": true}}
-{"method": "cheats.set", "params": {"name": "ignore_tile_cost", "value": true}}
-# The houses aren't among the tiles the campaign offers by then: unlock_all lifts that.
-{"method": "cheats.set", "params": {"name": "unlock_all", "value": true}}
-{"method": "world.place", "params": {"tile": "house4", "cell": [20, 20]}}
-{"method": "world.place", "params": {"tile": "house4", "cell": [20, 30]}}
-{"method": "world.place", "params": {"tile": "house4", "cell": [20, 40]}}
-{"method": "time.fast_forward", "params": {"sim_secs": 1}}
-{"method": "world.add_population", "params": {"cell": [20, 20], "count": 25}}
-{"method": "world.add_population", "params": {"cell": [20, 30], "count": 25}}
-{"method": "world.add_population", "params": {"cell": [20, 40], "count": 25}}
-{"method": "finance.set", "params": {"balance": 6000}}
-{"method": "time.fast_forward", "params": {"sim_secs": 1}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "EventPopup", "timeout_frames": 120}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "EventPopup/title"}, "path": "/widgets/0/value", "value": "The valley of spirits"}}
+{"method": "ui.click", "params": {"path": "EventPopup/Ok"}}
+{"method": "campaign.complete"}
 {"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionComplete", "timeout_frames": 300}}
 {"method": "input.move", "params": {"park": true}}
 {"method": "wait.frames", "params": {"frames": 3}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/kicker"}, "path": "/widgets/0/value", "value": "MISSION 3 COMPLETE"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/goals", "kind": "table"}, "path": "/widgets/0/value/status", "value": ["done", "done"]}}
+{"method": "ui.click", "params": {"path": "MissionComplete/panel/Continue to the world map"}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "wait.frames", "params": {"frames": 3}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "WorldMap/choice", "kind": "choice_box"}, "path": "/widgets/0/value", "value": {"title": "Next: Taming the Cinnabar River", "subtitle": "Begin the mission", "mission": 3, "open": true}}}
+{"method": "ui.click", "params": {"path": "WorldMap/choice/Begin the mission"}}
+{"method": "ui.click", "params": {"path": "Begin Mission Popup/Begin the mission"}}
+{"method": "wait.until", "params": {"query": "session.state", "path": "/campaign/mission_index", "op": "eq", "value": 3, "timeout_frames": 600}}
+
+# ---- Campaign I's last mission for now, with its briefing: finished, Continue goes to the
+# campaign-complete screen and the profile reaches Campaign II ----
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionBriefing", "timeout_frames": 300}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionBriefing/kicker"}, "path": "/widgets/0/value", "value": "CAMPAIGN I · MISSION 4"}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "ui.click", "params": {"path": "MissionBriefing/Begin"}}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "EventPopup", "timeout_frames": 120}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "EventPopup/title"}, "path": "/widgets/0/value", "value": "The red river"}}
+{"method": "ui.click", "params": {"path": "EventPopup/Ok"}}
+{"method": "campaign.complete"}
+{"method": "wait.until", "params": {"query": "dialog.current", "path": "/current", "op": "eq", "value": "MissionComplete", "timeout_frames": 300}}
+{"method": "input.move", "params": {"park": true}}
+{"method": "wait.frames", "params": {"frames": 3}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "MissionComplete/panel/kicker"}, "path": "/widgets/0/value", "value": "MISSION 4 COMPLETE"}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
 {"method": "assert.eq", "params": {"query": "profile.state", "path": "/profile/campaigns/0/reached", "value": true}}
 {"method": "ui.click", "params": {"path": "MissionComplete/panel/Continue"}}
@@ -297,18 +310,19 @@
 {"method": "assert.eq", "params": {"query": "profile.state", "path": "/profile/campaigns/2/id", "value": "temple_mountain"}}
 {"method": "assert.eq", "params": {"query": "profile.state", "path": "/profile/campaigns/2/reached", "value": true}}
 
-# ---- The campaign-complete screen: the stele carved in full (the missions' lines and the three
-# distinctions earned: both of mission 1's, mission 2's never in debt), the closing line, the
-# missions, the stats and the note that Campaign II is open ----
+# ---- The campaign-complete screen: the stele carved in full (the missions' lines and the five
+# distinctions earned: both of mission 1's, mission 2's never in debt, mission 3's no house lost,
+# mission 4's never breached), the closing line, the missions, the stats and the note that
+# Campaign II is open ----
 {"method": "input.move", "params": {"park": true}}
 {"method": "wait.frames", "params": {"frames": 3}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/stele", "kind": "canvas"}, "path": "/widgets/0/value", "value": {"title": "The Deeds of the Governor of the South", "lines": ["In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "The granary at Phù Sa was never empty.", "Within two years, Phù Sa's lanes were full.", "He drew fish from the sea and clay from the shore at Bến Gốm.", "Bến Gốm's treasury never owed a coin.", "In the valley of spirits, the villages of Thần Khê came to his shrines."], "newest": "In the valley of spirits, the villages of Thần Khê came to his shrines.", "rows_to_come": 0}}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/stele", "kind": "canvas"}, "path": "/widgets/0/value", "value": {"title": "The Deeds of the Governor of the South", "lines": ["In the first year, Khai Sơn raised Phù Sa from the empty flood plain.", "The granary at Phù Sa was never empty.", "Within two years, Phù Sa's lanes were full.", "He drew fish from the sea and clay from the shore at Bến Gốm.", "Bến Gốm's treasury never owed a coin.", "In the valley of spirits, the villages of Thần Khê came to his shrines.", "No house of Thần Khê burned or fell.", "At Đê Son he bound the Sông Son with dykes, and its flood fed the fields.", "Not one of Đê Son's dykes gave way."], "newest": "At Đê Son he bound the Sông Son with dykes, and its flood fed the fields.", "rows_to_come": 0}}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/kicker"}, "path": "/widgets/0/value", "value": "CAMPAIGN I COMPLETE"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/name"}, "path": "/widgets/0/value", "value": "The Dragon Legacy"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/closing"}, "path": "/widgets/0/value", "value": "“The dragon rose from the river, and the river remembered.”"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/missions", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["1", "The River's Gift"], ["2", "Fish and Clay"], ["3", "Master of the Realm"]]}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/stats", "kind": "key_values"}, "path": "/widgets/0/value/0", "value": ["Missions", "3 of 3"]}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/stats", "kind": "key_values"}, "path": "/widgets/0/value/1", "value": ["Distinctions", "3 of 4"]}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/missions", "kind": "table"}, "path": "/widgets/0/value/rows", "value": [["1", "The River's Gift"], ["2", "Fish and Clay"], ["3", "The Village of Spirits"], ["4", "Taming the Cinnabar River"]]}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/stats", "kind": "key_values"}, "path": "/widgets/0/value/0", "value": ["Missions", "4 of 4"]}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/stats", "kind": "key_values"}, "path": "/widgets/0/value/1", "value": ["Distinctions", "5 of 8"]}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/stats", "kind": "key_values"}, "path": "/widgets/0/value/2/0", "value": "Last city"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/note/next"}, "path": "/widgets/0/value", "value": "Campaign II comes next: The Temple Mountain, in Kambara. Coming soon."}}
 {"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "CampaignComplete/panel/Return to the menu"}, "path": "/widgets/0"}}
