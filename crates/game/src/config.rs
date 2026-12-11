@@ -254,7 +254,7 @@ impl Default for SimConfigs {
             defence: DefenceRules::default(),
             monuments: MonumentRules::default(),
             // Workers/Population:
-            workers_search_radius: 20,
+            workers_search_radius: 40,
             storage_errand_secs: 10.0,
             storage_reach: 40,
             // Game Systems:

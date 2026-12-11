@@ -201,16 +201,22 @@ fn test_priority_order() {
 
 fn test_higher_priority_fills_first() {
     let mut env = city(30);
-    // 4 workers; a farmstead (food, 2 to 6) and a pottery kiln (industry, 2 to 4).
-    let houses = [house(&mut env, 8), house(&mut env, 9)];
+    // 2 workers; a farmstead (food, 2 to 6) and a pottery kiln (industry, 2 to 4).
+    let first = house(&mut env, 8);
     let farmstead = workplace(&mut env, 4, "farmstead");
     let kiln = workplace(&mut env, 12, "pottery_kiln");
     allocate(&mut env);
 
-    // Food is first: it takes all 4.
-    assert_eq!(employees(&env, farmstead), 4);
+    // One minimum to give: food is first.
+    assert_eq!(employees(&env, farmstead), 2);
     assert_eq!(employees(&env, kiln), 0);
-    assert_eq!(employed(&env, houses[0]) + employed(&env, houses[1]), 4);
+
+    // 6 workers: each its minimum, then the rest to food.
+    let more = [house(&mut env, 9), house(&mut env, 10)];
+    allocate(&mut env);
+    assert_eq!(employees(&env, farmstead), 4);
+    assert_eq!(employees(&env, kiln), 2);
+    assert_eq!(employed(&env, first) + employed(&env, more[0]) + employed(&env, more[1]), 6);
     done(env);
 }
 
@@ -218,16 +224,18 @@ fn test_raising_a_sector_moves_the_workers() {
     let mut env = city(30);
     house(&mut env, 8);
     house(&mut env, 9);
+    house(&mut env, 10);
     let farmstead = workplace(&mut env, 4, "farmstead");
     let kiln = workplace(&mut env, 12, "pottery_kiln");
     allocate(&mut env);
     assert_eq!(employees(&env, farmstead), 4);
+    assert_eq!(employees(&env, kiln), 2);
 
-    // Industry over food: the kiln is filled first, up to its 4.
+    // Industry over food: past the minimums, the kiln is filled first, up to its 4.
     assert!(set_priority(&mut env, LabourSector::Industry, 1));
     assert_eq!(env.sim.labour().priority(LabourSector::FoodAndFarming), 2);
     assert_eq!(employees(&env, kiln), 4);
-    assert_eq!(employees(&env, farmstead), 0);
+    assert_eq!(employees(&env, farmstead), 2);
     done(env);
 }
 
@@ -349,18 +357,17 @@ fn test_allocation_is_stable() {
 fn test_pause_and_resume() {
     let mut env = city(30);
     house(&mut env, 8);
-    house(&mut env, 9);
     let kiln = workplace(&mut env, 2, "pottery_kiln");
     let theater = workplace(&mut env, 12, "theater");
     allocate(&mut env);
-    assert_eq!(employees(&env, kiln), 4, "industry before culture");
+    assert_eq!(employees(&env, kiln), 2, "industry before culture");
     assert_eq!(employees(&env, theater), 0);
 
     // Paused, its workers go to the theatre.
     assert_eq!(set_paused(&mut env, kiln, true), Some(true));
     assert!(test_utils::find_building(&env, kiln).is_paused());
     assert_eq!(employees(&env, kiln), 0);
-    assert_eq!(employees(&env, theater), 4);
+    assert_eq!(employees(&env, theater), 2);
     // A pass keeps it without workers.
     allocate(&mut env);
     assert_eq!(employees(&env, kiln), 0);
@@ -370,7 +377,7 @@ fn test_pause_and_resume() {
 
     // Resumed, it's filled first again.
     assert_eq!(set_paused(&mut env, kiln, false), Some(false));
-    assert_eq!(employees(&env, kiln), 4);
+    assert_eq!(employees(&env, kiln), 2);
     assert_eq!(employees(&env, theater), 0);
 
     // A house can't be paused.
@@ -444,9 +451,9 @@ fn test_report() {
     assert_eq!(report.employed, 6);
     assert_eq!(report.looking_for_work, 0);
     let food = report.sector(LabourSector::FoodAndFarming).unwrap();
-    assert_eq!((food.priority, food.needed, food.employed, food.short), (1, 6, 6, 0));
+    assert_eq!((food.priority, food.needed, food.employed, food.short), (1, 6, 4, 2));
     let industry = report.sector(LabourSector::Industry).unwrap();
-    assert_eq!((industry.priority, industry.needed, industry.employed, industry.short), (2, 4, 0, 4));
+    assert_eq!((industry.priority, industry.needed, industry.employed, industry.short), (2, 4, 2, 2));
     // The paused theatre's jobs aren't open.
     let culture = report.sector(LabourSector::CultureAndReligion).unwrap();
     assert_eq!((culture.needed, culture.employed, culture.paused), (0, 0, 1));

@@ -5,10 +5,11 @@
 //   1. the supply: each finished house's workers, employed or not;
 //   2. the demand: each employer that can work (finished, not paused, not burning, linked to a
 //      road), by sector;
-//   3. sector by sector in priority order, each building first gets its minimum (so as many as
-//      possible run: one that can't reach it gets none), then the rest up to its maximum, from the
-//      houses within `workers_search_radius` along the roads, nearest first; within a sector in
-//      pool order, so the same city gives the same allocation;
+//   3. every building first gets its minimum, sector by sector in priority order (so as many as
+//      possible run, and a sector further down isn't left with no one while those above it fill
+//      up: one that can't reach its minimum gets none), then, again in priority order, the rest up
+//      to its maximum; from the houses within `workers_search_radius` along the roads, nearest
+//      first; within a sector in pool order, so the same city gives the same allocation;
 //   4. the result replaces the employers' households and the houses' employers. It's worked out
 //      afresh each time, so workers stay put while nothing changes.
 // The `freeze_labour` cheat (the test harness's) stops it: workers stay where they are.
@@ -175,19 +176,22 @@ pub fn allocate(context: &SimContextMut) {
         true
     });
 
-    // Sector by sector: minimums first, then the rest.
+    // Every building's minimum first, sector by sector in priority order; then the rest, in the
+    // same order.
     let mut left = supply.clone();
-    for sector in context.labour().order().to_vec() {
-        let jobs = &mut sectors[sector as usize];
-        if left.values().all(|count| *count == 0) {
-            break;
-        }
-        for job in jobs.iter_mut() {
+    let order = context.labour().order().to_vec();
+    for &sector in &order {
+        for job in sectors[sector as usize].iter_mut() {
             if job.min > 0 && job.available(context, &supply, &left) >= job.min {
                 job.take(context, &supply, &mut left, job.min);
             }
         }
-        for job in jobs.iter_mut() {
+    }
+    for &sector in &order {
+        if left.values().all(|count| *count == 0) {
+            break;
+        }
+        for job in sectors[sector as usize].iter_mut() {
             if job.count >= job.min && job.count < job.max {
                 job.take(context, &supply, &mut left, job.max - job.count);
             }

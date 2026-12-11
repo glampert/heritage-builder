@@ -94,6 +94,8 @@
 {"method": "time.fast_forward", "params": {"sim_secs": 470, "resume": true}}
 {"method": "assert.eq", "params": {"query": "requests.state", "path": "/requests/0/id", "value": "court_wood"}}
 {"method": "requests.send", "params": {"id": "court_wood"}}
+# The hospital waits for the brick maker's 6 bricks if the yard is still short of them.
+{"method": "wait.until", "params": {"query": "world.stats", "path": "/city_stock/Bricks", "op": "ge", "value": 6, "timeout_frames": 36000}}
 {"method": "world.place", "params": {"tile": "hospital", "cell": [81, 49], "wait_frames": 120}}
 {"method": "trade.open", "params": {"partner": "de_son"}}
 {"method": "trade.set", "params": {"partner": "de_son", "good": "Wood", "export": 40}}

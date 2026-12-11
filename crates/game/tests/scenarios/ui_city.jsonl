@@ -39,15 +39,15 @@
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
 {"method": "screenshot", "params": {"path": "out/ui_city/dailong-overview.png"}}
 # The figures are the world's: its stats and the treasury. The 3 workers go by the labour
-# priorities: food first, the granary's and the market's 1 each, then the granary's second, so the
-# storage yard and the tax office have none (docs/plans/messages.md, Phase 2).
+# priorities, every building's minimum first: the granary's, the market's and the storage yard's 1
+# each, so the tax office has none (docs/plans/messages.md, Phase 2; M13 Phase 6).
 {"method": "assert.eq", "params": {"query": "world.stats", "path": "/population/total", "value": 3}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Overview/cards", "kind": "canvas"}, "path": "/widgets/0/value/population", "value": 3}}
 {"method": "assert.eq", "params": {"query": "world.stats", "path": "/population/unemployed", "value": 0}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Overview/cards", "kind": "canvas"}, "path": "/widgets/0/value/unemployed", "value": 0}}
 {"method": "assert.eq", "params": {"query": "sim.state", "path": "/gold", "value": 934}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Overview/cards", "kind": "canvas"}, "path": "/widgets/0/value/treasury", "value": 934}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Overview/attention", "kind": "canvas"}, "path": "/widgets/0/value/0", "value": "2 buildings lack the workers they need."}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Overview/attention", "kind": "canvas"}, "path": "/widgets/0/value/0", "value": "A building lacks the workers it needs."}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Overview/title", "kind": "canvas"}, "path": "/widgets/0/value/note", "value": "Updated each month"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Overview/standing", "kind": "canvas"}, "path": "/widgets/0/value/ratings/rated", "value": true}}
 
@@ -58,7 +58,7 @@
 {"method": "screenshot", "params": {"path": "out/ui_city/dailong-population.png"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Population/population", "kind": "canvas"}, "path": "/widgets/0/value/employed", "value": 3}}
 {"method": "assert.eq", "params": {"query": "world.stats", "path": "/population/employed", "value": 3}}
-{"method": "assert.eq", "params": {"query": "labour.state", "path": "/sectors/0/employed", "value": 3}}
+{"method": "assert.eq", "params": {"query": "labour.state", "path": "/sectors/0/employed", "value": 2}}
 {"method": "assert.eq", "params": {"query": "labour.state", "path": "/jobs_not_filled", "value": 12}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Population/housing", "kind": "canvas"}, "path": "/widgets/0/value/1", "value": {"level": 2, "house": "Cottage", "houses": 2, "residents": 3, "next_level_needs": "Rice, meat/fish, pottery"}}}
 {"method": "ui.set", "params": {"path": "CityManagement/tab_bar", "value": "Goods"}}
@@ -80,14 +80,14 @@
 {"method": "screenshot", "params": {"path": "out/ui_city/dailong-ratings.png"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Ratings/legitimacy", "kind": "canvas"}, "path": "/widgets/0/value/name", "value": "The Mandate"}}
 # The Labour page: the workforce's cards and the sectors in priority order (docs/plans/messages.md,
-# Phase 3); its − on Industry moves it first, the workers going to the storage yard, and its +
-# moves it back.
+# Phase 3); its − on Industry moves it first and its + moves it back (the 3 workers all on
+# minimums, so none move).
 {"method": "ui.set", "params": {"path": "CityManagement/tab_bar", "value": "Labour"}}
 {"method": "wait.frames", "params": {"frames": 2}}
 {"method": "assert.eq", "params": {"query": "ui.layout_issues", "path": "/count", "value": 0}}
 {"method": "screenshot", "params": {"path": "out/ui_city/dailong-labour.png"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Labour/cards", "kind": "canvas"}, "path": "/widgets/0/value", "value": {"workers": 3, "employed": 3, "looking_for_work": 0, "jobs_not_filled": 12}}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Labour/sectors", "kind": "canvas"}, "path": "/widgets/0/value/0", "value": {"sector": "food_and_farming", "name": "Food and farming", "priority": 1, "needed": 6, "employed": 3, "short": 3, "paused": 0}}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Labour/sectors", "kind": "canvas"}, "path": "/widgets/0/value/0", "value": {"sector": "food_and_farming", "name": "Food and farming", "priority": 1, "needed": 6, "employed": 2, "short": 4, "paused": 0}}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Labour/Industry", "kind": "step_selector"}, "path": "/widgets/0/value", "value": "2"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"fields": ["path", "enabled"], "filter": "CityManagement/Labour/Food and farming/-"}, "path": "/widgets/0/enabled", "value": false}}
 {"method": "ui.click", "params": {"path": "CityManagement/Labour/Industry/-"}}
@@ -95,7 +95,7 @@
 {"method": "wait.frames", "params": {"frames": 3}}
 {"method": "assert.eq", "params": {"query": "labour.state", "path": "/order/0", "value": "industry"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Labour/sectors", "kind": "canvas"}, "path": "/widgets/0/value/0/sector", "value": "industry"}}
-{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Labour/sectors", "kind": "canvas"}, "path": "/widgets/0/value/0/employed", "value": 3}}
+{"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Labour/sectors", "kind": "canvas"}, "path": "/widgets/0/value/0/employed", "value": 1}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Labour/Industry", "kind": "step_selector"}, "path": "/widgets/0/value", "value": "1"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/tab_bar", "kind": "tab_bar"}, "path": "/widgets/0/value", "value": "Labour"}}
 {"method": "screenshot", "params": {"path": "out/ui_city/dailong-labour-industry.png"}}
@@ -103,7 +103,7 @@
 {"method": "input.move", "params": {"park": true}}
 {"method": "wait.frames", "params": {"frames": 3}}
 {"method": "assert.eq", "params": {"query": "labour.state", "path": "/order/0", "value": "food_and_farming"}}
-{"method": "assert.eq", "params": {"query": "labour.state", "path": "/sectors/0/employed", "value": 3}}
+{"method": "assert.eq", "params": {"query": "labour.state", "path": "/sectors/0/employed", "value": 2}}
 # The Food page: the granaries' rice, its row and the chart.
 {"method": "ui.set", "params": {"path": "CityManagement/tab_bar", "value": "Food"}}
 {"method": "wait.frames", "params": {"frames": 2}}
