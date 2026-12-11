@@ -23,9 +23,9 @@
 {"method": "wait.frames", "params": {"frames": 2}}
 {"method": "sim.pause"}
 
-# The map: the two villages' eighteen people, the yard's wood, bricks and roof tiles, the terraces.
+# The map: the two villages' nineteen people, the yard's wood, bricks and roof tiles, the terraces.
 {"method": "assert.eq", "params": {"query": "session.state", "path": "/map_size", "value": [96, 96]}}
-{"method": "assert.eq", "params": {"query": "world.stats", "path": "/population/total", "value": 18}}
+{"method": "assert.eq", "params": {"query": "world.stats", "path": "/population/total", "value": 19}}
 {"method": "assert.eq", "params": {"query": "world.stats", "path": "/city_stock", "value": {"Bricks": 28, "RoofTiles": 4, "Wood": 24}}}
 {"method": "assert.eq", "params": {"query": "terrain.elevation", "args": {"cell": [25, 54]}, "path": "/level", "value": 1}}
 {"method": "assert.eq", "params": {"query": "risks.state", "path": "/enabled", "value": true}}
@@ -69,7 +69,7 @@
 {"method": "world.place_area", "params": {"tile": "rice_field", "from": [35, 21], "to": [48, 25]}}
 {"method": "world.place_area", "params": {"tile": "rice_field", "from": [36, 26], "to": [39, 27]}}
 {"method": "world.place_area", "params": {"tile": "rice_field", "from": [42, 26], "to": [44, 27]}}
-# The lake: two wharves and three clay pits, roads down to them.
+# The lake: two wharves and three clay pits (a bush cleared for one), roads down to them.
 {"method": "world.road", "params": {"from": [49, 55], "to": [49, 61]}}
 {"method": "world.road", "params": {"from": [50, 61], "to": [51, 61]}}
 {"method": "world.place", "params": {"tile": "fishing_wharf", "cell": [50, 62]}}
@@ -77,6 +77,7 @@
 {"method": "world.road", "params": {"from": [40, 57], "to": [40, 68]}}
 {"method": "world.road", "params": {"from": [41, 64], "to": [43, 64]}}
 {"method": "world.place", "params": {"tile": "fishing_wharf", "cell": [43, 65]}}
+{"method": "world.clear", "params": {"cell": [42, 66]}}
 {"method": "world.place", "params": {"tile": "clay_pit", "cell": [41, 65]}}
 {"method": "world.place", "params": {"tile": "clay_pit", "cell": [41, 67]}}
 # The pond east of the village: two more wharves.
