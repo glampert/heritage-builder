@@ -184,7 +184,7 @@
             ],
             "requests": [
               { "id": "court_wood", "from": "hoa_thanh", "good": "Wood", "amount": 20, "month": 4, "within_months": 6 },
-              { "id": "court_pottery", "from": "hoa_thanh", "good": "Pottery", "amount": 15, "month": 10, "within_months": 6 },
+              { "id": "court_pottery", "from": "hoa_thanh", "good": "Pottery", "amount": 10, "month": 12, "within_months": 9 },
               { "id": "court_metal", "from": "hoa_thanh", "good": "Metal", "amount": 10, "month": 16, "within_months": 6 },
               { "id": "court_bricks", "from": "hoa_thanh", "good": "Bricks", "amount": 20, "month": 22, "within_months": 6 },
               { "id": "court_rice", "from": "hoa_thanh", "good": "Rice", "amount": 40, "month": 28, "within_months": 6 }
@@ -208,7 +208,7 @@
             { "id": "court", "when": { "month": 3 }, "message": "mission_event.dragon_legacy.5.court", "target": { "page": "goods" } },
             { "id": "mine", "when": { "built": "mine" }, "message": "mission_event.dragon_legacy.5.mine", "target": { "building": "mine" } },
             { "id": "mandate", "when": { "population": 100 }, "message": "mission_event.dragon_legacy.5.mandate", "target": { "page": "ratings" } },
-            { "id": "pottery", "when": { "month": 9 }, "message": "mission_event.dragon_legacy.5.pottery", "target": { "page": "goods" } }
+            { "id": "pottery", "when": { "month": 10 }, "message": "mission_event.dragon_legacy.5.pottery", "target": { "page": "goods" } }
           ]
         }
       ]

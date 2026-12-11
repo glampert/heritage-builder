@@ -5,10 +5,10 @@
 # outcrop, clay pits, a kiln and a brick maker by the tarn; a shrine to each patron, a fire watch, a
 # builders' guild and the tax office; trade limits with the Clan camps (rice out, wood and metal
 # in); then the court's wood sent, a hospital, Đê Son's road opened (wood and metal out),
-# apothecaries, and the metal and bricks sent; fast-forwarded until its goals are met (trade income
-# 1,000 a year, three requests met, the Mandate 30) and the debrief opens. Its last goals.state
-# line's months_elapsed is the months it took, a guide for the balance. Its map is a map file, so it
-# needs no sample saves.
+# apothecaries, the pottery sent with the markets paused (month 13) and the metal (month 17);
+# fast-forwarded until its goals are met (trade income 1,000 a year, three requests met, the
+# Mandate 30) and the debrief opens. Its last goals.state line's months_elapsed is the months it
+# took, a guide for the balance. Its map is a map file, so it needs no sample saves.
 # From the repository root:
 #   cargo run -p HeritageBuilder --release -- --headless --script crates/game/tests/scenarios/mission_5.jsonl --default-configs --fresh-profile
 {"method": "time.fixed_dt", "params": {"dt": 0.016667}}
@@ -103,15 +103,23 @@
 {"method": "trade.set", "params": {"partner": "clan_camps", "good": "Wood", "import": 0}}
 # Month 11: an apothecary at each end of the town.
 {"method": "time.fast_forward", "params": {"sim_secs": 180, "resume": true}}
+{"method": "wait.until", "params": {"query": "world.stats", "path": "/city_stock/Bricks", "op": "ge", "value": 4, "timeout_frames": 36000}}
 {"method": "world.place", "params": {"tile": "apothecary", "cell": [65, 54], "wait_frames": 120}}
 {"method": "world.place", "params": {"tile": "apothecary", "cell": [74, 40], "wait_frames": 120}}
-# Month 17: the court asks for metal from the mine; month 23, bricks from the brick maker.
-{"method": "time.fast_forward", "params": {"sim_secs": 370, "resume": true}}
-{"method": "assert.eq", "params": {"query": "requests.state", "path": "/requests/0/id", "value": "court_metal"}}
+# Month 13: the court asks for 10 pots within 9 months. As the advice says, the markets pause
+# until the yards hold them, then the pots go and the markets open again.
+{"method": "wait.until", "params": {"query": "requests.state", "path": "/requests/0/id", "op": "eq", "value": "court_pottery", "timeout_frames": 10800}}
+{"method": "building.pause", "params": {"cell": [66, 45], "paused": true}}
+{"method": "building.pause", "params": {"cell": [73, 48], "paused": true}}
+{"method": "building.pause", "params": {"cell": [67, 39], "paused": true}}
+{"method": "wait.until", "params": {"query": "world.stats", "path": "/city_stock/Pottery", "op": "ge", "value": 10, "timeout_frames": 28800}}
+{"method": "requests.send", "params": {"id": "court_pottery"}}
+{"method": "building.pause", "params": {"cell": [66, 45], "paused": false}}
+{"method": "building.pause", "params": {"cell": [73, 48], "paused": false}}
+{"method": "building.pause", "params": {"cell": [67, 39], "paused": false}}
+# Month 17: the court asks for metal from the mine.
+{"method": "wait.until", "params": {"query": "requests.state", "path": "/requests/0/id", "op": "eq", "value": "court_metal", "timeout_frames": 28800}}
 {"method": "requests.send", "params": {"id": "court_metal"}}
-{"method": "time.fast_forward", "params": {"sim_secs": 360, "resume": true}}
-{"method": "assert.exists", "params": {"query": "requests.state", "path": "/requests/0"}}
-{"method": "requests.send", "params": {"id": "court_bricks"}}
 
 # Three requests met, the Mandate at 30 and Đê Son's trade: the debrief opens.
 {"method": "time.fast_forward", "params": {"sim_secs": 7200, "stop_if_paused": true, "resume": true}}
