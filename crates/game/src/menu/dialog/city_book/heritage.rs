@@ -386,11 +386,21 @@ fn festival_tab(context: &mut GameUiContext) -> Option<FestivalTab> {
     };
 
     // The planner.
+    // Against what the city holds, or, for the festival planned at this scale, what its plan took.
     let terms = festivals::terms(festival, scale);
+    let paid = faith
+        .plan()
+        .filter(|plan| plan.festival == festival.id && plan.scale == scale.id)
+        .and_then(|plan| plan.paid.as_ref());
     let balance = context.sim.finance().balance().max(0);
-    let mut costs = vec![(city_text("book.festivals.gold"), terms.gold, balance.min(i64::from(u32::MAX)) as u32)];
+    let gold_held = paid.map_or(balance.min(i64::from(u32::MAX)) as u32, |paid| paid.gold);
+    let mut costs = vec![(city_text("book.festivals.gold"), terms.gold, gold_held)];
     for item in &terms.goods {
-        costs.push((item.kind.display_name().to_string(), item.count, festivals::held(context.world, item.kind)));
+        let held = match paid {
+            Some(paid) => paid.goods.iter().find(|taken| taken.kind == item.kind).map_or(0, |taken| taken.count),
+            None => festivals::held(context.world, item.kind),
+        };
+        costs.push((item.kind.display_name().to_string(), item.count, held));
     }
     let mut effects = vec![(festivals::patrons_text(realm, festival), number(terms.favour.round() as i64, true))];
     if terms.culture.round() != 0.0 {

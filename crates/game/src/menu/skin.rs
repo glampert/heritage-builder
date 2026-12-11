@@ -1593,6 +1593,16 @@ impl SkinPanel {
         }
     }
 
+    // The smallest size at which all its ornaments show (their `min_panel`), zero without any.
+    pub fn min_decorated_size(&self) -> Vec2 {
+        match self {
+            Self::NineSlice { decorations, .. } => decorations.iter().fold(Vec2::zero(), |size, decoration| {
+                Vec2::new(size.x.max(decoration.min_panel_size.x), size.y.max(decoration.min_panel_size.y))
+            }),
+            Self::Sprite { .. } => Vec2::zero(),
+        }
+    }
+
     // `menu` on this panel.
     pub fn apply_to_menu(self, menu: UiMenu) -> UiMenu {
         match self {

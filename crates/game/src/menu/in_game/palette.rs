@@ -3,8 +3,10 @@
 // housing, roads, the sectors, undo and redo, with rules between the groups), and a sector's
 // buildings as a grid of icon tiles, four to a row, left of its tile. Hovering a building shows its
 // realm name, size, cost and materials against the storage yards, and why it can't be built (no
-// gold, debt, materials short, or locked by the mission: BuildingAvailability); a building that
-// can't be built stays in the grid, disabled. Clicking one picks it and closes the grid.
+// gold, debt, materials short); a building that can't be built now stays in the grid, disabled.
+// What the game doesn't offer (a campaign mission's unlocks: BuildingAvailability) isn't shown: a
+// sector with nothing offered is left out of the column, and its tile out of the grid. Clicking one
+// picks it and closes the grid; the roads' tile picks the road at once while it's the only one.
 // A building whose variations the player picks (TileDef::pick_variation: a shrine's or a temple's
 // patron, docs/plans/faith.md §2a) opens a submenu of its variations offered in the game's realm
 // instead, a text button each; a button picks the building and that variation. Escape or a right
@@ -161,9 +163,9 @@ impl TilePaletteMainButtonDef {
         self.get_bool("SeparatorFollows").is_some_and(|val| val)
     }
 
-    // Greyed out with nothing to offer: a sector without buildings in the game (the roads too,
-    // in a mission that brings none), or housing where the vacant lot isn't offered.
-    fn disabled_if_empty(self) -> bool {
+    // Left out of the column with nothing to offer: a sector without buildings in the game (the
+    // roads too, in a mission that brings none), or housing where the vacant lot isn't offered.
+    fn hidden_if_empty(self) -> bool {
         self.get_bool("DisabledIfEmpty").is_some_and(|val| val) || self == Self::Roads
     }
 
@@ -408,12 +410,14 @@ impl SectorGrid {
         // (Tampadesa's reach into the panel).
         let tiles_width = columns as f32 * tile.x + (columns - 1) as f32 * gap;
         let title_room = title_width + 2.0 * (GRID_TITLE_CLEARANCE * column_scale).round();
-        let title_centred = title_room > tiles_width;
-        let inner = Vec2::new(
-            tiles_width.max(title_room),
-            title_height + crest + rows as f32 * tile.y + (rows - 1) as f32 * row_gap,
-        );
-        let size = Vec2::new(inner.x + insets[0] + insets[2], inner.y + insets[1] + insets[3] + 8.0);
+        // No smaller than its frame's ornaments need to show (a sector with one or two buildings),
+        // the title and tiles centred in the room.
+        let ornaments = panel.min_decorated_size();
+        let widest = tiles_width.max(title_room).max(ornaments.x - insets[0] - insets[2]);
+        let title_centred = widest > tiles_width;
+        let tiles_centred = widest > tiles_width.max(title_room) && rows == 1;
+        let inner = Vec2::new(widest, title_height + crest + rows as f32 * tile.y + (rows - 1) as f32 * row_gap);
+        let size = Vec2::new(inner.x + insets[0] + insets[2], (inner.y + insets[1] + insets[3] + 8.0).max(ornaments.y));
         let window = ui::screen_size(context.ui_sys);
         // Level with its sector's tile, under the top bar, on the window if it fits.
         let lowest = (window.y - size.y - layout::MARGIN).max(0.0);
@@ -438,7 +442,8 @@ impl SectorGrid {
                 .with_widget_spacing(Vec2::zero()),
         );
         // The rows in one group: the room between them holds the next row's crests.
-        let mut grid = UiWidgetGroup::new().with_center_horizontally(false).with_widget_spacing(Vec2::new(0.0, row_gap));
+        let mut grid =
+            UiWidgetGroup::new().with_center_horizontally(tiles_centred).with_widget_spacing(Vec2::new(0.0, row_gap));
         grid.add_widget(heading);
         let mut rows = Vec::new();
         for chunk in children.chunks(GRID_COLUMNS) {
@@ -606,8 +611,9 @@ pub struct TilePaletteMenu {
     main_buttons: ArrayVec<MainButton, TILE_PALETTE_MAIN_BUTTON_COUNT>,
     menu: UiMenuRcMut,
     column_x: f32,
-    column_scale: f32, // Its tiles' scale, which the sectors' grids take.
-    window: Vec2,      // The window's size it was built for.
+    column_scale: f32,                    // Its tiles' scale, which the sectors' grids take.
+    window: Vec2,                         // The window's size it was built for.
+    availability: Option<(usize, usize)>, // The mission whose unlocks it was built for.
     open: Option<(TilePaletteMainButtonDef, SectorGrid)>,
     variations: Option<VariationMenu>, // The open grid's building whose variation is being picked.
     picked_from: Option<TilePaletteMainButtonDef>, // The sector whose tool is picked.
@@ -621,6 +627,7 @@ struct Column {
     column_x: f32,
     scale: f32,
     window: Vec2,
+    availability: Option<(usize, usize)>, // The mission whose unlocks it shows (BuildingAvailability).
 }
 
 pub type TilePaletteMenuRcMut = RcMut<TilePaletteMenu>;
@@ -705,6 +712,7 @@ impl TilePaletteMenu {
             column_x: column.column_x,
             column_scale: column.scale,
             window: column.window,
+            availability: column.availability,
             open: None,
             variations: None,
             picked_from: None,
@@ -725,8 +733,28 @@ impl TilePaletteMenu {
         let full = skin::hud_tile_size(HudTileKind::Sector);
         let full_crest = skin::hud_tile_bleed(HudTileKind::Sector)[1];
         let full_spacing = (full_crest * 0.75).max(12.0); // The crests reach into it; their glow a little further.
-        let separators = TilePaletteMainButtonDef::iter().filter(|def| def.separator_follows()).count() as f32;
-        let count = TilePaletteMainButtonDef::COUNT as f32;
+        // The sectors shown, with the buildings each offers (a monument only in a game that offers
+        // it: crate::monuments, Q12), and the rules after them: a rule ends a group with a sector
+        // shown in it.
+        let mut shown: Vec<(TilePaletteMainButtonDef, Vec<TilePaletteChildButtonDef>, bool)> = Vec::new();
+        let mut group_shown = false;
+        for def in TilePaletteMainButtonDef::iter() {
+            let children: Vec<TilePaletteChildButtonDef> =
+                def.build_child_button_defs().into_iter().filter(|child| is_offered(context, child)).collect();
+            let hidden = (def.hidden_if_empty() && children.is_empty()) || def.is_locked();
+            if !hidden {
+                shown.push((def, children, false));
+                group_shown = true;
+            }
+            if def.separator_follows() && group_shown {
+                if let Some(last) = shown.last_mut() {
+                    last.2 = true;
+                }
+                group_shown = false;
+            }
+        }
+        let separators = shown.iter().filter(|(_, _, rule)| *rule).count() as f32;
+        let count = shown.len() as f32;
         // Its height: the insets and rules, which keep their size, and the rest, which scales.
         let fixed = insets[1] + insets[3] + separators * SEPARATOR_LINE + COLUMN_SLACK;
         let scaled = full_crest + count * full.y + (count + separators) * full_spacing;
@@ -756,16 +784,10 @@ impl TilePaletteMenu {
         let mut height = insets[1] + (crest - spacing).max(1.0) + insets[3];
 
         let mut main_buttons = ArrayVec::new();
-        for def in TilePaletteMainButtonDef::iter() {
-            let children = def.build_child_button_defs();
-            let empty = (def.disabled_if_empty() && children.is_empty()) || def.is_locked();
-            let enabled = !(matches!(def, TilePaletteMainButtonDef::Undo | TilePaletteMainButtonDef::Redo) || empty);
+        for (def, children, rule_follows) in shown {
+            let enabled = !matches!(def, TilePaletteMainButtonDef::Undo | TilePaletteMainButtonDef::Redo);
             let actions_ref = actions.clone();
-            let tooltip = if empty {
-                format!("{}\n{}", def.tooltip(), ui::text::get(UiTextCategory::Hud, "sector.empty"))
-            } else {
-                def.tooltip()
-            };
+            let tooltip = def.tooltip();
             let sector = skin::hud_tile_scaled(
                 context,
                 HudTileKind::Sector,
@@ -782,7 +804,7 @@ impl TilePaletteMenu {
             y += tile.y + spacing;
             height += spacing + tile.y;
 
-            if def.separator_follows() {
+            if rule_follows {
                 let line = UiCanvas::new(Vec2::new(tile.x, SEPARATOR_LINE), move |_, painter, rect| {
                     let y = rect.center().y;
                     painter.line(Vec2::new(rect.min.x - 4.0, y), Vec2::new(rect.max.x + 4.0, y), 2.0, rule);
@@ -798,20 +820,27 @@ impl TilePaletteMenu {
             column_x,
             scale,
             window,
+            availability: BuildingAvailability::current_mission(),
         }
     }
 
-    // Built again for a new window size, keeping the tool picked and the sector open.
+    // Built again for a new window size, or when the mission whose unlocks it shows changes (a
+    // save's mission is restored after the HUD is built for it), keeping the tool picked and the
+    // sector open while they're still offered.
     fn follow_window(&mut self, context: &mut GameUiContext) {
-        if ui::screen_size(context.ui_sys) == self.window {
+        if ui::screen_size(context.ui_sys) == self.window && BuildingAvailability::current_mission() == self.availability {
             return;
         }
         let column = Self::build_column(context, &self.actions);
+        if column.availability != self.availability {
+            self.reset_selection_internal(context);
+        }
         self.menu = column.menu;
         self.main_buttons = column.main_buttons;
         self.column_x = column.column_x;
         self.column_scale = column.scale;
         self.window = column.window;
+        self.availability = column.availability;
         self.variations = None;
         if let Some((def, _)) = self.open.take()
             && let Some(button) = self.main_buttons.iter().find(|button| button.def == def)
@@ -875,14 +904,15 @@ impl TilePaletteMenu {
                             // Clear land and housing pick their tool at once.
                             self.set_selection_internal(def.to_tile_selection(None));
                             self.picked_from = Some(def);
+                        } else if def == TilePaletteMainButtonDef::Roads && button.children.len() == 1 {
+                            // The only road offered (the dirt road, before paving comes) at once.
+                            let handle = button.children[0].tile_def_handle;
+                            self.pick(def, handle, None);
                         } else if !was_open {
-                            // A monument shows only in a game that offers it (crate::monuments, Q12).
-                            let children: Vec<TilePaletteChildButtonDef> =
-                                button.children.iter().filter(|child| is_offered(context, child)).cloned().collect();
                             let grid = SectorGrid::new(
                                 context,
                                 def,
-                                &children,
+                                &button.children,
                                 &self.actions,
                                 self.column_x,
                                 button.y,

@@ -102,7 +102,7 @@
           "risks": { "enabled": true, "disease": false },
           "failure": { "legitimacy": false },
           "faith": { "favour": false, "festivals": true },
-          "unlocks": ["large_well", "shrine", "temple", "communal_hall", "apothecary", "fire_watch", "builders_guild", "festival_square", "roof_tile_kiln", "garden"],
+          "unlocks": ["large_well", "shrine", "temple", "communal_hall", "apothecary", "fire_watch", "builders_guild", "festival_square", "roof_tile_kiln"],
           "requirements": {
             "goals": [
               { "Population": { "min": 350 } },

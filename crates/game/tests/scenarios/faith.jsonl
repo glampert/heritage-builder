@@ -123,9 +123,10 @@
 {"method": "assert.eq", "params": {"query": "faith.state", "path": "/plan/festival", "value": "floodwater_offering"}}
 {"method": "assert.exists", "params": {"query": "ui.tree", "args": {"filter": "CityManagement/Heritage/Festivals/Cancel"}, "path": "/widgets/0"}}
 {"method": "assert.eq", "params": {"query": "ui.tree", "args": {"filter": "Festivals/Floodwater offering/row", "fields": ["value"]}, "path": "/widgets/0/value/state", "value": "planned"}}
-{"method": "ui.set", "params": {"path": "CityManagement/Heritage/Festivals/Scale", "value": "Imperial"}}
+{"method": "ui.set", "params": {"path": "CityManagement/Heritage/Festivals/Scale", "value": "Modest"}}
 {"method": "wait.frames", "params": {"frames": 3}}
-{"method": "assert.eq", "params": {"query": "faith.state", "path": "/plan/scale", "value": "imperial"}}
+{"method": "assert.eq", "params": {"query": "faith.state", "path": "/plan/scale", "value": "modest"}}
+{"method": "assert.eq", "params": {"query": "faith.state", "path": "/plan/paid/gold", "value": 120}}
 {"method": "ui.set", "params": {"path": "CityManagement/Heritage/Festivals/Scale", "value": "Grand"}}
 {"method": "wait.frames", "params": {"frames": 3}}
 {"method": "assert.eq", "params": {"query": "faith.state", "path": "/plan/scale", "value": "grand"}}

@@ -83,6 +83,17 @@ pub struct HouseConfig {
     // Max units of each resource a house will buy per market vendor visit.
     pub shop_batch_size: u32,
 
+    // A house buys a consumer good (pottery, wine) up to what its residents use of it in this many
+    // months, at least `min_stock_units` (and at most its level's `stock_capacity`), so the markets
+    // don't empty the stores into the houses' cupboards and the pottery can gather for a festival
+    // or a request (M13, docs/plans/missions-1-5.md, Phase 6).
+    pub stock_months: f32,
+    pub min_stock_units: u32,
+    // Food's, the same way; 0 for none, the default: food fills the cupboard. Capping it (3, 6, 12
+    // or 24 months) slowed or lost one mission scenario or another, I-2 needing the houses to share
+    // the rice and I-4 and I-5 the cupboards' slack.
+    pub food_stock_months: f32,
+
     // How long (secs) a Level 0 house tolerates lacking access to food and water
     // before its residents start leaving the city.
     pub deprivation_grace_secs: Seconds,
@@ -129,6 +140,9 @@ impl Default for HouseConfig {
             upgrade_update_frequency_secs: 10.0,
             generate_tax_frequency_secs: 60.0,
             shop_batch_size: 4,
+            stock_months: 3.0,
+            min_stock_units: 2,
+            food_stock_months: 0.0,
             deprivation_grace_secs: 200.0,
             eviction_batch_size: 2,
             renovation_delay_secs: 30.0,
@@ -716,13 +730,27 @@ impl HouseBuilding {
             }
 
             if let Some(resource) = target {
-                let want = self.receivable_resources(resource).min(shop_batch_size);
+                let wanted = self.stock_target(resource).saturating_sub(self.available_resources(resource));
+                let want = self.receivable_resources(resource).min(shop_batch_size).min(wanted);
                 if want != 0 {
                     let removed_count = market.remove_resources(resource, want);
                     self.receive_resources(resource, removed_count);
                 }
             }
         }
+    }
+
+    // How much of a good the house keeps: food, all its stock has room for; a consumer good, what
+    // its residents use in `stock_months`, rounded up, at least `min_stock_units` (a house with no
+    // one in it yet buys that much, for its upgrade).
+    pub fn stock_target(&self, kind: ResourceKind) -> u32 {
+        let config = BuildingConfigs::get().house_config();
+        let months = if ResourceKind::foods().intersects(kind) { config.food_stock_months } else { config.stock_months };
+        if months <= 0.0 {
+            return u32::MAX;
+        }
+        let monthly = config.consumption_rate_table[kind.index()] * self.population.count() as f32;
+        ((monthly * months).ceil() as u32).max(config.min_stock_units)
     }
 
     #[inline]

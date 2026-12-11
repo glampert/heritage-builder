@@ -22,6 +22,8 @@ const GAP: f32 = 20.0;
 const RATINGS_WIDTH: f32 = 620.0;
 const MIDDLE_HEIGHT: f32 = 252.0;
 const WARNING_ROW: f32 = 46.0;
+const WARNINGS_TOP: f32 = 50.0; // The attention card's title, above its list.
+const WARNINGS_BOTTOM: f32 = 12.0;
 const TREND_MONTHS: usize = 12;
 
 impl CityPage for Overview {
@@ -176,32 +178,44 @@ impl CityPage for Overview {
         let warnings_value = json!(report.warnings.iter().map(|warning| &warning.text).collect::<Vec<_>>());
         let attention_title = get("book.attention");
         let nothing = get("book.attention.none");
-        let more_key = "book.attention.more";
         let warnings_top = CARD_HEIGHT + MIDDLE_HEIGHT + 2.0 * GAP;
         let height = BODY.y - warnings_top;
-        let rows = (((height - 80.0) / WARNING_ROW).floor() as usize + 1).max(1);
-        let more = warnings.len().saturating_sub(rows);
-        let more_text = (more > 0).then(|| ui::text::format_count(UiTextCategory::City, more_key, (more + 1) as i64, &[]));
-        let attention = body_canvas(page, BODY.x, height, "attention", warnings_value, move |p: &Paint| {
-            p.card(0.0, 0.0, BODY.x, height, Some(&attention_title), None);
-            if warnings.is_empty() {
-                p.text(24.0, 80.0, &nothing, 20.0, p.c.sub, UiTextAnchor::Start, false);
-                return;
-            }
-            let shown = if more > 0 { rows - 1 } else { rows };
-            for (k, (icon, text)) in warnings.iter().take(shown).enumerate() {
-                let y = 80.0 + k as f32 * WARNING_ROW;
-                p.icon(*icon, 40.0, y - 7.0, 26.0);
-                p.text(70.0, y, text, 20.0, p.c.text, UiTextAnchor::Start, false);
-                if k + 1 < shown || more_text.is_some() {
-                    p.rule(24.0, BODY.x - 24.0, y + 19.0);
-                }
-            }
-            if let Some(more_text) = &more_text {
-                let y = 80.0 + shown as f32 * WARNING_ROW;
-                p.text(70.0, y, more_text, 19.0, p.c.sub, UiTextAnchor::Start, false);
-            }
+        // The card's title, then its warnings a row each in a list that scrolls when they're more
+        // than it shows.
+        let header = body_canvas(page, BODY.x, WARNINGS_TOP, "attention", warnings_value, move |p: &Paint| {
+            p.section(22.0, 36.0, &attention_title);
         });
+        let mut rows = UiWidgetGroup::new().with_widget_spacing(Vec2::zero());
+        if warnings.is_empty() {
+            rows.add_widget(body_canvas(
+                page,
+                BODY.x - 14.0,
+                WARNING_ROW,
+                "attention_none",
+                json!(null),
+                move |p: &Paint| {
+                    p.text(24.0, 30.0, &nothing, 20.0, p.c.sub, UiTextAnchor::Start, false);
+                },
+            ));
+        }
+        // Narrower than the card by the list's scroll bar.
+        let row_width = BODY.x - 14.0;
+        let count = warnings.len();
+        for (k, (icon, text)) in warnings.into_iter().enumerate() {
+            let last = k + 1 == count;
+            let label = format!("attention_{}", k + 1);
+            rows.add_widget(body_canvas(page, row_width, WARNING_ROW, &label, json!(text), move |p: &Paint| {
+                p.icon(icon, 40.0, 23.0, 26.0);
+                p.text(70.0, 30.0, &text, 20.0, p.c.text, UiTextAnchor::Start, false);
+                if !last {
+                    p.rule(24.0, row_width - 10.0, 45.0);
+                }
+            }));
+        }
+        let list_height = height - WARNINGS_TOP - WARNINGS_BOTTOM;
+        let list = UiScrollFrame::new(rows, Vec2::new(page.pt(BODY.x), page.pt(list_height))).with_label("warnings");
+        let contents = UiWidgetGroup::new().with_widget_spacing(Vec2::zero()).with_widget(header).with_widget(list);
+        let attention = super::card_frame(page, contents, BODY.x, height);
 
         let gap = || super::spacer(page.pt(GAP));
         super::left_group()

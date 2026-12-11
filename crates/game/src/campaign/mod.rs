@@ -153,16 +153,23 @@ pub struct BuildingAvailability {
 impl BuildingAvailability {
     // What the game being played allows.
     pub fn current() -> Self {
+        let offered = Self::current_mission().and_then(|(campaign_id, mission_index)| {
+            let campaign = CampaignConfigs::get().campaign(campaign_id)?;
+            campaign.offered_tiles(mission_index).map(|tiles| tiles.into_iter().map(str::to_string).collect())
+        });
+        Self { offered }
+    }
+
+    // The mission whose unlocks decide what may be built now (campaign id and mission index), None
+    // for every tile. It changes as a session switch restores a save's mission, after the HUD may
+    // have been built: the build palette builds its column again when it does.
+    pub fn current_mission() -> Option<(usize, usize)> {
         let in_dev_editor = crate::GameLoop::is_initialized()
             && crate::GameLoop::get().session_menus_mode() == Some(crate::menu::GameMenusMode::DevEditor);
         if cheats::get().unlock_all || in_dev_editor {
-            return Self { offered: None };
+            return None;
         }
-        let offered = active_mission().and_then(|active| {
-            let campaign = CampaignConfigs::get().campaign(active.campaign_id)?;
-            campaign.offered_tiles(active.mission_index).map(|tiles| tiles.into_iter().map(str::to_string).collect())
-        });
-        Self { offered }
+        active_mission().map(|active| (active.campaign_id, active.mission_index))
     }
 
     // Every tile, whatever the game.

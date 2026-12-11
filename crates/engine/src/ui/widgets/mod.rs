@@ -48,6 +48,7 @@
 // - data.rs: UiKeyValues, UiTable and UiMeter, painted displays of data.
 // - rich_text.rs: UiRichText, wrapped text with emphasis and coloured runs (parse_rich_text).
 // - frame.rs: UiFrame, a widget group on a panel in a rect of its own size (a bar, a side panel).
+// - scroll.rs: UiScrollFrame, a widget group in a rect of its own size that scrolls when taller.
 // - map_view.rs: UiMapView, a map that pans and zooms with markers drawn over it by a callback
 //   (record_map_marker), and UiCanvas, a rect painted by a callback.
 
@@ -87,6 +88,7 @@ mod menu;
 mod menu_item;
 mod message_box;
 mod rich_text;
+mod scroll;
 mod separator;
 mod tab_bar;
 mod text;
@@ -108,6 +110,7 @@ pub use menu::*;
 pub use menu_item::*;
 pub use message_box::*;
 pub use rich_text::*;
+pub use scroll::*;
 pub use separator::*;
 pub use tab_bar::*;
 pub use text::*;
@@ -349,6 +352,7 @@ pub enum UiWidgetImpl {
     UiRichText,
     UiCard,
     UiFrame,
+    UiScrollFrame,
     UiMapView,
     UiCanvas,
 }

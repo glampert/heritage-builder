@@ -20,9 +20,9 @@ use game::{
         CityFaith,
         SimCmdQueue,
         calendar::CalendarDate,
-        faith::FaithNoticeKind,
+        faith::{FaithNoticeKind, FestivalPaid, FestivalPlan},
         finance::{self, LedgerCategory},
-        resources::ResourceKind,
+        resources::{ResourceKind, StockItem},
     },
     tile::{
         TileFlags,
@@ -88,6 +88,7 @@ fn main() {
         test_utils::test_fn!(test_a_short_festival_isnt_held),
         test_utils::test_fn!(test_an_unstaffed_square_holds_nothing),
         test_utils::test_fn!(test_one_plan_at_a_time_and_cancel),
+        test_utils::test_fn!(test_goods_given_back_without_stores),
         test_utils::test_fn!(test_festivals_off_refuse_plans),
         // Saves:
         test_utils::test_fn!(test_faith_round_trips_through_a_save),
@@ -332,6 +333,18 @@ fn test_faith_round_trips_through_a_save() {
     let loaded: CityFaith = serde_json::from_value(saved).unwrap();
     assert_eq!(loaded.effects().len(), 1);
     assert_eq!(loaded.upkeep_scale(), 1.5);
+
+    // A plan keeps what it took, its goods by name.
+    faith.set_plan(Some(FestivalPlan {
+        festival: "water_festival".to_string(),
+        scale: "royal".to_string(),
+        paid: Some(FestivalPaid { gold: 90, goods: vec![StockItem { kind: ResourceKind::Rice, count: 30 }] }),
+    }));
+    let saved = serde_json::to_value(&faith).unwrap();
+    assert_eq!(saved["plan"]["paid"]["gold"], 90);
+    assert_eq!(saved["plan"]["paid"]["goods"][0]["kind"], "Rice");
+    let loaded: CityFaith = serde_json::from_value(saved).unwrap();
+    assert_eq!(loaded.plan().unwrap().paid.as_ref().unwrap().goods[0].count, 30);
 }
 
 // ----------------------------------------------
@@ -802,6 +815,11 @@ fn plan(env: &mut TestEnvironment, festival: &str, scale: &str) -> Result<PlanOu
     festivals::plan(&context, festival, scale)
 }
 
+fn cancel(env: &mut TestEnvironment) -> bool {
+    let context = env.new_sim_context(0.0);
+    festivals::cancel(&context)
+}
+
 fn new_month(env: &mut TestEnvironment, month: u32) {
     let date = in_month(env, month);
     let context = env.new_sim_context(0.0);
@@ -861,9 +879,9 @@ fn test_the_festival_year() {
     undo_redo::clear();
 }
 
-// Planned before its month, a festival is held at the start of it: its gold and goods are taken
-// (rice from the granary, wine from the yard), its patron's favour rises, it's logged, the square is
-// dressed for the month and a message says so; the plan is done with.
+// Planned before its month, a festival's gold and goods are taken at once (rice from the granary,
+// wine from the yard), and it's held at the start of its month: its patron's favour rises, it's
+// logged, the square is dressed for the month and a message says so; the plan is done with.
 fn test_a_festival_is_held_at_the_start_of_its_month() {
     let mut env = TestEnvironment::new();
     set_month(&mut env, 6);
@@ -872,6 +890,14 @@ fn test_a_festival_is_held_at_the_start_of_its_month() {
 
     assert_eq!(plan(&mut env, "floodwater_offering", "grand"), Ok(PlanOutcome::Planned));
     assert_eq!(env.sim.faith().plan().unwrap().festival, "floodwater_offering");
+    assert_eq!(env.sim.finance().balance(), 760, "taken as it's planned");
+    assert_eq!((stored(&env, ResourceKind::Rice), stored(&env, ResourceKind::Wine)), (4, 8));
+    let paid = env.sim.faith().plan().unwrap().paid.clone().unwrap();
+    assert_eq!(paid.gold, 240);
+    assert_eq!(paid.goods.iter().map(|item| (item.kind, item.count)).collect::<Vec<_>>(), [
+        (ResourceKind::Rice, 60),
+        (ResourceKind::Wine, 12)
+    ]);
     new_month(&mut env, 7);
     assert!(env.sim.faith().log().is_empty(), "not its month yet");
 
@@ -937,23 +963,49 @@ fn test_an_every_patron_festival_pleases_them_all() {
     undo_redo::clear();
 }
 
-// Without a staffed festival square, or short of gold or goods, a festival isn't held: nothing is
-// taken, a message says what was short, and the plan is dropped.
+// Short of gold or goods, a festival can't be planned: nothing is taken and a message says what
+// was short. Planned, then without a staffed festival square when its month comes, it isn't held:
+// its costs are given back, a message says why, and the plan is dropped.
 fn test_a_short_festival_isnt_held() {
     let mut env = TestEnvironment::new();
     set_month(&mut env, 6);
     let square = festival_city(&mut env, 50, 20, 100);
-    assert_eq!(plan(&mut env, "floodwater_offering", "grand"), Ok(PlanOutcome::Planned));
-    new_month(&mut env, 8);
-    assert!(env.sim.faith().log().is_empty());
-    assert!(env.sim.faith().plan().is_none(), "dropped");
+    match plan(&mut env, "floodwater_offering", "grand") {
+        Ok(PlanOutcome::NotPlanned(short)) => {
+            assert_eq!((short.venue, short.gold), (false, 140));
+            assert_eq!(short.goods.iter().map(|item| (item.kind, item.count)).collect::<Vec<_>>(), [(
+                ResourceKind::Rice,
+                10
+            )]);
+        }
+        other => panic!("{other:?}"),
+    }
+    assert!(env.sim.faith().plan().is_none(), "not planned");
     assert_eq!(env.sim.finance().balance(), 100, "nothing taken");
     assert_eq!(stored(&env, ResourceKind::Rice), 50);
     let notice = env.sim.faith_mut().take_notices().pop().unwrap();
     assert_eq!(notice.kind, FaithNoticeKind::FestivalNotHeld);
     assert!(notice.text.contains("140 gold") && notice.text.contains("10 Rice"), "{}", notice.text);
+    assert!(notice.text.contains("can't be planned"), "{}", notice.text);
+
+    // Planned and paid, then its square goes: not held, its costs back.
+    env.sim.finance_mut().set_balance_unrecorded(1000);
+    assert_eq!(plan(&mut env, "floodwater_offering", "modest"), Ok(PlanOutcome::Planned));
+    assert_eq!((env.sim.finance().balance(), stored(&env, ResourceKind::Rice)), (880, 20));
+    test_utils::despawn_building(&mut env, square);
+    new_month(&mut env, 8);
+    assert!(env.sim.faith().log().is_empty());
+    assert!(env.sim.faith().plan().is_none(), "dropped");
+    assert_eq!(env.sim.finance().balance(), 1000, "its gold back");
+    assert_eq!(env.sim.finance().this_year().total(LedgerCategory::Festivals), 0);
+    assert_eq!((stored(&env, ResourceKind::Rice), stored(&env, ResourceKind::Wine)), (50, 20), "its goods back");
+    let notice = env.sim.faith_mut().take_notices().pop().unwrap();
+    assert_eq!(notice.kind, FaithNoticeKind::FestivalNotHeld);
+    assert!(notice.text.contains("couldn't be held"), "{}", notice.text);
+    let square = test_utils::spawn_building(&mut env, Cell::new(20, 5), "festival_square"); // The harness's cheat staffs it.
 
     // In its month a hold that falls short says why, and plans nothing.
+    env.sim.finance_mut().set_balance_unrecorded(100);
     set_month(&mut env, 8);
     match plan(&mut env, "floodwater_offering", "modest") {
         Ok(PlanOutcome::NotHeld(NotHeld::Short(short))) => {
@@ -986,19 +1038,68 @@ fn test_an_unstaffed_square_holds_nothing() {
     undo_redo::clear();
 }
 
-// One plan at a time: a second replaces the first; cancel drops it.
+// One plan at a time: a second replaces the first, whose costs come back first; one the city can't
+// pay leaves the plan before it standing; cancel drops it and gives its costs back.
 fn test_one_plan_at_a_time_and_cancel() {
     let mut env = TestEnvironment::new();
     set_month(&mut env, 2);
+    festival_city(&mut env, 64, 20, 1000);
+    let held = |env: &TestEnvironment| {
+        (env.sim.finance().balance(), stored(env, ResourceKind::Rice), stored(env, ResourceKind::Wine))
+    };
     assert_eq!(plan(&mut env, "floodwater_offering", "grand"), Ok(PlanOutcome::Planned));
-    assert_eq!(plan(&mut env, "mid_autumn_lanterns", "imperial"), Ok(PlanOutcome::Planned));
+    assert_eq!(held(&env), (760, 4, 8));
+    assert_eq!(plan(&mut env, "floodwater_offering", "modest"), Ok(PlanOutcome::Planned));
+    assert_eq!(held(&env), (880, 34, 14), "grand's given back, modest's taken");
     let planned = env.sim.faith().plan().unwrap().clone();
-    assert_eq!((planned.festival.as_str(), planned.scale.as_str()), ("mid_autumn_lanterns", "imperial"));
-    assert!(festivals::cancel(env.sim.faith_mut()));
+    assert_eq!((planned.festival.as_str(), planned.scale.as_str()), ("floodwater_offering", "modest"));
+
+    // The lanterns need pottery the city hasn't got: the plan stands, still paid.
+    assert!(matches!(plan(&mut env, "mid_autumn_lanterns", "imperial"), Ok(PlanOutcome::NotPlanned(_))));
+    let planned = env.sim.faith().plan().unwrap().clone();
+    assert_eq!((planned.festival.as_str(), planned.scale.as_str()), ("floodwater_offering", "modest"));
+    assert_eq!(planned.paid.unwrap().gold, 120);
+    assert_eq!(held(&env), (880, 34, 14));
+    assert!(env.sim.faith_mut().take_notices().iter().any(|notice| notice.text.contains("can't be planned")));
+
+    assert!(cancel(&mut env));
     assert!(env.sim.faith().plan().is_none());
-    assert!(!festivals::cancel(env.sim.faith_mut()), "nothing left to cancel");
+    assert_eq!(held(&env), (1000, 64, 20), "all of it back");
+    assert_eq!(env.sim.finance().this_year().total(LedgerCategory::Festivals), 0);
+    assert!(env.sim.faith().notices().is_empty(), "nothing lost");
+    assert!(!cancel(&mut env), "nothing left to cancel");
     assert!(plan(&mut env, "harvest_moon", "grand").unwrap_err().contains("No festival"));
     assert!(plan(&mut env, "new_year", "royal").unwrap_err().contains("No scale"), "Kambara's, not Đại Long's");
+    undo_redo::clear();
+}
+
+// A plan cancelled once its stores are gone gives its goods to the markets and houses; what none of
+// them takes is lost, and a message says so.
+fn test_goods_given_back_without_stores() {
+    let mut env = TestEnvironment::new();
+    set_month(&mut env, 2);
+    festival_city(&mut env, 64, 20, 1000);
+    assert_eq!(plan(&mut env, "floodwater_offering", "grand"), Ok(PlanOutcome::Planned));
+    let mut stores = Vec::new();
+    env.world.for_each_building(BuildingKind::Granary | BuildingKind::StorageYard, |building| {
+        stores.push(building.kind_and_id());
+        true
+    });
+    for store in stores {
+        test_utils::despawn_building(&mut env, store);
+    }
+    let in_houses = |env: &TestEnvironment, kind| env.world.stats().resources.houses.count(kind);
+    let (rice_before, wine_before) = (in_houses(&env, ResourceKind::Rice), in_houses(&env, ResourceKind::Wine));
+
+    assert!(cancel(&mut env));
+    assert_eq!(env.sim.finance().balance(), 1000, "the gold back");
+    let rice = in_houses(&env, ResourceKind::Rice) - rice_before;
+    let wine = in_houses(&env, ResourceKind::Wine) - wine_before;
+    assert_eq!((rice, wine), (15, 12), "the house took what it has room for");
+    let notice = env.sim.faith_mut().take_notices().pop().expect("a message for what was lost");
+    assert_eq!(notice.kind, FaithNoticeKind::FestivalNotHeld);
+    assert!(notice.text.contains("45 Rice"), "{}", notice.text);
+    assert!(notice.text.contains("lost"), "{}", notice.text);
     undo_redo::clear();
 }
 
@@ -1014,6 +1115,7 @@ fn test_festivals_off_refuse_plans() {
     new_month(&mut env, 8);
     assert!(env.sim.faith().log().is_empty());
     assert!(env.sim.faith().plan().is_none());
+    assert_eq!(env.sim.finance().balance(), 1000, "its costs back");
     assert!(env.sim.faith().notices().is_empty());
     undo_redo::clear();
 }

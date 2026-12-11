@@ -1,9 +1,11 @@
 // Festivals (docs/plans/faith.md, §4, decisions Q8 to Q12). Each realm's festival year is its
 // festivals, each once a year in its month, for its patron or every patron. The player plans one at
-// a scale (one plan at a time); it's held at the start of its month if a festival square is staffed
-// and the treasury, the storage yards and the granaries hold its costs, which are taken then. A
-// festival can also be held at once during its own month, while it hasn't been held that year: the
-// planner's "Hold now". Holding one raises its patron's favour (every patron's for an "every
+// a scale (one plan at a time) if the treasury, the storage yards and the granaries hold its costs,
+// which are taken then (M13, docs/plans/missions-1-5.md, Phase 6: the markets would sell the goods
+// meanwhile); it's held at the start of its month if a festival square is staffed. A plan
+// cancelled, or one that can't be held, gives its costs back (CityStock::give_back: what no store,
+// market or house takes is lost). A festival can also be held at once during its own month, while
+// it hasn't been held that year: the planner's "Hold now", paid then. Holding one raises its patron's favour (every patron's for an "every
 // patron" festival), logs it for M9's Culture and Legitimacy, dresses the squares for the month
 // (TileFlags::Festive) and posts a message; one that can't be held posts what was short.
 
@@ -23,7 +25,7 @@ use crate::{
         SimContext,
         SimContextMut,
         calendar::CalendarDate,
-        faith::{CityFaith, FaithNotice, FaithNoticeKind, FestivalPlan, FestivalRecord},
+        faith::{CityFaith, FaithNotice, FaithNoticeKind, FestivalPaid, FestivalPlan, FestivalRecord},
         finance::{Finance, LedgerCategory},
         resources::StockItem,
     },
@@ -165,8 +167,14 @@ impl Shortage {
 
 // What the city holds of a festival's costs: Ok, or what's short.
 pub fn check(world: &World, finance: &Finance, terms: &FestivalTerms) -> Result<(), Shortage> {
-    let shortage = Shortage {
-        venue: venues(world).is_empty(),
+    let shortage = Shortage { venue: venues(world).is_empty(), ..check_costs(world, finance, terms) };
+    if shortage.is_empty() { Ok(()) } else { Err(shortage) }
+}
+
+// What the city lacks of a festival's gold and goods, whatever its venues (a plan takes them).
+fn check_costs(world: &World, finance: &Finance, terms: &FestivalTerms) -> Shortage {
+    Shortage {
+        venue: false,
         gold: (i64::from(terms.gold) - finance.balance().max(0)).clamp(0, i64::from(u32::MAX)) as u32,
         goods: terms
             .goods
@@ -176,8 +184,7 @@ pub fn check(world: &World, finance: &Finance, terms: &FestivalTerms) -> Result<
                 (held < item.count).then(|| StockItem { kind: item.kind, count: item.count - held })
             })
             .collect(),
-    };
-    if shortage.is_empty() { Ok(()) } else { Err(shortage) }
+    }
 }
 
 // How many of a good the storage yards and granaries hold (the planner's costs).
@@ -209,9 +216,9 @@ impl NotHeld {
     }
 }
 
-// Holds `festival` at `scale` now, on `date`: takes its gold and goods, raises its patrons'
-// favour, logs it, dresses the festival squares for the month and posts its message. A plan for
-// it is done with.
+// Holds `festival` at `scale` now, on `date`: takes its gold and goods (unless its plan took them
+// already), raises its patrons' favour, logs it, dresses the festival squares for the month and
+// posts its message. A plan for it is done with: one at another scale gives its costs back.
 pub fn hold(context: &SimContextMut, festival_id: &str, scale_id: &str, date: CalendarDate) -> Result<(), NotHeld> {
     let realm = context.faith().realm();
     let def = FaithConfigs::get_or_load()
@@ -225,10 +232,22 @@ pub fn hold(context: &SimContextMut, festival_id: &str, scale_id: &str, date: Ca
         return Err(NotHeld::AlreadyHeld);
     }
     let terms = terms(festival, scale);
-    check(context.world(), context.finance(), &terms).map_err(NotHeld::Short)?;
-
-    context.finance_mut().spend(LedgerCategory::Festivals, terms.gold);
-    CityStock::withdraw_from(context.world_mut(), FESTIVAL_STOCK_BUILDINGS, &terms.goods);
+    let prepaid = context
+        .faith()
+        .plan()
+        .is_some_and(|plan| plan.festival == festival.id && plan.scale == scale.id && plan.paid.is_some());
+    if prepaid {
+        if venues(context.world()).is_empty() {
+            return Err(NotHeld::Short(Shortage { venue: true, ..Default::default() }));
+        }
+    } else {
+        check(context.world(), context.finance(), &terms).map_err(NotHeld::Short)?;
+        if context.faith().plan().is_some_and(|plan| plan.festival == festival.id) {
+            give_back_plan(context); // Planned at another scale: this one's paid now.
+        }
+        context.finance_mut().spend(LedgerCategory::Festivals, terms.gold);
+        CityStock::withdraw_from(context.world_mut(), FESTIVAL_STOCK_BUILDINGS, &terms.goods);
+    }
 
     let faith = context.faith_mut();
     if festival.is_for_every_patron() {
@@ -304,14 +323,16 @@ pub fn patrons_text(realm: crate::realm::Realm, festival: &FestivalDef) -> Strin
 // What planning a festival did.
 #[derive(Clone, PartialEq, Debug)]
 pub enum PlanOutcome {
-    Planned,          // Held at the start of its month.
-    Held,             // In its month: held at once.
-    NotHeld(NotHeld), // In its month, but short: not held, and not planned (a message says why).
+    Planned,              // Its costs taken; held at the start of its month.
+    Held,                 // In its month: held at once.
+    NotHeld(NotHeld),     // In its month, but short: not held, and not planned (a message says why).
+    NotPlanned(Shortage), // Its costs short: not planned (a message says what's short).
 }
 
-// Plans `festival` at `scale` for its next month, in place of any other plan. In its own month,
-// while it hasn't been held this year, it's held at once instead, or not (the outcome and a message
-// say what was short). Errors: no such festival or scale, or festivals are off for the mission.
+// Plans `festival` at `scale` for its next month, in place of any other plan (whose costs are given
+// back), taking its gold and goods now; not while the city lacks them. In its own month, while it
+// hasn't been held this year, it's held at once instead, or not (the outcome and a message say what
+// was short). Errors: no such festival or scale, or festivals are off for the mission.
 pub fn plan(context: &SimContextMut, festival_id: &str, scale_id: &str) -> Result<PlanOutcome, String> {
     let realm = context.faith().realm();
     let def = FaithConfigs::get_or_load().for_realm(realm).ok_or_else(|| format!("{realm} has no festivals."))?;
@@ -329,16 +350,114 @@ pub fn plan(context: &SimContextMut, festival_id: &str, scale_id: &str) -> Resul
             }
         });
     }
-    context.faith_mut().set_plan(Some(FestivalPlan { festival: festival.id.clone(), scale: scale.id.clone() }));
+    // The plan it replaces gives its costs back first, so they count towards this one.
+    let replaced = context.faith().plan().cloned();
+    give_back_plan(context);
+    let terms = terms(festival, scale);
+    let shortage = check_costs(context.world(), context.finance(), &terms);
+    if !shortage.is_empty() {
+        // The plan replaced stands, paid again (what was given back is there to take).
+        if let Some(plan) = replaced {
+            repay(context, plan);
+        }
+        post_not_planned(context, festival, &shortage);
+        return Ok(PlanOutcome::NotPlanned(shortage));
+    }
+    let paid = take(context, &terms);
+    context.faith_mut().set_plan(Some(FestivalPlan {
+        festival: festival.id.clone(),
+        scale: scale.id.clone(),
+        paid: Some(paid),
+    }));
     log::info!(log::channel!("faith"), "Festival planned: {} ({})", festival.id, scale.id);
     Ok(PlanOutcome::Planned)
 }
 
-// Drops the plan. False if there was none.
-pub fn cancel(faith: &mut CityFaith) -> bool {
-    let planned = faith.plan().is_some();
-    faith.set_plan(None);
+// Takes a festival's gold and goods for its plan: what was taken.
+fn take(context: &SimContextMut, terms: &FestivalTerms) -> FestivalPaid {
+    context.finance_mut().spend(LedgerCategory::Festivals, terms.gold);
+    let goods = CityStock::withdraw_from(context.world_mut(), FESTIVAL_STOCK_BUILDINGS, &terms.goods)
+        .into_iter()
+        .filter(|item| item.count != 0)
+        .collect();
+    FestivalPaid { gold: terms.gold, goods }
+}
+
+// A plan given back for another that couldn't be paid: it's planned again, paid as far as the
+// city holds its costs, else it pays as it's held.
+fn repay(context: &SimContextMut, plan: FestivalPlan) {
+    let realm = context.faith().realm();
+    let Some(def) = FaithConfigs::get_or_load().for_realm(realm) else {
+        return;
+    };
+    let Ok((festival, scale)) = find(def, &plan.festival, &plan.scale) else {
+        return;
+    };
+    let terms = terms(festival, scale);
+    let paid = check_costs(context.world(), context.finance(), &terms).is_empty().then(|| take(context, &terms));
+    context.faith_mut().set_plan(Some(FestivalPlan { paid, ..plan }));
+}
+
+// Drops the plan, giving its costs back. False if there was none.
+pub fn cancel(context: &SimContextMut) -> bool {
+    let planned = context.faith().plan().is_some();
+    give_back_plan(context);
     planned
+}
+
+// Drops the plan, if any, and gives back what it took: its gold into the treasury, its goods into
+// the storage yards and granaries, else the markets, else the houses (CityStock::give_back). What
+// none of them takes is lost, and a message says so.
+fn give_back_plan(context: &SimContextMut) {
+    let Some(plan) = context.faith().plan().cloned() else {
+        return;
+    };
+    context.faith_mut().set_plan(None);
+    let Some(paid) = plan.paid else {
+        return;
+    };
+    if paid.gold != 0 {
+        context.finance_mut().refund(LedgerCategory::Festivals, paid.gold);
+    }
+    let lost = CityStock::give_back(context.world_mut(), &paid.goods);
+    log::info!(log::channel!("faith"), "Festival plan dropped: {} ({}), its costs given back", plan.festival, plan.scale);
+    if lost.is_empty() {
+        return;
+    }
+    let realm = context.faith().realm();
+    let what: Vec<String> = lost.iter().map(|item| format!("{} {}", item.count, item.kind.display_name())).collect();
+    let text = text::format(UiTextCategory::Messages, "faith.festival.lost", &[
+        ("festival", &config::festival_name(realm, &plan.festival)),
+        ("what", &what.join(", ")),
+    ]);
+    log::info!(log::channel!("faith"), "Festival goods lost: {}", what.join(", "));
+    let patron = FaithConfigs::get_or_load()
+        .for_realm(realm)
+        .and_then(|def| def.festival(&plan.festival))
+        .map(|festival| festival.patron.clone())
+        .unwrap_or_default();
+    context.faith_mut().push_notice(FaithNotice {
+        kind: FaithNoticeKind::FestivalNotHeld,
+        patron,
+        id: plan.festival.clone(),
+        text,
+    });
+}
+
+// Posts that `festival` couldn't be planned, and what's short.
+fn post_not_planned(context: &SimContextMut, festival: &FestivalDef, shortage: &Shortage) {
+    let realm = context.faith().realm();
+    let text = text::format(UiTextCategory::Messages, "faith.festival.not_planned", &[
+        ("festival", &config::festival_name(realm, &festival.id)),
+        ("reason", &shortage.describe()),
+    ]);
+    log::info!(log::channel!("faith"), "Festival not planned: {} ({})", festival.id, shortage.describe());
+    context.faith_mut().push_notice(FaithNotice {
+        kind: FaithNoticeKind::FestivalNotHeld,
+        patron: festival.patron.clone(),
+        id: festival.id.clone(),
+        text,
+    });
 }
 
 // A new month (faith::events::on_new_month, after the favour's drift): last month's festival is
@@ -351,14 +470,14 @@ pub fn on_new_month(context: &SimContextMut, date: CalendarDate) {
     };
     let realm = context.faith().realm();
     let Some(festival) = FaithConfigs::get_or_load().for_realm(realm).and_then(|def| def.festival(&plan.festival)) else {
-        context.faith_mut().set_plan(None); // Its realm's file no longer lists it.
+        give_back_plan(context); // Its realm's file no longer lists it.
         return;
     };
     if festival.month != date.month {
         return;
     }
     if let Err(why) = hold(context, &plan.festival, &plan.scale, date) {
-        context.faith_mut().set_plan(None);
+        give_back_plan(context);
         if why != NotHeld::Disabled {
             post_not_held(context, festival, &why);
         }
@@ -437,7 +556,7 @@ pub fn run_requests(context: &SimContextMut) {
                 }
             }
             Request::Cancel => {
-                cancel(context.faith_mut());
+                cancel(context);
             }
         }
     }

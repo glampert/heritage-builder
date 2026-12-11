@@ -140,9 +140,9 @@
 
 # ---- Month 28: the festival square by the road in ----
 {"method": "world.place", "params": {"tile": "festival_square", "cell": [53, 29], "wait_frames": 300}}
-# The Mid-autumn lanterns, in month 9, take rice and pottery from the stores. The markets take
-# every pot the kilns make, so they're paused for the two months before (Pause work) and the
-# pottery gathers in the yards; the year's harvest reaches the granaries partway through month 9,
+# The Mid-autumn lanterns, in month 9, take rice and pottery from the stores. This town's kilns
+# make little (its lakeside clay pits are short of workers), so the markets are paused for the two
+# months before (Pause work) and the pottery gathers in the yards; the year's harvest reaches the granaries partway through month 9,
 # so the lanterns are planned then and held at once (the planner's Hold now). Then the markets
 # are resumed.
 {"method": "time.fast_forward", "params": {"sim_secs": 90, "resume": true, "stop_if_paused": true}}

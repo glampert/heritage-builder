@@ -316,6 +316,50 @@ impl CityStock {
         taken_items
     }
 
+    // Gives goods back to the city (a festival's, cancelled after they were taken): into the
+    // granaries (food only) and the storage yards first, so food doesn't fill the yards' free
+    // slots, then the markets, then the houses, each kind in pool
+    // order, staffed or not, as far as they take each good (a full one takes none). Returns what nothing took, which is lost. The world stats are updated straight away.
+    pub fn give_back(world: &mut World, items: &[StockItem]) -> SmallVec<[StockItem; 4]> {
+        const ORDER: [BuildingKind; 4] =
+            [BuildingKind::Granary, BuildingKind::StorageYard, BuildingKind::Market, BuildingKind::House];
+        let mut lost = SmallVec::new();
+        for item in items {
+            debug_assert!(item.kind.is_single_resource());
+            let mut remaining = item.count;
+            for stores in ORDER {
+                if remaining == 0 {
+                    break;
+                }
+                let before = remaining;
+                world.for_each_building_mut(stores, |building| {
+                    if building.is_under_construction() || building.is_burning() {
+                        return true;
+                    }
+                    // A store takes it staffed or not, as the construction refund's do.
+                    remaining -= if stores.intersects(FESTIVAL_STOCK_BUILDINGS) {
+                        building.as_storage_mut().storage_slots.receive_resources(item.kind, remaining)
+                    } else {
+                        building.receive_resources(item.kind, remaining)
+                    };
+                    remaining != 0
+                });
+                let given = before - remaining;
+                let stats = world.stats_mut();
+                match stores {
+                    BuildingKind::StorageYard => stats.add_storage_yard_resources(item.kind, given),
+                    BuildingKind::Granary => stats.add_granary_resources(item.kind, given),
+                    BuildingKind::Market => stats.add_market_resources(item.kind, given),
+                    _ => stats.add_house_resources(item.kind, given),
+                }
+            }
+            if remaining != 0 {
+                lost.push(StockItem { kind: item.kind, count: remaining });
+            }
+        }
+        lost
+    }
+
     // ----------------------
     // Internal:
     // ----------------------

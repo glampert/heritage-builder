@@ -68,7 +68,7 @@ A mission names the buildings it brings, `unlocks` (tile names: buildings, field
 |---|---|
 | I-1 | Dirt road, vacant lot, small well, farmstead and rice field, granary, market |
 | I-2 | Fishing wharf, clay pit, lumberyard (Q4), pottery kiln, brick maker, storage yard, tax office |
-| I-3 | Large well, shrine, temple, communal hall (Q5), apothecary, fire watch, builders' guild, festival square, roof-tile kiln, garden |
+| I-3 | Large well, shrine, temple, communal hall (Q5), apothecary, fire watch, builders' guild, festival square, roof-tile kiln (the garden waits for desirability, missions 6 on) |
 | I-4 | Dyke, sluice gate, canal, bridge, hospital, livestock farm |
 | I-5 | Mine, paved road (and the world map's routes) |
 
@@ -158,7 +158,7 @@ Notes (2026-12-08):
 - [x] The bootstrap check (`campaign::bootstrap::problems`, logged once the tile sets load and tested on the shipped campaigns).
 
 Notes (2026-12-08):
-- **A sector with nothing offered is greyed out, not hidden** (the design said hidden): the sector column is built at fixed places, and greying keeps its layout; the grids hide their locked buildings as planned. The roads' sector greys out too when a mission offers no road, and housing when it doesn't offer the vacant lot.
+- **A sector with nothing offered was greyed out, not hidden** (the design said hidden): the sector column was built at fixed places, and greying kept its layout; the grids hide their locked buildings as planned. Phase 6 hid it after all, at the user's request (below).
 - **A variant offers its choice point's unlocks too**, and a step after a choice point offers both sites' missions', whichever was played.
 - **Locked placements are refused in play and by automation alike**, not in the developer editor, so a mission scenario can only build what the mission offers (`unlock_all` lifts it).
 - **The fired events live with the campaign's progress** (`CampaignProgress`), not the simulation: they belong to the mission, which the session already saves, and a new mission's start empties them. That still changed the save layout: v26.
@@ -232,6 +232,8 @@ Notes (2026-12-10):
 ### Phase 6: Balance, the web and the docs (medium to large)
 
 - [ ] The user's playtest, from start to finish once the five missions are built (Q13); each tuning goes into the configs with a note here (costs, rates, the goals' numbers, starting gold and stock, floods, trade, requests, festivals, risks, favour), and the mission scenarios follow it.
+  - **First notes (2026-12-11, I-3 played for an hour).** The home menu's Campaign went straight to I-3: the profile had missions 1 and 2 finished from before M13 (progress is kept by index, Q14). Pottery never gathered for the Mid-autumn lanterns, for three reasons the save showed (`world.stats`'s new `by_place`): each house kept up to 15 pots (its level's `stock_capacity`) while a family of 12 uses a quarter of one a month, so 109 houses held 157 of the city's 179; the yards were full of wood (237 of 256 places), so the kilns held their pots; and 75 people looked for work while 3 buildings went short (the labour reach, below). Changes: a house buys pottery and wine only up to three months' use, at least 2 (`HouseConfig::stock_months`, `min_stock_units`; food still fills its cupboard, `food_stock_months` 0: capping it at 3, 6, 12 or 24 months slowed or lost one scenario or another, their results swinging on small changes); a festival's costs are taken as it's planned and given back if it's cancelled or not held (granaries and yards first, then markets, then houses, the rest lost with a Warning; save v27); the palette hides a sector with nothing offered and the tiles a mission doesn't offer (it was built before a loaded save's mission was known, so it showed every building greyed), and the roads' tile picks the dirt road at once while it's the only road; the garden left I-3's unlocks (desirability comes with missions 6 on); the top bar's ratings shrink as a whole on a narrow window, the stats squeezing first; the Overview's Needs attention scrolls (`UiScrollFrame`). Tried and left: faster clay pits and kilns (12 or 20 seconds) filled the yards' slots with clay and made the scenarios' results swing; a labour reach of 60 road cells in place of 20 employed more people and lost I-4 to its wages. The I-2 scenario gained a third farmstead (its rice ran short once more houses held pottery), and the I-3 scenario's comment says why it still pauses its markets. The scenarios' months after the changes: I-1 18, I-2 86, I-3 32, I-4 30, I-5 23 (with the settings tried along the way I-2 took anywhere from 47 to 95: these months are a rough guide).
+  - **Open for the user**: the labour reach (20 road cells strands a quarter whose road runs far from the jobs: I-3's lakeside clay pits and builders' guild get no one while 141 look for work), and whether a yard should cap how many of its slots one good takes, so the lumberyards can't fill it.
 - [ ] The five mission scenarios in CI, headless (Q12), the months each takes recorded here.
 - [ ] The web: all five missions start and save on the web build; the web smoke test plays mission 1's first minutes.
 - [ ] known-issues.md: the "M13 writes..." notes resolved or moved on to missions 6 to 10; AGENTS.md: map files, unlocks, mission events, the commands, the scenarios; the roadmap: M13 done, Phase 1 done.

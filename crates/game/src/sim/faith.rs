@@ -13,7 +13,7 @@ use crate::{
     config::FaithRules,
     faith::{self, FaithConfigs, Mood, config::FaithEffectDef},
     realm::Realm,
-    sim::calendar::MONTHS_PER_YEAR,
+    sim::{calendar::MONTHS_PER_YEAR, resources::StockItem},
     tile::TileMap,
     world::{World, stats::WorldStats},
 };
@@ -26,11 +26,23 @@ pub struct PatronState {
     pub months_since_event: u32,
 }
 
-// The festival the player has planned, held at the start of its month (§4).
+// The festival the player has planned, held at the start of its month (§4). Its gold and goods
+// are taken as it's planned (M13, docs/plans/missions-1-5.md, Phase 6), so they're there when its
+// month comes, and given back if it's cancelled or can't be held.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct FestivalPlan {
     pub festival: String, // FestivalDef::id.
     pub scale: String,    // FestivalScaleDef::id.
+    // What was taken for it; None for a plan that pays as it's held (one saved before v27).
+    pub paid: Option<FestivalPaid>,
+}
+
+// A planned festival's gold and goods, taken from the treasury (LedgerCategory::Festivals) and
+// the storage yards and granaries.
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+pub struct FestivalPaid {
+    pub gold: u32,
+    pub goods: Vec<StockItem>,
 }
 
 // A festival held, for the Heritage page's "last held" and M9's Culture and Legitimacy.

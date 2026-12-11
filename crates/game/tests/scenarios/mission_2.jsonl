@@ -1,6 +1,6 @@
 # Campaign I, mission 2, Fish and Clay (docs/plans/missions-1-5.md, Phase 3), played to victory
 # through the player's paths: the village and its storage yard's wood and bricks, a town of lots on
-# three streets with wells, farmsteads, a granary, a fishing wharf on the coast, a clay pit, a pottery
+# three streets with wells, three farmsteads, a granary, a fishing wharf on the coast, a clay pit, a pottery
 # kiln, a market and the tax office, fast-forwarded until its goals are met (population 300, 1,500
 # gold, 15 houses at level 3) and the debrief opens. Its last goals.state line's months_elapsed is
 # the months it took, a guide for the balance. Its map is a map file, so it needs no sample saves.
@@ -65,10 +65,11 @@
 {"method": "world.place", "params": {"tile": "small_well", "cell": [37, 49]}}
 {"method": "world.place", "params": {"tile": "small_well", "cell": [31, 44]}}
 {"method": "world.place", "params": {"tile": "small_well", "cell": [25, 44]}}
-# Rice: two farmsteads on the farm road, fields beyond it.
+# Rice: three farmsteads on the farm road, fields beyond it.
 {"method": "world.place", "params": {"tile": "farmstead", "cell": [35, 29]}}
 {"method": "world.place", "params": {"tile": "farmstead", "cell": [42, 29]}}
-{"method": "world.place_area", "params": {"tile": "rice_field", "from": [31, 24], "to": [46, 28]}}
+{"method": "world.place", "params": {"tile": "farmstead", "cell": [31, 29]}}
+{"method": "world.place_area", "params": {"tile": "rice_field", "from": [27, 24], "to": [46, 28]}}
 # Pottery: two clay pits on the river bank by the track and one on the shore, a storage yard and two pottery kilns on the farm road.
 {"method": "world.clear", "params": {"cell": [54, 33]}}
 {"method": "world.place", "params": {"tile": "clay_pit", "cell": [53, 33]}}

@@ -223,7 +223,7 @@ pub(super) const COMMANDS: &[CommandDef] = &[
     CommandDef {
         name: "world.stats",
         help: "World totals: population, workers, treasury, housing and resources. city_stock: what the storage yards \
-               hold, which construction materials are taken from.",
+               hold, which construction materials are taken from; by_place: the goods by where they are.",
         params: &[],
         run: cmd_stats,
     },
@@ -1150,6 +1150,17 @@ fn world_stats_json(stats: &WorldStats) -> Value {
         "resources": resource_stock_json(&stats.resources.all),
         // The city stock (world::city_stock) is the storage yards' tally.
         "city_stock": resource_stock_json(&stats.resources.storage_yards),
+        // Where the goods are: the stores, the houses' cupboards, the markets', the producers'
+        // and what walkers carry (services counts the markets too).
+        "by_place": {
+            "storage_yards": resource_stock_json(&stats.resources.storage_yards),
+            "granaries": resource_stock_json(&stats.resources.granaries),
+            "houses": resource_stock_json(&stats.resources.houses),
+            "markets": resource_stock_json(&stats.resources.markets),
+            "producers": resource_stock_json(&stats.resources.producers),
+            "services": resource_stock_json(&stats.resources.services),
+            "units": resource_stock_json(&stats.resources.units),
+        },
     })
 }
 

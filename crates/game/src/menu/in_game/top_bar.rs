@@ -38,10 +38,13 @@ const SPEEDS: [f32; 3] = [1.0, 2.0, 4.0];
 const TILE_GAP: f32 = 6.0;
 const DATE_WIDTH: f32 = 240.0;
 const STAT_WIDTH: f32 = 134.0;
-const RATING_STEP: f32 = 72.0;
+const RATING_STEP: f32 = 70.0; // A ring, its value and room before the next ring.
 const RATINGS_WIDTH: f32 = 4.0 * RATING_STEP + 20.0;
-// How far the stats squeeze on a narrow window before the ratings are left out.
-const MIN_SQUEEZE: f32 = 0.66;
+// On a narrow window the date and stats squeeze first, down to this share of their width (their
+// text keeps its size), then the ratings are drawn smaller, down to this scale, and left out where
+// even that doesn't fit.
+const MIN_STATS_SQUEEZE: f32 = 0.55;
+const MIN_RATINGS_SCALE: f32 = 0.8;
 const ORNAMENT_MIN_GAP: f32 = 64.0; // Each gap's room for its ornament, which shrinks to fit (ornament_canvas).
 
 // ----------------------------------------------
@@ -353,11 +356,13 @@ impl TopBar {
         // narrow window, and without the ratings where even that doesn't fit.
         let room = inner_width - fixed - 6.0 * TILE_GAP;
         let stats_room = room - 2.0 * ORNAMENT_MIN_GAP;
-        let full = DATE_WIDTH + 3.0 * STAT_WIDTH + RATINGS_WIDTH;
-        let k = (stats_room / full).clamp(MIN_SQUEEZE, 1.0);
-        let with_ratings = full * MIN_SQUEEZE <= stats_room;
+        let stats_full = DATE_WIDTH + 3.0 * STAT_WIDTH;
+        let k = ((stats_room - RATINGS_WIDTH) / stats_full).clamp(MIN_STATS_SQUEEZE, 1.0);
+        let ratings_scale = ((stats_room - stats_full * k) / RATINGS_WIDTH).min(1.0);
+        let with_ratings = ratings_scale >= MIN_RATINGS_SCALE;
+        let k = if with_ratings { k } else { (stats_room / stats_full).clamp(MIN_STATS_SQUEEZE, 1.0) };
         let (date_width, stat_width) = (DATE_WIDTH * k, STAT_WIDTH * k);
-        let ratings_width = if with_ratings { RATINGS_WIDTH * k } else { 0.0 };
+        let ratings_width = if with_ratings { RATINGS_WIDTH * ratings_scale } else { 0.0 };
         let middle = date_width + 3.0 * stat_width + ratings_width;
         let gaps = (room - middle).max(0.0);
         let gap = gaps * 0.5;
@@ -367,8 +372,8 @@ impl TopBar {
         for stat in [Stat::Population, Stat::Treasury, Stat::Food] {
             canvases.push((Some(stat), row.add_widget(stat_canvas(context, &stats, stat, Vec2::new(stat_width, tile.y)))));
         }
-        let ratings_canvas =
-            with_ratings.then(|| row.add_widget(ratings_canvas(context, &stats, Vec2::new(ratings_width, tile.y), k)));
+        let ratings_canvas = with_ratings
+            .then(|| row.add_widget(ratings_canvas(context, &stats, Vec2::new(ratings_width, tile.y), ratings_scale)));
         row.add_widget(ornament_canvas(context, "ornament_right", Vec2::new(gap, tile.y)));
         for button in menu_buttons {
             add(context, &mut row, button);
@@ -614,7 +619,8 @@ fn stat_canvas(context: &mut GameUiContext, stats: &SharedStats, stat: Stat, siz
 
 // The ratings: a ring each, filled to its value in the skin's `rating_fill` from the top clockwise,
 // the mission's goal ticked across it, its initial in it and its value beside it ("—" while the
-// city isn't rated).
+// city isn't rated). On a narrow window it's all drawn smaller by `k` (MIN_RATINGS_SCALE at the
+// least), so the values never reach the next ring.
 fn ratings_canvas(context: &mut GameUiContext, stats: &SharedStats, size: Vec2, k: f32) -> UiCanvas {
     let realm = skin::current_realm();
     let names = rating_names(realm);
@@ -633,21 +639,22 @@ fn ratings_canvas(context: &mut GameUiContext, stats: &SharedStats, size: Vec2, 
     UiCanvas::new(size, move |_, painter, rect| {
         let stats = shared.borrow();
         painter.line(Vec2::new(rect.min.x, rect.min.y + 2.0), Vec2::new(rect.min.x, rect.max.y - 2.0), 2.0, rule);
+        let s = squeeze;
         for (k, initial) in initials.iter().enumerate() {
-            let center = Vec2::new(rect.min.x + 30.0 * squeeze + k as f32 * RATING_STEP * squeeze, rect.center().y);
+            let center = Vec2::new(rect.min.x + 30.0 * s + k as f32 * RATING_STEP * s, rect.center().y);
             let view = stats.ratings.as_ref().and_then(|views| views.get(k));
-            painter.circle_stroke(center, 15.0, 3.5, track);
+            painter.circle_stroke(center, 15.0 * s, 3.5 * s, track);
             if let Some(view) = view {
-                painter.arc(center, 15.0, 0.0, view.value as f32 / 100.0, 3.5, fill);
+                painter.arc(center, 15.0 * s, 0.0, view.value as f32 / 100.0, 3.5 * s, fill);
                 if let Some(goal) = view.goal {
                     let angle = goal.min(100) as f32 / 100.0 * std::f32::consts::TAU;
                     let at = |radius: f32| center + Vec2::new(radius * angle.sin(), -radius * angle.cos());
-                    painter.line(at(11.0), at(19.0), 2.0, text);
+                    painter.line(at(11.0 * s), at(19.0 * s), 2.0 * s, text);
                 }
             }
-            painter.label(center + Vec2::new(0.0, 5.5), UiTextAnchor::Middle, initial, &look(14.0, text, true));
+            painter.label(center + Vec2::new(0.0, 5.5 * s), UiTextAnchor::Middle, initial, &look(14.0 * s, text, true));
             let number = view.map_or_else(|| "—".to_string(), |view| view.value.to_string());
-            painter.label(center + Vec2::new(21.0, 5.5), UiTextAnchor::Start, &number, &look(14.0, sub, false));
+            painter.label(center + Vec2::new(23.0 * s, 5.5 * s), UiTextAnchor::Start, &number, &look(14.0 * s, sub, false));
         }
     })
     .with_label("ratings", Some(value))

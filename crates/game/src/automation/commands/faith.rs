@@ -205,13 +205,19 @@ fn cmd_plan(context: &mut CommandContext, params: Value) -> CommandResult {
             reply["outcome"] = json!("not_held");
             reply["why"] = json!(why.describe());
         }
+        PlanOutcome::NotPlanned(shortage) => {
+            reply["outcome"] = json!("not_planned");
+            reply["why"] = json!(shortage.describe());
+        }
     }
     done(reply)
 }
 
 fn cmd_cancel(context: &mut CommandContext, _params: Value) -> CommandResult {
     context.require_map()?;
-    let cancelled = festivals::cancel(context.session.sim_mut().faith_mut());
+    let delta_time_secs = context.engine.frame_clock().delta_time();
+    let cancelled = context.session.with_sim_context(delta_time_secs, festivals::cancel);
+    refresh_world_stats(context);
     let mut reply = state_json(context);
     reply["cancelled"] = json!(cancelled);
     done(reply)
@@ -301,7 +307,14 @@ fn state_json(context: &CommandContext) -> Value {
         "festivals_enabled": faith.is_festivals_enabled(),
         "patrons": patrons,
         "festivals": festivals,
-        "plan": faith.plan().map(|plan| json!({ "festival": plan.festival, "scale": plan.scale })),
+        "plan": faith.plan().map(|plan| json!({
+            "festival": plan.festival,
+            "scale": plan.scale,
+            "paid": plan.paid.as_ref().map(|paid| json!({
+                "gold": paid.gold,
+                "goods": paid.goods.iter().map(|item| (item.kind.to_string(), json!(item.count))).collect::<serde_json::Map<_, _>>(),
+            })),
+        })),
         "festivals_held": faith.festivals_held(),
         "log": faith.log().iter().map(|record| json!({
             "festival": record.festival,
