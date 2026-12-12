@@ -229,9 +229,31 @@ pub fn load(map_id: &str) -> Result<MapFile, String> {
     if map_id.is_empty() || map_id.contains("..") || map_id.starts_with('/') {
         return Err(format!("'{map_id}' isn't a map's id"));
     }
-    let path = MapFile::file_path(map_id);
-    let text = file_sys::load_string(&path).map_err(|err| format!("the map '{map_id}' can't be read: {err}"))?;
+    let text = read_text(map_id)?;
     serde_json::from_str(&text).map_err(|err| format!("the map '{map_id}' isn't a map file: {err}"))
+}
+
+// A map file's text. The desktop reads it afresh each time, so an exported map copied over it
+// shows without a restart.
+#[cfg(not(feature = "web"))]
+fn read_text(map_id: &str) -> Result<String, String> {
+    file_sys::load_string(MapFile::file_path(map_id)).map_err(|err| format!("the map '{map_id}' can't be read: {err}"))
+}
+
+// The web build hands out an asset once, and a map is read more than once (a load checks it
+// before building it; Custom Game and the bootstrap check read it too), so its text is kept.
+#[cfg(feature = "web")]
+fn read_text(map_id: &str) -> Result<String, String> {
+    static TEXTS: common::mem::SingleThreadStatic<BTreeMap<String, String>> =
+        common::mem::SingleThreadStatic::new(BTreeMap::new());
+    let texts = TEXTS.as_mut();
+    if let Some(text) = texts.get(map_id) {
+        return Ok(text.clone());
+    }
+    let text = file_sys::load_string(MapFile::file_path(map_id))
+        .map_err(|err| format!("the map '{map_id}' can't be read: {err}"))?;
+    texts.insert(map_id.to_string(), text.clone());
+    Ok(text)
 }
 
 // Every map's id under assets/maps, sorted: the files there and in its folders, one level down.
