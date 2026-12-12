@@ -1505,11 +1505,11 @@ fn test_the_court_asks_again() {
     let rows = requests::rows(&map.env.world, map.env.sim.trade(), 31);
     assert_eq!(rows[0].title, "Pottery for the court, asked again");
 
-    // Failed again, it's asked again for more again.
+    // Failed again, the court lets it go: it asks again only once (RatingRules::ask_again_limit).
+    assert_eq!(GameConfigs::get().sim.ratings.ask_again_limit, 1);
     month_starts(&mut map, 33);
-    let scheduled: Vec<(String, u32, u32)> =
-        map.env.sim.trade().scheduled().iter().map(|request| (request.id.clone(), request.amount, request.again)).collect();
-    assert_eq!(scheduled, [("court_pottery_again_2".to_string(), 32, 2)]);
+    assert_eq!(request_notices(&map)[0].2, "The court's request for 25 pottery went unmet. It will not ask for it again.");
+    assert!(map.env.sim.trade().scheduled().is_empty(), "asked again once only");
     assert_eq!(map.env.sim.trade().requests_failed(), 3);
 }
 

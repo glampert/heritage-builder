@@ -766,9 +766,11 @@ pub struct RatingRules {
     // A request failed takes away its Legitimacy times this.
     pub request_failed_scale: f32,
 
-    // A failed court request is asked again this many months later, for this times the amount.
+    // A failed court request is asked again this many months later, for this times the amount,
+    // at most `ask_again_limit` times (0: never); failing the last, the court lets it go.
     pub ask_again_months: u32,
     pub ask_again_scale: f32,
+    pub ask_again_limit: u32,
 
     // The court recalls the governor once Legitimacy has been below `recall_below` at this many
     // month-ends in a row (GDD 7).
@@ -785,6 +787,7 @@ impl Default for RatingRules {
             request_failed_scale: 1.5,
             ask_again_months: 3,
             ask_again_scale: 1.25,
+            ask_again_limit: 1,
             recall_below: 10,
             recall_months: 12,
         }

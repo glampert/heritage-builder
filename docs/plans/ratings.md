@@ -475,6 +475,7 @@ It was researched against `853baf3d` on `claude`. File and line references point
     - A failed court request schedules `TradeRequest::asked_again`: the same good from the same asker, 1.25 times the amount rounded up, 3 months later, with as many months to send it.
     - Its id is `<first id>_again_<N>`, and `again` counts the times asked. A mission's request ids can't hold `_again_` (`trade_problems`).
     - It's a request like any other: failing it is asked again too, for more again.
+    - *Since M13 Phase 6 (2026-12-12), only `RatingRules::ask_again_limit` (1) times: failing the request asked again, the court lets it go ("... went unmet. It will not ask for it again.", the popup's "The court will not ask for it again."). Asked again without end, each failure came back larger and the Mandate sank for good (docs/plans/missions-1-5.md, Phase 6).*
     - Its messages: "The court's request for 20 pottery went unmet. It will ask again, for more." and "The court asks again, for more: 25 pottery within 2 months." The Goods page titles it "Pottery for the court, asked again".
   - **Save v18:** `TradeRequest::again`, with `v17_to_v18.py`; the local saves and `sample_saves.zip` migrated.
   - **Automation:** `goals.state` (each goal's `def`, line, target, achieved and met; `all_met`, `completed`, the time limit, `failure`); `ratings.state`'s `goal`; `requests.state`'s `legitimacy` and `again`.

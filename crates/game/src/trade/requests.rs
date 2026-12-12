@@ -9,7 +9,8 @@
 // next frame (run_requests). Each opened, met or failed request posts a TradeNotice::Request. The
 // log counts toward MissionGoal::RequestsFulfilled, and its requests' Legitimacy feeds the ratings'
 // `requests` driver (docs/plans/ratings.md, §3); their relations effects wait for game Phase 2. A
-// failed court request is asked again, for more (ask_again).
+// failed court request is asked again, for more, up to RatingRules::ask_again_limit times
+// (ask_again).
 
 use common::mem::SingleThreadStatic;
 use engine::{
@@ -83,13 +84,13 @@ pub fn held(context: &SimContext, good: ResourceKind) -> u32 {
 
 // A new month, `now` (from trade::on_new_month, whether the game trades or not): the requests whose
 // months ran out fail, then the scheduled ones due open, each with its notice. A failed court
-// request is asked again (ask_again).
+// request is asked again while it may be (will_ask_again).
 pub fn on_new_month(context: &SimContextMut, now: u32) {
     let (failed, opened) = context.trade_mut().on_new_month(now);
     for record in failed {
         log::info!(log::channel!("trade"), "The request '{}' failed.", record.request.id);
         let court = is_court(context.trade(), &record.request.from);
-        if court {
+        if court && will_ask_again(&record.request) {
             ask_again(context, &record.request, now);
         }
         notify(TradeNotice::Request { event: RequestEvent::Failed, request: record.request, court });
@@ -101,10 +102,17 @@ pub fn on_new_month(context: &SimContextMut, now: u32) {
     }
 }
 
+// Whether the court asks again for a court request once it fails: while it hasn't asked again for it
+// RatingRules::ask_again_limit times (M13 Phase 6: asked again without end, a failed request came
+// back larger each time and sank Legitimacy for good).
+pub fn will_ask_again(request: &TradeRequest) -> bool {
+    request.again < GameConfigs::get().sim.ratings.ask_again_limit
+}
+
 // After a failed court request, the court asks for more (GDD 5.14; docs/plans/ratings.md, Q4): the
 // same good, RatingRules::ask_again_scale times the amount, ask_again_months later, with as many
 // months to send it. A request asked again is a request like any other, so failing it is asked
-// again too, for more again.
+// again too while will_ask_again says so.
 pub fn ask_again(context: &SimContextMut, failed: &TradeRequest, now: u32) {
     let rules = &GameConfigs::get().sim.ratings;
     let again = failed.asked_again(now, rules.ask_again_months, rules.ask_again_scale);
@@ -266,7 +274,8 @@ pub(crate) fn notice_text(event: RequestEvent, request: &TradeRequest, court: bo
         (RequestEvent::Opened, false) => "request.opened",
         (RequestEvent::Met, true) => "request.met_court",
         (RequestEvent::Met, false) => "request.met",
-        (RequestEvent::Failed, true) => "request.failed_court",
+        (RequestEvent::Failed, true) if will_ask_again(request) => "request.failed_court",
+        (RequestEvent::Failed, true) => "request.failed_court_last",
         (RequestEvent::Failed, false) => "request.failed",
     };
     text::format(UiTextCategory::Messages, key, &[("city", city), ("goods", &goods), ("months", &months)])

@@ -116,7 +116,7 @@ pub fn flood(notice: &FloodNotice, river: &str, months: u32, dykes: bool) -> Opt
 // ----------------------------------------------
 
 // A request opened (what's asked and by when, what meeting it brings, what lateness costs) or
-// failed (what it cost, and the court asking again); `city` names its asker. A request met is a log
+// failed (what it cost, and whether the court asks again); `city` names its asker. A request met is a log
 // line.
 pub fn request(notice: &TradeNotice, city: &str, realm: Realm) -> Option<EventPopup> {
     let TradeNotice::Request { event, request, court } = notice else {
@@ -165,11 +165,13 @@ pub fn request(notice: &TradeNotice, city: &str, realm: Realm) -> Option<EventPo
                 let change = format!("−{lost}");
                 lines.push(line("warn", format("event.request.lost", &[("rating", &rating), ("change", &change)])));
             }
-            if *court {
+            if *court && crate::trade::requests::will_ask_again(request) {
                 let amount = (request.amount as f32 * rules.ask_again_scale).ceil() as u32;
                 let again = crate::trade::goods_text(&[(request.good, amount)]);
                 let months = months_text(rules.ask_again_months);
                 lines.push(line("request", format("event.request.again", &[("goods", &again), ("months", &months)])));
+            } else if *court {
+                lines.push(line("request", get("event.request.no_more")));
             }
             Some(popup(get("event.kicker.request_failed"), title, text, "request", lines))
         }

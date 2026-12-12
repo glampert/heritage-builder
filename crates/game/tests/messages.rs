@@ -443,6 +443,14 @@ fn test_a_requests_popups() {
         format!("The Mandate −{lost}."),
         format!("The court will ask again, for {again} bricks, in {} months.", rules.ask_again_months),
     ]);
+    // A request the court asked again for already isn't asked again once more.
+    let mut last = notice(RequestEvent::Failed, true);
+    if let TradeNotice::Request { request, .. } = &mut last {
+        request.again = rules.ask_again_limit;
+    }
+    let last = popups::request(&last, "Thăng Long", Realm::DaiLong).unwrap();
+    assert_worded(&last);
+    assert_eq!(line_texts(&last), [format!("The Mandate −{lost}."), "The court will not ask for it again.".to_string()]);
     assert!(popups::request(&notice(RequestEvent::Met, true), "Thăng Long", Realm::DaiLong).is_none());
     let caravan = TradeNotice::Gifts { partner: "vijara".into(), goods: vec![] };
     assert!(popups::request(&caravan, "Vijara", Realm::DaiLong).is_none());
